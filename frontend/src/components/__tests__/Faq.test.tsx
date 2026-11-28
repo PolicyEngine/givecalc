@@ -99,10 +99,10 @@ describe("FAQ", () => {
   it("quotes the API's bunching figures", () => {
     renderFaq();
     expect(answer("How does the bunching check work?")).toContain(
-      "Giving $30,000 in 2026 and nothing in 2027 saves $2,820 more in tax than giving $15,000 in each year.",
+      "Giving $30,000 in 2026 and nothing in 2027 saves $2,832 more in tax than giving $15,000 in each year.",
     );
     expect(Math.round(numbers.us.newYork.response.bunching.bunching_gain)).toBe(
-      2_820,
+      2_832,
     );
   });
 
