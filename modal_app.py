@@ -46,6 +46,9 @@ image = (
         "policyengine-us==2.154.3",
         "policyengine-uk==2.134.6",
         "policyengine-core==3.38.0",
+        # policyengine-us imports it when it loads; pin it so a fresh build
+        # cannot resolve another patch release than CI tested.
+        "spm-calculator==1.1.0",
         "numpy==2.1.3",
         "pandas==3.0.6",
         "scipy==1.16.2",

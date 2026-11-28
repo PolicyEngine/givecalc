@@ -11,10 +11,17 @@ on:
     branches: [main]
     paths:
       - uv.lock
+      - pyproject.toml
       - modal_app.py
+      - config.yaml
       - "api/**"
       - "givecalc/**"
-      - "frontend/src/lib/faq*"
+      # The script builds its requests from these (household.ts, api.ts,
+      # faqCases.ts and the vendored wizard).
+      - "frontend/src/lib/**"
+      - "frontend/vendor/**"
+      - frontend/package.json
+      - frontend/bun.lock
       - frontend/scripts/write-faq-numbers.ts
       - .github/workflows/faq-numbers.yml
   workflow_dispatch:
@@ -41,7 +48,9 @@ jobs:
         run: |
           uv run uvicorn api.main:app --port 8000 > api.log 2>&1 &
           for i in $(seq 1 60); do
-            if curl -sf http://localhost:8000/api/health; then exit 0; fi
+            if curl -sf --max-time 10 http://localhost:8000/api/health; then
+              exit 0
+            fi
             sleep 5
           done
           cat api.log

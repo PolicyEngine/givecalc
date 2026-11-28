@@ -1,7 +1,9 @@
 """The FAQ's numbers against the API code and the models it pins.
 
-``frontend/src/lib/faqNumbers.json`` holds production API answers for the
-FAQ's households (``bun run faq-numbers``); ``faqRules.json`` holds the
+``frontend/src/lib/faqNumbers.json`` holds API answers for the FAQ's
+households, recorded by ``bun run faq-numbers`` against the production API
+or, for a model update, by CI's FAQ numbers job against the API at the
+locked versions (its ``api`` field says which); ``faqRules.json`` holds the
 rules the FAQ states.
 
 Invariants:
