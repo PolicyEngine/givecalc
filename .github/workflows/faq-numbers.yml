@@ -1,0 +1,79 @@
+name: FAQ numbers
+
+# The FAQ quotes API answers recorded in frontend/src/lib/faqNumbers.json,
+# and tests/test_faq_numbers.py requires them to match the models uv.lock
+# pins. When a pull request moves a model, this job reruns
+# `bun run faq-numbers` against the API at the locked versions and uploads
+# the new file, so a model bump does not need a local environment.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - uv.lock
+      - modal_app.py
+      - "api/**"
+      - "givecalc/**"
+      - "frontend/src/lib/faq*"
+      - frontend/scripts/write-faq-numbers.ts
+      - .github/workflows/faq-numbers.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - uses: astral-sh/setup-uv@v8.1.0
+
+      - name: Install the locked environment
+        run: uv sync --locked
+
+      - name: Start the API
+        run: |
+          uv run uvicorn api.main:app --port 8000 > api.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8000/api/health; then exit 0; fi
+            sleep 5
+          done
+          cat api.log
+          exit 1
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Record the FAQ answers
+        working-directory: frontend
+        env:
+          GIVECALC_API_URL: http://localhost:8000
+        run: |
+          cp src/lib/faqNumbers.json "$RUNNER_TEMP/committed.json"
+          bun install --frozen-lockfile
+          bun run faq-numbers
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: faqNumbers
+          path: frontend/src/lib/faqNumbers.json
+
+      - name: Compare with the committed file
+        run: |
+          python3 -I - "$RUNNER_TEMP/committed.json" \
+            frontend/src/lib/faqNumbers.json <<'EOF'
+          import json, sys
+          old, new = (json.load(open(p)) for p in sys.argv[1:])
+          keys = ["models", "us", "uk"]
+          if all(old[k] == new[k] for k in keys):
+              print("faqNumbers.json matches the API at the locked versions.")
+              sys.exit(0)
+          print("The API's answers differ from faqNumbers.json. Commit the")
+          print("faqNumbers artifact from this run, then reread the FAQ.")
+          sys.exit(1)
+          EOF

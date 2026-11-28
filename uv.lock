@@ -424,7 +424,7 @@ requires-dist = [
     { name = "numpy" },
     { name = "pandas" },
     { name = "policyengine-uk", specifier = ">=2.134.6" },
-    { name = "policyengine-us", specifier = ">=2.49.2" },
+    { name = "policyengine-us", specifier = ">=2.154.3" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.0.0" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=4.0.0" },
     { name = "pyyaml" },
@@ -1106,7 +1106,7 @@ wheels = [
 
 [[package]]
 name = "policyengine-core"
-version = "3.33.4"
+version = "3.38.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "dpath" },
@@ -1126,9 +1126,9 @@ dependencies = [
     { name = "standard-imghdr" },
     { name = "wheel" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/57/ec/326217ca04ed426a222d1e03385e53e1cd3f8b96a4411b34753c8a5ebea6/policyengine_core-3.33.4.tar.gz", hash = "sha256:becfb83ad01aec49e899f9bc5b4023bc1a0488fd278b4f2e9c59c9a10d18dc97", size = 693325, upload-time = "2026-10-15T12:46:52.113Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d5/ba/c193d460a5dda9f23bb3263c2e0fdd1cb52b9d1e2c73891a1b7c5c362ced/policyengine_core-3.38.0.tar.gz", hash = "sha256:a499fb1dbc41478be78a241c66a4cff171db8675ca8b67f1b40c8a43b1f06726", size = 874191, upload-time = "2026-11-27T14:59:11.371Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/85/70/7328bbe2c4eb78c134598ab2de2376d8a5417277909a88a83673eca06fe8/policyengine_core-3.33.4-py3-none-any.whl", hash = "sha256:7fcc0a9839a5ea0ae5c4abac28207fb1ab9cce7619a64409162337d95a3103fc", size = 301905, upload-time = "2026-10-15T12:46:50.426Z" },
+    { url = "https://files.pythonhosted.org/packages/17/cf/b2710cba05175c745dd7053b044f0250524f678d28952543206e9b97218b/policyengine_core-3.38.0-py3-none-any.whl", hash = "sha256:b434fb38e3f6092c5dd59e95faee42de5216146380de81b7dd3d990b0179e345", size = 336364, upload-time = "2026-11-27T14:59:09.404Z" },
 ]
 
 [[package]]
@@ -1148,7 +1148,7 @@ wheels = [
 
 [[package]]
 name = "policyengine-us"
-version = "2.49.2"
+version = "2.154.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "microdf-python" },
@@ -1158,9 +1158,9 @@ dependencies = [
     { name = "tables" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1a/e5/db57518aadc87ce38d6e20f7b04b8be59389a1c57da83785f03040c6f3fc/policyengine_us-2.49.2.tar.gz", hash = "sha256:091b81daf15b8eae42568d71b464f25feaa644e12f8fb3ac37bed409a6c222de", size = 14096435, upload-time = "2026-10-16T20:06:58.145Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/72/e2/eadb411723cbbb3b6fcd993bfef4745067566a98070c795105d9d92deae3/policyengine_us-2.154.3.tar.gz", hash = "sha256:6821789f8705e9e7edfcb0d513f713b70a758aeedf8cb08592e23896adab0399", size = 20651994, upload-time = "2026-11-28T16:14:02.369Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/07/a8/faeff4d92889f8a57fd356b8a0a67123f5cac816b17c5a7dc45039c0e65b/policyengine_us-2.49.2-py3-none-any.whl", hash = "sha256:2ae4144fa4bcf2e71520b03690e8f0b118f3be8f88961afcc99722477113be5e", size = 17842704, upload-time = "2026-10-16T20:06:54.615Z" },
+    { url = "https://files.pythonhosted.org/packages/dd/c2/1d10892f9c45cc865ee1610a5fa5cfe9f4acd400d7c021d46cc42b21ed11/policyengine_us-2.154.3-py3-none-any.whl", hash = "sha256:8d9b314ddbcf3b4fc4037500b589d3baea89541ab6d6c7d1c2f59775572fe5c3", size = 25901065, upload-time = "2026-11-28T16:13:57.986Z" },
 ]
 
 [[package]]
@@ -1500,7 +1500,7 @@ wheels = [
 
 [[package]]
 name = "spm-calculator"
-version = "1.0.0.post1"
+version = "1.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "census" },
@@ -1510,9 +1510,9 @@ dependencies = [
     { name = "requests" },
     { name = "us" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d0/60/8d3e4206039035d8b3a46e9a7c9129748961b4d917bae3abee6c2b94171e/spm_calculator-1.0.0.post1.tar.gz", hash = "sha256:a9f99ce9a490989c40fa9a7d1bcd16dd544036e4788a0b3af4d170156ef9a168", size = 7151823, upload-time = "2026-09-14T02:49:56.258Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/33/84/19057fa04e6c8cce85494458b2164d473ce82cbf54608a3b2951af2c36b1/spm_calculator-1.1.0.tar.gz", hash = "sha256:1be418c6a1baaba86f63c3287b38efecf7f94af563b864a73934ecbf60a01f38", size = 9625137, upload-time = "2026-11-02T18:48:45.002Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/50/6c/8c2d9380c53c8fb98bdd9da633a8cc16cf83a89b21fa6e0653cc19e1b592/spm_calculator-1.0.0.post1-py3-none-any.whl", hash = "sha256:c9834a761891ba12de1edd585688c8b477be58e9a9c9fa92d9cfdf41e5396a41", size = 7395585, upload-time = "2026-09-14T02:49:54.541Z" },
+    { url = "https://files.pythonhosted.org/packages/35/91/12a744eb7f3445db8899dc187bbd193c884f9fe4c373851c0ddb24cc0f5e/spm_calculator-1.1.0-py3-none-any.whl", hash = "sha256:c528ec0f06eeb1188b7d6cf456ff3a9b73a0fd8856b3938358251cc5f9be83e8", size = 9881340, upload-time = "2026-11-02T18:48:42.665Z" },
 ]
 
 [[package]]
