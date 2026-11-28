@@ -9,8 +9,8 @@ rules the FAQ states.
 Invariants:
 - Differential: the API code here, at the versions uv.lock pins, gives the
   answer faqNumbers.json records for every FAQ request.
-- The file records the model versions modal_app.py deploys, which are the
-  ones installed here.
+- The file records the model versions uv.lock pins, which modal_app.py
+  deploys and which are the ones installed here.
 - Each rule the FAQ states equals its PolicyEngine parameter in the year
   the FAQ names.
 
@@ -20,7 +20,7 @@ until the update deploys) and reread the FAQ's words.
 """
 
 import json
-import re
+import tomllib
 from importlib.metadata import version
 from pathlib import Path
 
@@ -68,12 +68,16 @@ def test_api_gives_the_recorded_answer(path, name, case):
 
 
 def test_numbers_record_the_deployed_models():
-    modal_app = (ROOT / "modal_app.py").read_text()
+    lock = tomllib.loads((ROOT / "uv.lock").read_text())
+    locked = {
+        package["name"]: package["version"] for package in lock["package"]
+    }
     for package, recorded in NUMBERS["models"].items():
-        pinned = re.search(rf'"{package}==([^"]+)"', modal_app).group(1)
+        pinned = locked[package]
         assert recorded == pinned, (
-            f"faqNumbers.json records {package} {recorded}; modal_app.py "
-            f"deploys {pinned}. Rerun `bun run faq-numbers`."
+            f"faqNumbers.json records {package} {recorded}; uv.lock pins "
+            f"{pinned}. Rerun `bun run faq-numbers`, or take the file from "
+            f"the FAQ numbers job's artifact."
         )
         assert version(package) == pinned
 

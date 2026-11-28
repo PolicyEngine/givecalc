@@ -17,7 +17,8 @@ jobs:
           python-version: "3.12"
 
       - name: Install Modal
-        run: pip install modal
+        # Image.uv_sync needs Modal 1.1 or later.
+        run: pip install "modal>=1.1"
 
       - name: Deploy to Modal
         env:

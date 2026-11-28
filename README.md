@@ -72,8 +72,12 @@ The frontend is auto-deployed to Vercel on push to main.
 ### Backend (Modal)
 
 `.github/workflows/deploy-modal.yml` deploys `modal_app.py` on every push to main.
-`modal_app.py` pins exact PolicyEngine versions, so a deploy only changes the
-model when a PR changes those pins.
+The Modal image installs exactly what `uv.lock` pins (`Image.uv_sync`), the
+environment CI tests, so a deploy only changes the model when a PR changes
+`uv.lock`. Dependabot opens a PR each week that moves the PolicyEngine
+packages (`.github/dependabot.yml`). The FAQ numbers job on that PR uploads
+the FAQ's answers at the new versions; commit that `faqNumbers.json` to the
+PR before merging.
 
 Manual deployment (from the repo root):
 ```bash

@@ -7,7 +7,9 @@
  *
  * Each request is the one the calculator sends for that household
  * (src/lib/faqCases.ts). The file records the API and the model versions
- * modal_app.py pins, which the production API runs once main deploys.
+ * uv.lock pins, which the production API runs once main deploys. CI's FAQ
+ * numbers job runs this against the API at the locked versions and uploads
+ * the result, so a model update can take the file from there.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -29,12 +31,14 @@ const { calculateSavings, calculateUKSavings, ukApiRequest } = await import(
 );
 
 function pinnedVersion(name: string): string {
-  const modalApp = readFileSync(
-    fileURLToPath(new URL("../../modal_app.py", import.meta.url)),
+  const lock = readFileSync(
+    fileURLToPath(new URL("../../uv.lock", import.meta.url)),
     "utf8",
   );
-  const match = new RegExp(`"${name}==([^"]+)"`).exec(modalApp);
-  if (!match) throw new Error(`modal_app.py does not pin ${name}`);
+  const match = new RegExp(
+    `\\[\\[package\\]\\]\\nname = "${name}"\\nversion = "([^"]+)"`,
+  ).exec(lock);
+  if (!match) throw new Error(`uv.lock does not pin ${name}`);
   return match[1];
 }
 

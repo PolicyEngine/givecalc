@@ -3,10 +3,10 @@
 Deploy with: modal deploy modal_app.py
 This serves the full API on Modal, no GCP needed.
 
-The PolicyEngine versions are pinned to the ones in uv.lock. Modal caches
-the pip layer, so an unpinned requirement silently keeps whatever version
-was newest when the layer was first built. Bump these pins (and uv.lock)
-in a PR to move the deployed model.
+The image installs exactly what uv.lock pins (``Image.uv_sync`` runs
+``uv sync --frozen``), which is the environment CI tests. To move the
+deployed model, update uv.lock in a PR; Dependabot opens one each week
+(.github/dependabot.yml).
 
 Simulations run in SIMULATION_WORKERS processes (api.simulations), so a
 request's simulations run at once and concurrent requests do not queue on
@@ -42,20 +42,9 @@ def warm_containers(day: date) -> int:
 # Create Modal image with all dependencies
 image = (
     modal.Image.debian_slim(python_version="3.13")
-    .pip_install(
-        "policyengine-us==2.154.3",
-        "policyengine-uk==2.134.6",
-        "policyengine-core==3.38.0",
-        # policyengine-us imports it when it loads; pin it so a fresh build
-        # cannot resolve another patch release than CI tested.
-        "spm-calculator==1.1.0",
-        "numpy==2.1.3",
-        "pandas==3.0.6",
-        "scipy==1.16.2",
-        "fastapi==0.124.2",
-        "pydantic==2.12.5",
-        "pyyaml==6.0.3",
-    )
+    # The project's locked dependencies, not the project itself
+    # (``--no-install-workspace``); the code is added below.
+    .uv_sync(uv_version="0.11.7")
     .env(
         {
             "NUMEXPR_MAX_THREADS": "4",
