@@ -73,14 +73,14 @@ The frontend is auto-deployed to Vercel on push to main.
 
 `.github/workflows/deploy-modal.yml` deploys `modal_app.py` on every push to main.
 The Modal image installs the versions `uv.lock` pins (`Image.uv_sync`), the
-environment CI tests, so a deploy only changes the model when a PR changes
-`uv.lock`. Each Monday Dependabot checks for new PolicyEngine releases
-(`.github/dependabot.yml`) and, when there is one and fewer than two of its
-PRs are open, opens a PR that relocks `uv.lock`. Relocking can move other
-packages the new release needs, as spm-calculator moved with
-policyengine-us 2.154.3. The FAQ numbers job on that PR uploads the FAQ's
-answers at the new versions; commit that `faqNumbers.json` to the PR before
-merging.
+ones CI tests (less the dev extra), so a deploy only changes the model when a
+PR changes `uv.lock`. Each Monday Dependabot checks for new PolicyEngine
+releases (`.github/dependabot.yml`). For each group with one (policyengine-us
+with policyengine-core, and policyengine-uk), it opens a PR that relocks
+`uv.lock`, unless that group's PR is already open. Relocking can move other
+packages the new release needs, as spm-calculator moved with policyengine-us
+2.154.3. The FAQ numbers job on that PR uploads the FAQ's answers at the new
+versions; commit that `faqNumbers.json` to the PR before merging.
 
 Manual deployment (from the repo root):
 ```bash

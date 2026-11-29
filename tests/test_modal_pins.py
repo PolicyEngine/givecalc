@@ -11,14 +11,17 @@ Invariants:
   assigned once, built from ``modal.Image.debian_slim`` by a chain of calls
   that only sync the lock, set the environment and add local files.
 - That chain has exactly one ``uv_sync``, on the repository root, frozen
-  (the default), with no extras or groups and with uv pinned. It installs
-  the lock's runtime dependencies and its default ``dev`` group, which the
-  CI syncs also install; it skips the dev extra the test job adds.
-- No call anywhere in modal_app.py installs packages another way.
+  (the default), with no extras or groups and with uv pinned to a release
+  (``N.N.N``). No ``env`` step sets a ``UV_`` variable, which could change
+  what the sync installs. It installs the lock's runtime dependencies and
+  its default ``dev`` group, which the CI syncs also install; it skips the
+  dev extra the test job adds.
+- No Modal image method in modal_app.py installs packages another way.
 - uv.lock pins every package the API imports directly.
 """
 
 import ast
+import re
 import tomllib
 from pathlib import Path
 
@@ -143,6 +146,17 @@ def test_api_image_is_debian_slim_plus_the_lock():
         "uv_sync takes only a pinned uv_version (without it, Modal copies "
         f"uv:latest): {options}"
     )
+    [uv_version] = sync.keywords
+    assert isinstance(uv_version.value, ast.Constant) and re.fullmatch(
+        r"\d+\.\d+\.\d+", str(uv_version.value.value)
+    ), f"uv_version must name a release: {ast.unparse(uv_version.value)}"
+    for step in steps:
+        if step.func.attr != "env":
+            continue
+        [variables] = step.args
+        assert isinstance(variables, ast.Dict), "env takes a literal dict"
+        names = [ast.literal_eval(key) for key in variables.keys]
+        assert not [n for n in names if n.startswith("UV_")], names
 
 
 def test_every_function_with_an_image_uses_the_api_image():

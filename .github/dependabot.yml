@@ -1,10 +1,11 @@
 # Each Monday Dependabot checks for new releases of GiveCalc's PolicyEngine
-# models and, when one is out, opens a PR that relocks uv.lock (other locked
-# packages can move with it). The Modal image installs uv.lock's versions
-# (modal_app.py), so the PR moves the deployed model when it merges.
-# policyengine-core is a dependency of the models, not of GiveCalc directly;
-# whether Dependabot proposes a core release on its own is unverified, and a
-# model release that needs a newer core moves it. On that PR, the FAQ numbers job
+# models. For each group with one, it opens a PR that relocks uv.lock
+# (other locked packages can move with it), unless that group's PR is
+# already open. The Modal image installs uv.lock's versions (modal_app.py),
+# so the PR moves the deployed model when it merges. policyengine-core is a
+# dependency of the models, not of GiveCalc directly: Dependabot may not
+# propose a core release on its own (unverified), and a model release that
+# needs a newer core moves it. On that PR, the FAQ numbers job
 # uploads faqNumbers.json at the new versions; commit it before merging.
 # A merge deploys the live API.
 version: 2

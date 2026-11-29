@@ -54,6 +54,8 @@ function lockedVersions(): Record<string, string> {
   );
 }
 
+const models = lockedVersions();
+
 // A cold API container takes about a minute; wake it before timing out.
 await fetch(`${api}/api/health`, { signal: AbortSignal.timeout(300_000) });
 
@@ -80,7 +82,7 @@ const out = fileURLToPath(new URL("../src/lib/faqNumbers.json", import.meta.url)
 const numbers = {
   api,
   generated: new Date().toISOString().slice(0, 10),
-  models: lockedVersions(),
+  models,
   us,
   uk,
 };
