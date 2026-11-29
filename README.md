@@ -98,8 +98,13 @@ dependencies, apart from ten pinned packages, so that the 85 packages
 production's pip layer installed on 2026-11-29 have the same versions in
 `uv.lock`. Apart from platformdirs, the packages only CI's test job installs
 from the lock (black, hypothesis, pytest-cov, modal and what they need) kept
-their versions. No job relocks regularly yet, and Dependabot alerts are off
-for this repository.
+their versions. Nothing relocks them on a schedule.
+
+Dependabot alerts are on (from 2026-11-29) and flag vulnerable versions in
+`uv.lock`. Dependabot security updates are off: GitHub's options reference
+says the `allow` list applies to security updates too, so they could only
+target the three PolicyEngine packages. To fix an alert on another package, relock just that
+package (`uv lock --upgrade-package <name>`) in its own PR.
 
 If a relock adds an environment marker that `tests/test_modal_pins.py` can't
 evaluate for the image (a Python patch version, the kernel, an extra), the
