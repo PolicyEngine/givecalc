@@ -15,6 +15,22 @@ def get_year_from_situation(situation):
     return CURRENT_YEAR
 
 
+def _premium_tax_credit(simulation, year):
+    """The premium tax credit, by household.
+
+    From 2.154, policyengine-us counts the credit in household_tax (as a
+    refundable credit) and in household_net_income. It assumes every
+    eligible tax unit enrolls in Marketplace coverage and has no offer of
+    employer coverage, and GiveCalc asks about neither, so GiveCalc leaves
+    the credit out of net tax and net income, as it did before 2.154. A
+    gift does not change the credit, which depends on AGI, so savings are
+    the same either way.
+    """
+    return simulation.calculate(
+        "premium_tax_credit_in_force", year, map_to="household"
+    )
+
+
 def calculate_donation_metrics(situation, donation_amount):
     """
     Calculate baseline metrics with specified donation.
@@ -33,14 +49,17 @@ def calculate_donation_metrics(situation, donation_amount):
     benefits = baseline_simulation.calculate(
         "household_benefits", year, map_to="household"
     )
+    premium_tax_credit = _premium_tax_credit(baseline_simulation, year)
     return {
         "baseline_income_tax": baseline_simulation.calculate(
             "household_tax", year, map_to="household"
         )
-        - benefits,
+        - benefits
+        + premium_tax_credit,
         "baseline_net_income": baseline_simulation.calculate(
             "household_net_income", year, map_to="household"
-        ),
+        )
+        - premium_tax_credit,
         # Market income and benefits end a wizard household's donation
         # curve (see givecalc.core.household.household_gross_income).
         "household_market_income": baseline_simulation.calculate(
@@ -70,10 +89,12 @@ def calculate_donation_effects(situation):
         donation_column, period=year, map_to="tax_unit"
     )
 
-    income_tax_by_donation = simulation.calculate(
-        "household_tax", period=year, map_to="household"
-    ) - simulation.calculate(
-        "household_benefits", period=year, map_to="household"
+    income_tax_by_donation = (
+        simulation.calculate("household_tax", period=year, map_to="household")
+        - simulation.calculate(
+            "household_benefits", period=year, map_to="household"
+        )
+        + _premium_tax_credit(simulation, year)
     )
 
     return create_donation_dataframe(

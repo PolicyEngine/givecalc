@@ -250,11 +250,11 @@
       "response": {
         "year": 2025,
         "donation_amount": 1000,
-        "baseline_net_tax": 16906.181640625,
-        "net_tax_at_donation": 16906.181640625,
+        "baseline_net_tax": 17368.07080078125,
+        "net_tax_at_donation": 17368.07080078125,
         "tax_savings": 0,
-        "baseline_net_income": 58093.8203125,
-        "net_income_after_donation": 57093.8203125,
+        "baseline_net_income": 57631.93115234375,
+        "net_income_after_donation": 56631.93115234375,
         "bunching": null
       }
     },

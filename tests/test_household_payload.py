@@ -236,6 +236,54 @@ def test_curve_reaches_benefit_income():
     assert body["actual_reduction"] == pytest.approx(5_000, abs=50)
 
 
+# The wizard sends the first two; API callers may send any of them.
+SOCIAL_SECURITY = (
+    "social_security_retirement",
+    "social_security_disability",
+    "social_security_survivors",
+    "social_security_dependents",
+)
+
+
+def with_benefit(component):
+    """The single New Yorker at 67, with $40,000 of wages and a $30,000
+    Social Security benefit."""
+    household = copy.deepcopy(SINGLE["household"])
+    person = household["people"]["adult-1"]
+    person["age"] = {"2026": 67}
+    person["employment_income"] = {"2026": 40_000}
+    person[component] = {"2026": 30_000}
+    return household
+
+
+@pytest.mark.parametrize("component", SOCIAL_SECURITY)
+def test_takes_each_social_security_component(component):
+    """policyengine-us computes the four components, but routes a value
+    sent for one to its ``_reported`` input, so the API takes them."""
+    household = with_benefit(component)
+    assert household_errors(household, 2026) == []
+    response = client.post(
+        "/api/savings",
+        json={"household": household, "year": 2026, "donation_amount": 5_000},
+    )
+    assert response.status_code == 200, response.text
+
+
+@pytest.mark.parametrize("component", SOCIAL_SECURITY)
+def test_social_security_is_taxed_as_sent(component):
+    """Provisional income is the $40,000 of wages plus half the benefit,
+    $55,000, so 85% of the $21,000 above $34,000 ($17,850) plus $4,500 is
+    taxable (IRC 86(a)(2)): $22,350."""
+    sim = Simulation(situation=with_benefit(component))
+    assert sim.calculate(component, 2026)[0] == pytest.approx(30_000)
+    assert sim.calculate("taxable_social_security", 2026)[0] == (
+        pytest.approx(22_350)
+    )
+    assert sim.calculate("adjusted_gross_income", 2026)[0] == (
+        pytest.approx(62_350)
+    )
+
+
 def test_curve_at_the_gift_equals_the_point_run():
     """A gift above income ends the axis, so the last point is the gift."""
     request = copy.deepcopy(
@@ -406,6 +454,27 @@ def mutated(change):
                 {"employment_income_before_lsr": {"2026": 1}}
             ),
             "is set from employment_income",
+        ),
+        (
+            lambda h: h["people"]["adult-1"].update(
+                {
+                    "social_security_retirement": {"2026": 1},
+                    "social_security_retirement_reported": {"2026": 1},
+                }
+            ),
+            "is set from social_security_retirement",
+        ),
+        (
+            lambda h: h["people"]["adult-1"].update(
+                {"social_security_retirement": {"2026": -1}}
+            ),
+            "must not be negative",
+        ),
+        (
+            lambda h: h["people"]["adult-1"].update(
+                {"social_security_disability_reported": {"2026": -1}}
+            ),
+            "must not be negative",
         ),
         (
             lambda h: h["people"]["adult-1"].update(
@@ -645,6 +714,18 @@ def test_a_total_overwrites_its_component_on_everyone():
     sim = Simulation(situation=household)
     wages = sim.calculate("employment_income_before_lsr", 2026)
     assert list(wages[:2]) == [150_000, 0]
+
+
+def test_a_benefit_overrides_its_reported_input_on_everyone():
+    """Why a component and its ``_reported`` input are refused together:
+    sent with that input anywhere, the component stays a final override for
+    the whole household, so the second adult's benefit is lost."""
+    household = split_total(
+        "social_security_retirement", "social_security_retirement_reported"
+    )
+    sim = Simulation(situation=household)
+    benefits = sim.calculate("social_security_retirement", 2026)
+    assert list(benefits[:2]) == [150_000, 0]
 
 
 @pytest.mark.parametrize(

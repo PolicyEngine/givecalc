@@ -22,7 +22,8 @@ person.
   each on the entity policyengine-us defines it for, read for the request's
   year, and not alongside the input the model moves a reviewed total onto;
 - values for the request's year only, of each variable's type: finite
-  numbers within ``MAX_ABS_VALUE``, booleans, or one of an enum's names.
+  numbers within ``MAX_ABS_VALUE``, booleans, or one of an enum's names,
+  and no negative Social Security benefit.
 """
 
 import copy
@@ -31,6 +32,9 @@ from enum import Enum
 
 from policyengine_us import Simulation
 from policyengine_us.system import system
+from policyengine_us.tools.social_security_inputs import (
+    SOCIAL_SECURITY_COMPONENTS,
+)
 
 # The gift is GiveCalc's to set, on the donor.
 DONATION_VARIABLE = "charitable_cash_donations"
@@ -56,7 +60,13 @@ REQUIRED_COLLECTIONS = (*SHARED_GROUPS, "marital_units")
 # Computed variables the wizard's V1 adapter sends on purpose, as reviewed in
 # its tests: policyengine-us's Simulation moves the first three onto inputs;
 # reported SSI goes to everyone or no one; dependency comes from each person's
-# kind; and the household's state and county are answers.
+# kind; and the household's state and county are answers. The wizard sends
+# Social Security as ``social_security_retirement`` and
+# ``social_security_disability``. policyengine-us computes the four benefit
+# components, but when a household is loaded it routes a value sent for one
+# to the component's ``_reported`` input, which the component's formula
+# reads; with every benefit lever at its default of one, the component
+# equals the value sent.
 WIZARD_COMPUTED_INPUTS = frozenset(
     {
         "employment_income",
@@ -66,17 +76,31 @@ WIZARD_COMPUTED_INPUTS = frozenset(
         "is_tax_unit_dependent",
         "state_name",
         "county",
+        *SOCIAL_SECURITY_COMPONENTS,
     }
 )
 
 # policyengine-us's Simulation moves an input on each of these totals onto
 # the input beside it for the whole household, so a value sent for that
-# input on anyone is overwritten, even on a person who sent no total.
+# input on anyone is overwritten, even on a person who sent no total. A
+# Social Security component sent with its ``_reported`` input stays a final
+# override for everyone instead, so the ``_reported`` values are lost.
 MOVED_TOTALS = {
     "employment_income": "employment_income_before_lsr",
     "self_employment_income": "self_employment_income_before_lsr",
     "long_term_capital_gains": "long_term_capital_gains_before_response",
+    **{name: f"{name}_reported" for name in SOCIAL_SECURITY_COMPONENTS},
 }
+
+# policyengine-us raises on a negative Social Security benefit ("Reported
+# Social Security benefits must be finite and nonnegative"), so the API
+# refuses one instead of failing.
+NONNEGATIVE = frozenset(
+    {
+        *SOCIAL_SECURITY_COMPONENTS,
+        *(f"{name}_reported" for name in SOCIAL_SECURITY_COMPONENTS),
+    }
+)
 
 
 def donor_id(situation: dict) -> str:
@@ -122,6 +146,8 @@ def _values_errors(where: str, name: str, values, year: str) -> list:
         problem = _type_error(variable, value)
         if problem:
             errors.append(f"{where}.{name} {problem}")
+        elif name in NONNEGATIVE and value < 0:
+            errors.append(f"{where}.{name} must not be negative")
     return errors
 
 

@@ -1,8 +1,9 @@
 /**
  * The cost headline and bunching sentence.
  *
- * Figures in these examples come from policyengine-us 2.49.2 and
- * policyengine-uk 2.134.6 runs (2026-10-16 GiveCalc review).
+ * Figures in these examples come from policyengine-us 2.154.3 and
+ * policyengine-uk 2.134.6 runs of the 2026-10-16 GiveCalc review's
+ * households.
  */
 
 import { describe, it, expect } from "vitest";
@@ -96,12 +97,12 @@ describe("bunchingSentence", () => {
   it("states the gain when bunching pays", () => {
     expect(
       bunchingSentence(
-        { everyYearSavings: 3_033, bunchedSavings: 5_853, gain: 2_820 },
+        { everyYearSavings: 3_021, bunchedSavings: 5_853, gain: 2_832 },
         15_000,
         2026,
       ),
     ).toBe(
-      "Giving $30,000 in 2026 and nothing in 2027 saves $2,820 more in tax than giving $15,000 in each year.",
+      "Giving $30,000 in 2026 and nothing in 2027 saves $2,832 more in tax than giving $15,000 in each year.",
     );
   });
 
