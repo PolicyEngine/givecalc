@@ -3,10 +3,12 @@
 Deploy with: modal deploy modal_app.py
 This serves the full API on Modal, no GCP needed.
 
-The image installs exactly what uv.lock pins (``Image.uv_sync`` runs
-``uv sync --frozen``), which is the environment CI tests. To move the
-deployed model, update uv.lock in a PR; Dependabot opens one each week
-(.github/dependabot.yml).
+The image installs uv.lock's versions of the runtime dependencies and the
+default ``dev`` group (``Image.uv_sync`` runs ``uv sync --frozen``), as CI's
+syncs do; CI's test job also adds the dev extra. To move the deployed model,
+update uv.lock in a PR; Dependabot checks each Monday and opens one when a
+new release is out (.github/dependabot.yml). The deploy job installs its own
+Modal client, which can differ from the one uv.lock pins.
 
 Simulations run in SIMULATION_WORKERS processes (api.simulations), so a
 request's simulations run at once and concurrent requests do not queue on

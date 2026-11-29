@@ -17,7 +17,9 @@ jobs:
           python-version: "3.12"
 
       - name: Install Modal
-        # Image.uv_sync needs Modal 1.1 or later.
+        # Image.uv_sync needs Modal 1.1 or later. This client is not the one
+        # uv.lock pins: it builds the image, and Modal can mount it into the
+        # container at run time.
         run: pip install "modal>=1.1"
 
       - name: Deploy to Modal

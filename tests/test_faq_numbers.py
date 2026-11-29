@@ -9,8 +9,9 @@ rules the FAQ states.
 Invariants:
 - Differential: the API code here, at the versions uv.lock pins, gives the
   answer faqNumbers.json records for every FAQ request.
-- The file records the model versions uv.lock pins, which modal_app.py
-  deploys and which are the ones installed here.
+- The file records the versions of policyengine-us, policyengine-uk and
+  policyengine-core that uv.lock pins, which modal_app.py deploys and which
+  are the ones installed here.
 - Each rule the FAQ states equals its PolicyEngine parameter in the year
   the FAQ names.
 
@@ -72,6 +73,12 @@ def test_numbers_record_the_deployed_models():
     locked = {
         package["name"]: package["version"] for package in lock["package"]
     }
+    # policyengine-core too: a core release alone can move an answer.
+    assert set(NUMBERS["models"]) == {
+        "policyengine-us",
+        "policyengine-uk",
+        "policyengine-core",
+    }, NUMBERS["models"]
     for package, recorded in NUMBERS["models"].items():
         pinned = locked[package]
         assert recorded == pinned, (

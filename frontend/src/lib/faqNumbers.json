@@ -3,7 +3,8 @@
   "generated": "2026-11-28",
   "models": {
     "policyengine-us": "2.154.3",
-    "policyengine-uk": "2.134.6"
+    "policyengine-uk": "2.134.6",
+    "policyengine-core": "3.38.0"
   },
   "us": {
     "california": {

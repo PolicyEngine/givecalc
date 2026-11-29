@@ -30,16 +30,28 @@ const { calculateSavings, calculateUKSavings, ukApiRequest } = await import(
   "../src/lib/api"
 );
 
-function pinnedVersion(name: string): string {
-  const lock = readFileSync(
-    fileURLToPath(new URL("../../uv.lock", import.meta.url)),
-    "utf8",
+// Bun parses TOML; the frontend's type checker doesn't know Bun's globals.
+declare const Bun: { TOML: { parse(text: string): unknown } };
+
+// The models whose versions decide the FAQ's answers. tests/test_faq_numbers.py
+// requires the file to record exactly these, at the versions uv.lock pins, so
+// any bump of one makes CI ask for a new file.
+const MODELS = ["policyengine-us", "policyengine-uk", "policyengine-core"];
+
+function lockedVersions(): Record<string, string> {
+  const path = fileURLToPath(new URL("../../uv.lock", import.meta.url));
+  const lock = Bun.TOML.parse(readFileSync(path, "utf8")) as {
+    package: { name: string; version: string }[];
+  };
+  const versions = Object.fromEntries(
+    lock.package.map((p) => [p.name, p.version]),
   );
-  const match = new RegExp(
-    `\\[\\[package\\]\\]\\nname = "${name}"\\nversion = "([^"]+)"`,
-  ).exec(lock);
-  if (!match) throw new Error(`uv.lock does not pin ${name}`);
-  return match[1];
+  return Object.fromEntries(
+    MODELS.map((name) => {
+      if (!versions[name]) throw new Error(`uv.lock does not pin ${name}`);
+      return [name, versions[name]];
+    }),
+  );
 }
 
 // A cold API container takes about a minute; wake it before timing out.
@@ -68,10 +80,7 @@ const out = fileURLToPath(new URL("../src/lib/faqNumbers.json", import.meta.url)
 const numbers = {
   api,
   generated: new Date().toISOString().slice(0, 10),
-  models: {
-    "policyengine-us": pinnedVersion("policyengine-us"),
-    "policyengine-uk": pinnedVersion("policyengine-uk"),
-  },
+  models: lockedVersions(),
   us,
   uk,
 };
