@@ -71,16 +71,25 @@ The frontend is auto-deployed to Vercel on push to main.
 
 ### Backend (Modal)
 
-`.github/workflows/deploy-modal.yml` deploys `modal_app.py` on every push to main.
-The Modal image installs the versions `uv.lock` pins (`Image.uv_sync`), the
-ones CI tests (less the dev extra), so a deploy only changes the model when a
-PR changes `uv.lock`. Each Monday Dependabot checks for new PolicyEngine
-releases (`.github/dependabot.yml`). For each group with one (policyengine-us
-with policyengine-core, and policyengine-uk), it opens a PR that relocks
-`uv.lock`, unless that group's PR is already open. Relocking can move other
-packages the new release needs, as spm-calculator moved with policyengine-us
-2.154.3. The FAQ numbers job on that PR uploads the FAQ's answers at the new
-versions; commit that `faqNumbers.json` to the PR before merging.
+`.github/workflows/deploy-modal.yml` deploys `modal_app.py` on every push to
+main, whether or not CI passed. The Modal image installs the versions `uv.lock`
+pins (`Image.uv_sync`), so a deploy only changes the model when a PR changes
+`uv.lock`. The image installs the project's dependencies and its `dev` group.
+CI's test job also installs the dev extra, which holds the test tools and
+modal: the container runs the Modal client that Modal mounts at run time.
+
+`.github/dependabot.yml` asks Dependabot to relock `uv.lock` for new
+policyengine-us, policyengine-uk and policyengine-core releases, in one PR
+(`lockfile-only`, so pyproject's ranges don't change). GitHub's docs say
+Dependabot waits 3 days after a release by default. Whether it proposes a
+core release without a model release is untested. On that PR, the FAQ
+numbers job uploads `faqNumbers.json` at the new versions; commit it before
+merging.
+
+Dependabot moves only those three packages. Other packages in `uv.lock` move
+when someone relocks them; PR #101 did, to the versions production ran on
+2026-11-29. No job does this yet, and Dependabot alerts are off for this
+repository.
 
 Manual deployment (from the repo root):
 ```bash
