@@ -79,17 +79,23 @@ CI's test job also installs the dev extra, which holds the test tools and
 modal: the container runs the Modal client that Modal mounts at run time.
 
 `.github/dependabot.yml` asks Dependabot to relock `uv.lock` for new
-policyengine-us, policyengine-uk and policyengine-core releases, in one PR
-(`lockfile-only`, so pyproject's ranges don't change). GitHub's docs say
-Dependabot waits 3 days after a release by default. Whether it proposes a
-core release without a model release is untested. On that PR, the FAQ
-numbers job uploads `faqNumbers.json` at the new versions; commit it before
-merging.
+policyengine-us, policyengine-uk and policyengine-core releases, in one PR.
+It picks only releases that `pyproject.toml`'s ranges allow
+(`lockfile-only`, so the ranges don't change), and GitHub's docs say it
+waits 3 days after a release by default. Whether it proposes a core release
+without a model release is untested. On that PR, the FAQ numbers job uploads
+`faqNumbers.json` at the new versions. Commit the artifact from the job's
+run on the PR's latest commit, then merge. What Dependabot does to its PR
+after someone pushes that commit, or when a newer release supersedes it, is
+untested here.
 
-Dependabot moves only those three packages. Other packages in `uv.lock` move
-when someone relocks them; PR #101 did, to the versions production ran on
-2026-11-29. No job does this yet, and Dependabot alerts are off for this
-repository.
+Dependabot targets those three packages, but its relock can also move
+packages a new release needs. Other packages in `uv.lock` move only when
+someone relocks them. PR #101 relocked the API's dependencies, apart from ten
+pinned packages, so that every package production installed on 2026-11-29
+has the same version in `uv.lock`. black, hypothesis, pytest-cov and modal,
+which only CI's test job installs, kept their versions. No job relocks
+regularly yet, and Dependabot alerts are off for this repository.
 
 Manual deployment (from the repo root):
 ```bash

@@ -14,7 +14,11 @@ updates:
     allow:
       - dependency-name: "policyengine-us"
       - dependency-name: "policyengine-uk"
+      # Only the models depend on core. Version updates cover dependencies
+      # the manifest names (GitHub's docs), so this rule sets the indirect
+      # type. Untested here.
       - dependency-name: "policyengine-core"
+        dependency-type: "indirect"
     # One PR for all three, so one faqNumbers.json records them.
     groups:
       policyengine:
