@@ -14,11 +14,12 @@ updates:
     allow:
       - dependency-name: "policyengine-us"
       - dependency-name: "policyengine-uk"
-      # Only the models depend on core. Version updates cover dependencies
-      # the manifest names (GitHub's docs), so this rule sets the indirect
-      # type. Untested here.
+      # Only the models depend on core. A comment in dependabot-core's
+      # Job#allowed_update? says GitHub's service defaults a rule's type to
+      # "direct", which skips indirect dependencies; "all" covers core
+      # whether or not pyproject.toml names it. Untested here.
       - dependency-name: "policyengine-core"
-        dependency-type: "indirect"
+        dependency-type: "all"
     # One PR for all three, so one faqNumbers.json records them.
     groups:
       policyengine:
