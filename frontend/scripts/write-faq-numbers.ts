@@ -2,14 +2,14 @@
  * Run the FAQ's example households through the GiveCalc API and write the
  * answers to src/lib/faqNumbers.json, which the FAQ reads:
  *
- *   bun run faq-numbers                      # the production API
+ *   bun run faq-numbers  # production, after it deploys this checkout's lock
  *   GIVECALC_API_URL=http://localhost:8000 bun run faq-numbers
  *
  * Each request is the one the calculator sends for that household
- * (src/lib/faqCases.ts). The file records the API and the model versions
- * uv.lock pins, which the production API runs once main deploys. CI's FAQ
- * numbers job runs this against the API at the locked versions and uploads
- * the result, so a model update can take the file from there.
+ * (src/lib/faqCases.ts). The script takes the model versions from uv.lock.
+ * Run it against an API that uses the same lock. For a pending model update,
+ * use a local API started with `uv run --locked uvicorn api.main:app`, or
+ * take the artifact from CI's FAQ numbers job.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

@@ -23,6 +23,8 @@ jobs:
 
       - name: Install uv
         uses: astral-sh/setup-uv@v8.1.0
+        with:
+          version: "0.11.7" # Match Image.uv_sync in modal_app.py.
 
       # Install what uv.lock pins. modal_app.py's image installs the same
       # versions (Image.uv_sync), without the dev extra.

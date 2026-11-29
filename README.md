@@ -86,10 +86,12 @@ they are. GitHub's docs say it waits 3 days after a release by default; that
 cooldown applies to the three packages, not to what the relock moves with
 them. On that PR, the FAQ numbers job uploads `faqNumbers.json` at the new
 versions. Commit the artifact from the job's run on the PR's latest commit,
-then merge. Untested here: Dependabot's first run; whether it proposes a
-core release without a model release; what it does to its PR after someone
-pushes that commit, or when a newer release supersedes it; and whether the
-image's uv 0.11.7 reads a lock that Dependabot's uv writes.
+review any FAQ text affected by the changed figures, and merge after CI passes.
+GitHub documents that Dependabot stops automatically rebasing a PR once
+someone pushes an extra commit. Resolve any resulting conflicts and rerun the
+FAQ job if the lock changes. The first hosted run and core-only updates still
+need verification. Both CI jobs that read the lock use the image's uv version
+so the PR checks exercise the same lock reader as deployment.
 
 Dependabot targets those three packages, but its relock can also move
 packages a new release needs. Nothing else moves the other packages in

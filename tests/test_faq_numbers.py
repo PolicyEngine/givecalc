@@ -83,8 +83,9 @@ def test_numbers_record_the_deployed_models():
         pinned = locked[package]
         assert recorded == pinned, (
             f"faqNumbers.json records {package} {recorded}; uv.lock pins "
-            f"{pinned}. Rerun `bun run faq-numbers`, or take the file from "
-            f"the FAQ numbers job's artifact."
+            f"{pinned}. Use the FAQ numbers job's artifact, or run "
+            "`GIVECALC_API_URL=http://localhost:8000 bun run faq-numbers` "
+            "from frontend/ with a local API running the locked versions."
         )
         assert version(package) == pinned
 

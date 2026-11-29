@@ -44,6 +44,7 @@ import tomllib
 from pathlib import Path
 
 from packaging.markers import Marker
+from yaml import safe_load
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -276,6 +277,21 @@ def test_api_image_is_debian_slim_plus_the_lock():
     assert isinstance(uv_version, ast.Constant) and re.fullmatch(
         r"\d+\.\d+\.\d+", str(uv_version.value)
     ), f"uv_version must name a release: {ast.unparse(uv_version)}"
+    for workflow, job in (
+        ("ci.yml", "test"),
+        ("faq-numbers.yml", "regenerate"),
+    ):
+        path = ROOT / ".github" / "workflows" / workflow
+        steps_for_job = safe_load(path.read_text())["jobs"][job]["steps"]
+        versions = [
+            step.get("with", {}).get("version")
+            for step in steps_for_job
+            if step.get("uses", "").startswith("astral-sh/setup-uv@")
+        ]
+        assert versions == [uv_version.value], (
+            f"{workflow} must check uv.lock with the image's uv "
+            f"{uv_version.value}: found {versions}"
+        )
     for step in steps:
         if step.func.attr != "env":
             continue
