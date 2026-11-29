@@ -7,6 +7,7 @@ silently.
 """
 
 import copy
+import re
 
 import pytest
 from policyengine_us import Simulation
@@ -15,9 +16,15 @@ from policyengine_us.variables.gov.simulation.behavioral_response_measurements i
     PRE_RESPONSE_INPUTS,
 )
 
-from givecalc.calculations.tax import calculate_donation_metrics
+from givecalc.calculations.tax import (
+    calculate_donation_effects,
+    calculate_donation_metrics,
+)
 from givecalc.core.household import (
     MOVED_TOTALS,
+    REPLACED_INPUTS,
+    REPLACEMENT_HINTS,
+    REPORTED_SOURCES,
     WIZARD_COMPUTED_INPUTS,
     _period_error,
     donation_axes,
@@ -77,6 +84,77 @@ def test_moved_totals_cover_every_accepted_pre_response_total():
             assert MOVED_TOTALS.get(total) == component, total
 
 
+@pytest.mark.parametrize("name", sorted(REPORTED_SOURCES))
+def test_social_security_sources_default_to_reported(name):
+    """A household that sends no source gets the one the API takes."""
+    variable = system.variables[name]
+    assert variable.is_input_variable()
+    assert variable.default_value.name == REPORTED_SOURCES[name]
+
+
+@pytest.mark.parametrize(
+    "name,source",
+    [
+        (name, source)
+        for name in sorted(REPORTED_SOURCES)
+        for source in system.variables[name].possible_values._member_names_
+        if source != REPORTED_SOURCES[name]
+    ],
+)
+def test_other_social_security_sources_raise(name, source):
+    """Why the API refuses them. If this fails, policyengine-us computes a
+    benefit from that source without calculator inputs, and the API could
+    take it."""
+    household = _nevada_single(40_000)
+    person = household["people"]["adult-1"]
+    person["age"] = {"2026": 67}
+    person[name.removesuffix("_source")] = {"2026": 20_000}
+    person[name] = {"2026": source}
+    simulation = Simulation(situation=household)
+    with pytest.raises((NotImplementedError, ValueError)):
+        simulation.calculate("household_net_income", 2026)
+
+
+# The replaced inputs that were person variables at policyengine-us 2.49.2;
+# the others were tax unit variables.
+PERSON_AT_2_49_2 = {"de_additions", "ky_additions", "oh_other_add_backs"}
+
+
+@pytest.mark.parametrize("old,new", sorted(REPLACED_INPUTS.items()))
+def test_a_replaced_input_names_an_input_in_its_place(old, new):
+    """The API refuses ``old`` and tells the caller to send ``new``: an
+    input on the entity ``old`` was on. Where ``old`` remains, it is a total
+    that adds ``new`` and nothing else a caller can send."""
+    replacement = system.variables[new]
+    assert replacement.is_input_variable()
+    assert _period_error(replacement, "2026") is None
+    entity = "person" if old in PERSON_AT_2_49_2 else "tax_unit"
+    assert replacement.entity.key == entity
+    total = system.variables.get(old)
+    if total is not None:
+        assert not total.is_input_variable()
+        assert old not in WIZARD_COMPUTED_INPUTS
+        assert new in total.adds
+        others = [name for name in total.adds if name != new]
+        assert not any(system.variables[n].is_input_variable() for n in others)
+
+
+def test_ohio_computes_its_uniformed_services_deduction_from_military_pay():
+    """The API's message for the old Ohio deduction input names the two
+    inputs the model's military retirement income adds."""
+    old = "oh_uniformed_services_retirement_income_deduction"
+    assert not system.variables[old].is_input_variable()
+    pay = system.variables["military_retirement_income"].adds
+    assert set(pay) == {
+        "military_retirement_pay",
+        "military_retirement_pay_survivors",
+    }
+    assert all(system.variables[name].is_input_variable() for name in pay)
+    # Whole names, since one is the start of the other.
+    hint = REPLACEMENT_HINTS[old]
+    assert all(re.search(rf"\b{name}\b", hint) for name in pay)
+
+
 def _nevada_single(wages):
     ids = ["adult-1"]
     return {
@@ -97,24 +175,78 @@ def _nevada_single(wages):
     }
 
 
-def test_net_tax_leaves_out_the_premium_tax_credit():
-    """A $50,000 Nevada earner qualifies for a premium tax credit in the
-    model; GiveCalc's net tax and net income leave it out."""
-    household = _nevada_single(50_000)
+def _premium_tax_credit(household):
     simulation = Simulation(situation=copy.deepcopy(household))
-    credit = float(
+    return float(
         simulation.calculate("premium_tax_credit_in_force", 2026).sum()
     )
-    assert credit > 0
-    situation = copy.deepcopy(household)
-    situation["axes"] = donation_axes(2026, 1)
-    metrics = calculate_donation_metrics(situation, 0)
-    household_tax = float(simulation.calculate("household_tax", 2026)[0])
-    benefits = float(simulation.calculate("household_benefits", 2026)[0])
-    net_income = float(simulation.calculate("household_net_income", 2026)[0])
-    assert float(metrics["baseline_income_tax"][0]) == pytest.approx(
-        household_tax - benefits + credit, abs=0.01
-    )
-    assert float(metrics["baseline_net_income"][0]) == pytest.approx(
-        net_income - credit, abs=0.01
-    )
+
+
+def _givecalc_figures(household):
+    """GiveCalc's net tax and net income with no gift and a $5,000 gift
+    (calculate_donation_metrics), and its net tax at each point of the
+    donation curve (calculate_donation_effects)."""
+    point = copy.deepcopy(household)
+    point["axes"] = donation_axes(2026, 1)
+    figures = {}
+    for gift in (0, 5_000):
+        metrics = calculate_donation_metrics(point, gift)
+        figures[f"net tax, ${gift:,} gift"] = float(
+            metrics["baseline_income_tax"][0]
+        )
+        figures[f"net income, ${gift:,} gift"] = float(
+            metrics["baseline_net_income"][0]
+        )
+    curve = copy.deepcopy(household)
+    curve["axes"] = donation_axes(2026, 50_000)
+    figures["net tax along the curve"] = calculate_donation_effects(curve)[
+        "income_tax"
+    ].to_numpy()
+    return figures
+
+
+def _declines_marketplace_coverage(household):
+    household = copy.deepcopy(household)
+    household["tax_units"]["tax_unit"]["takes_up_aca_if_eligible"] = {
+        "2026": False
+    }
+    return household
+
+
+def _offered_employer_coverage(household):
+    household = copy.deepcopy(household)
+    household["people"]["adult-1"]["offered_aca_disqualifying_esi"] = {
+        "2026": True
+    }
+    return household
+
+
+@pytest.fixture(scope="module")
+def marketplace_enrollee():
+    """A $50,000 Nevada earner, whom policyengine-us enrolls in Marketplace
+    coverage by default, and GiveCalc's figures for them."""
+    household = _nevada_single(50_000)
+    return household, _givecalc_figures(household)
+
+
+@pytest.mark.parametrize(
+    "without_credit",
+    [_declines_marketplace_coverage, _offered_employer_coverage],
+    ids=["declines Marketplace coverage", "offered employer coverage"],
+)
+def test_net_tax_leaves_out_the_premium_tax_credit(
+    marketplace_enrollee, without_credit
+):
+    """policyengine-us gives the earner a premium tax credit because it
+    assumes they enroll in Marketplace coverage and have no offer of
+    employer coverage. GiveCalc asks about neither, so its net tax and net
+    income must be the same as for the same earner without the credit:
+    one who declines Marketplace coverage, or one whose employer offers
+    coverage that bars the credit."""
+    household, figures = marketplace_enrollee
+    twin = without_credit(household)
+    assert _premium_tax_credit(household) > 0
+    assert _premium_tax_credit(twin) == 0
+    twin_figures = _givecalc_figures(twin)
+    for name, value in figures.items():
+        assert value == pytest.approx(twin_figures[name], abs=0.01), name

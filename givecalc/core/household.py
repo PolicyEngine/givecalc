@@ -22,8 +22,9 @@ person.
   each on the entity policyengine-us defines it for, read for the request's
   year, and not alongside the input the model moves a reviewed total onto;
 - values for the request's year only, of each variable's type: finite
-  numbers within ``MAX_ABS_VALUE``, booleans, or one of an enum's names,
-  and no negative Social Security benefit.
+  numbers within ``MAX_ABS_VALUE``, booleans, or one of an enum's names;
+  no negative Social Security benefit, and no Social Security source but
+  the reported amount.
 """
 
 import copy
@@ -32,6 +33,9 @@ from enum import Enum
 
 from policyengine_us import Simulation
 from policyengine_us.system import system
+from policyengine_us.tools.social_security_benefit_levers import (
+    SocialSecurityBenefitSource,
+)
 from policyengine_us.tools.social_security_inputs import (
     SOCIAL_SECURITY_COMPONENTS,
 )
@@ -80,6 +84,52 @@ WIZARD_COMPUTED_INPUTS = frozenset(
     }
 )
 
+# Inputs the API accepted at policyengine-us 2.49.2 that later releases
+# replaced, with what to send instead. Sixteen state additions totals became
+# sums of a new "other additions" input (policyengine-us#10199 and
+# policyengine-us#10302), and five inputs were removed in favour of new ones
+# in the same place (policyengine-us#10302 and policyengine-us#10354).
+# policyengine-us moves no value sent under an old name, so the API refuses
+# each one and its message names the replacement. A caller enters what the
+# replacement's documentation describes; eight of them leave out lines the
+# model computes itself.
+REPLACED_INPUTS = {
+    "az_additions": "az_other_additions",
+    "de_additions": "de_other_additions",
+    "id_additions": "id_other_additions",
+    "ks_additions": "ks_other_additions",
+    "ky_additions": "ky_other_additions",
+    "md_total_additions": "md_other_additions",
+    "me_additions": "me_other_additions",
+    "nc_additions": "nc_other_additions",
+    "ne_additions": "ne_other_additions",
+    "nm_additions": "nm_other_additions",
+    "ny_additions": "ny_other_additions",
+    "ok_additions": "ok_other_additions",
+    "or_additions": "or_other_additions",
+    "ut_additions": "ut_other_additions",
+    "va_additions": "va_other_additions",
+    "wv_additions": "wv_other_additions",
+    "il_schedule_m_additions": "il_other_additions",
+    "il_schedule_m_subtractions": "il_other_subtractions",
+    "in_other_add_backs": "in_other_additions",
+    "in_other_deductions": "in_other_subtractions",
+    "oh_other_add_backs": "oh_other_additions",
+}
+# What the API's message tells a caller who sends a replaced input. Ohio's
+# uniformed services retirement income deduction is not renamed: since
+# policyengine-us#10182 the model computes it from military retired pay,
+# which also counts in federal gross income, so the pay replaces both the
+# deduction and any pension input that carried it.
+REPLACEMENT_HINTS = {
+    **{old: f"send {new} instead" for old, new in REPLACED_INPUTS.items()},
+    "oh_uniformed_services_retirement_income_deduction": (
+        "send the retired pay as military_retirement_pay or "
+        "military_retirement_pay_survivors, not as pension income, and "
+        "policyengine-us computes the deduction from it"
+    ),
+}
+
 # policyengine-us's Simulation moves an input on each of these totals onto
 # the input beside it for the whole household, so a value sent for that
 # input on anyone is overwritten, even on a person who sent no total. A
@@ -101,6 +151,19 @@ NONNEGATIVE = frozenset(
         *(f"{name}_reported" for name in SOCIAL_SECURITY_COMPONENTS),
     }
 )
+
+# policyengine-us computes each Social Security component from the source
+# its ``_source`` input names, by default the amount reported. Any other
+# source raises, except three that run its benefit calculator when
+# ``ss_calculator_source`` matches: ``supplied_aime`` or ``supplied_pia``
+# for a retirement benefit, and ``supplied_ratio_survivor`` for a
+# survivors benefit. The calculator reads a record of ``ss_calculator_*``
+# inputs, which the wizard never sends, and raises without one. So the
+# API takes only the reported amount.
+REPORTED_SOURCES = {
+    f"{name}_source": SocialSecurityBenefitSource.reported.name
+    for name in SOCIAL_SECURITY_COMPONENTS
+}
 
 
 def donor_id(situation: dict) -> str:
@@ -148,6 +211,11 @@ def _values_errors(where: str, name: str, values, year: str) -> list:
             errors.append(f"{where}.{name} {problem}")
         elif name in NONNEGATIVE and value < 0:
             errors.append(f"{where}.{name} must not be negative")
+        elif name in REPORTED_SOURCES and value != REPORTED_SOURCES[name]:
+            errors.append(
+                f"{where}.{name} must be {REPORTED_SOURCES[name]}: GiveCalc "
+                "takes the Social Security benefit as reported"
+            )
     return errors
 
 
@@ -160,7 +228,10 @@ def _record_errors(
             continue
         variable = system.variables.get(name)
         if variable is None:
-            errors.append(f"{where}: {name} is not a policyengine-us variable")
+            errors.append(
+                f"{where}: {name} is not a policyengine-us variable"
+                + _replacement_hint(name)
+            )
         elif name == DONATION_VARIABLE:
             errors.append(f"{where}: {name} is set from donation_amount")
         elif variable.entity.key != entity:
@@ -171,12 +242,22 @@ def _record_errors(
         elif not (
             variable.is_input_variable() or name in WIZARD_COMPUTED_INPUTS
         ):
-            errors.append(f"{where}: {name} is computed by policyengine-us")
+            errors.append(
+                f"{where}: {name} is computed by policyengine-us"
+                + _replacement_hint(name)
+            )
         elif problem := _period_error(variable, year):
             errors.append(f"{where}: {name} {problem}")
         else:
             errors.extend(_values_errors(where, name, values, year))
     return errors
+
+
+def _replacement_hint(name: str) -> str:
+    """What to send instead of ``name``, for an input policyengine-us
+    replaced; empty for any other name."""
+    hint = REPLACEMENT_HINTS.get(name)
+    return f"; {hint}" if hint else ""
 
 
 def _period_error(variable, year: str):

@@ -27,6 +27,7 @@ Invariants:
 import copy
 import json
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -37,6 +38,7 @@ from hypothesis import strategies as st
 os.environ.setdefault("USE_MODAL", "false")
 
 from policyengine_us import Simulation  # noqa: E402
+from policyengine_us.system import system  # noqa: E402
 
 from api.main import _printable, app  # noqa: E402
 from api.simulations import clear_caches  # noqa: E402
@@ -44,8 +46,11 @@ from givecalc import create_situation  # noqa: E402
 from givecalc.calculations.tax import calculate_donation_metrics  # noqa: E402
 from givecalc.core.household import (  # noqa: E402
     DONATION_VARIABLE,
+    GROUP_ENTITIES,
     MAX_PEOPLE,
     MOVED_TOTALS,
+    REPLACED_INPUTS,
+    REPLACEMENT_HINTS,
     _period_error,
     household_errors,
     household_gross_income,
@@ -284,6 +289,67 @@ def test_social_security_is_taxed_as_sent(component):
     )
 
 
+OTHER_SOURCES = [
+    (component, source)
+    for component in SOCIAL_SECURITY
+    for source in system.variables[
+        f"{component}_source"
+    ].possible_values._member_names_
+    if source != "reported"
+]
+
+
+@pytest.mark.parametrize("component,source", OTHER_SOURCES)
+def test_refuses_a_social_security_source_but_reported(component, source):
+    """policyengine-us raises for these sources on a household like the
+    wizard's, so the API refuses them instead of failing."""
+    household = with_benefit(component)
+    household["people"]["adult-1"][f"{component}_source"] = {"2026": source}
+    response = client.post(
+        "/api/savings",
+        json={"household": household, "year": 2026, "donation_amount": 5_000},
+    )
+    assert response.status_code == 422, response.text
+    assert f"{component}_source must be reported" in response.text
+
+
+@pytest.mark.parametrize(
+    "endpoint, field",
+    [
+        ("/api/calculate", "donation_amount"),
+        ("/api/savings", "donation_amount"),
+        ("/api/target-donation", "target_reduction"),
+    ],
+)
+def test_every_endpoint_refuses_an_unsupported_source(endpoint, field):
+    household = with_benefit("social_security_disability")
+    household["people"]["adult-1"]["social_security_disability_source"] = {
+        "2026": "history"
+    }
+    response = client.post(
+        endpoint, json={"household": household, "year": 2026, field: 5_000}
+    )
+    assert response.status_code == 422, response.text
+    assert "social_security_disability_source must be reported" in (
+        response.text
+    )
+
+
+@pytest.mark.parametrize("component", SOCIAL_SECURITY)
+def test_takes_the_reported_social_security_source(component):
+    """``reported`` is each source's default, so sending it changes
+    nothing."""
+    household = with_benefit(component)
+    body = {"household": household, "year": 2026, "donation_amount": 5_000}
+    without = client.post("/api/savings", json=body)
+    household["people"]["adult-1"][f"{component}_source"] = {
+        "2026": "reported"
+    }
+    with_source = client.post("/api/savings", json=body)
+    assert with_source.status_code == 200, with_source.text
+    assert with_source.json() == without.json()
+
+
 def test_curve_at_the_gift_equals_the_point_run():
     """A gift above income ends the axis, so the last point is the gift."""
     request = copy.deepcopy(
@@ -478,6 +544,12 @@ def mutated(change):
         ),
         (
             lambda h: h["people"]["adult-1"].update(
+                {"social_security_disability_source": {"2026": "history"}}
+            ),
+            "must be reported",
+        ),
+        (
+            lambda h: h["people"]["adult-1"].update(
                 {"employment_income": {"2026": "1e12"}}
             ),
             "must be a number",
@@ -655,6 +727,56 @@ def test_period_error_rejects_values_the_model_would_not_read():
     assert "switched off" in _period_error(
         _Variable(is_neutralized=True), "2026"
     )
+
+
+# Inputs policyengine-us replaced after 2.49.2: the API refuses the old name
+# and says what to send, and it takes what it says.
+OHIO_MILITARY_PAY = (
+    "military_retirement_pay",
+    "military_retirement_pay_survivors",
+)
+COLLECTIONS = {entity: key for key, entity in GROUP_ENTITIES.items()}
+
+
+def with_value(household, name, entity):
+    """``household`` with ``name`` on the donor or on the donor's group."""
+    record = (
+        household["people"]["adult-1"]
+        if entity == "person"
+        else next(iter(household[COLLECTIONS[entity]].values()))
+    )
+    record[name] = {"2026": 1_000}
+
+
+def entity_of(name):
+    return system.variables[name].entity.key
+
+
+@pytest.mark.parametrize("old", sorted(REPLACEMENT_HINTS))
+def test_refuses_a_replaced_input_and_names_what_to_send(old):
+    replacements = (
+        [REPLACED_INPUTS[old]] if old in REPLACED_INPUTS else OHIO_MILITARY_PAY
+    )
+    # A removed name has no entity; a caller sent it where its replacement
+    # goes (test_model_contract checks that for the names that remain).
+    entity = entity_of(replacements[0])
+    errors = household_errors(
+        mutated(lambda h: with_value(h, old, entity)), 2026
+    )
+    assert len(errors) == 1, errors
+    assert f": {old} is " in errors[0]
+    assert errors[0].endswith(f"; {REPLACEMENT_HINTS[old]}")
+    # Whole names: military_retirement_pay is also the start of
+    # military_retirement_pay_survivors.
+    assert all(re.search(rf"\b{name}\b", errors[0]) for name in replacements)
+
+
+@pytest.mark.parametrize(
+    "name", sorted({*REPLACED_INPUTS.values(), *OHIO_MILITARY_PAY})
+)
+def test_takes_what_a_replaced_input_refusal_names(name):
+    household = mutated(lambda h: with_value(h, name, entity_of(name)))
+    assert household_errors(household, 2026) == []
 
 
 @pytest.mark.parametrize(

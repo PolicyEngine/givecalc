@@ -172,7 +172,8 @@ All entities must have consistent member lists.
 
 - `household_tax`: Total taxes (federal + state + local)
 - `household_benefits`: Total benefits (EITC, CTC, SNAP, etc.)
-- Net taxes = `household_tax - household_benefits`
+- Net taxes = `household_tax - household_benefits + premium_tax_credit_in_force`
+  (GiveCalc leaves the premium tax credit out; see `givecalc/calculations/tax.py`)
 
 ### Marginal tax savings
 

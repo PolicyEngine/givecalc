@@ -18,13 +18,13 @@ def get_year_from_situation(situation):
 def _premium_tax_credit(simulation, year):
     """The premium tax credit, by household.
 
-    From 2.154, policyengine-us counts the credit in household_tax (as a
-    refundable credit) and in household_net_income. It assumes every
+    Since 2.118.7, policyengine-us counts the credit in household_tax (as
+    a refundable credit) and in household_net_income. It assumes every
     eligible tax unit enrolls in Marketplace coverage and has no offer of
     employer coverage, and GiveCalc asks about neither, so GiveCalc leaves
-    the credit out of net tax and net income, as it did before 2.154. A
-    gift does not change the credit, which depends on AGI, so savings are
-    the same either way.
+    the credit out of net tax and net income, as 2.49.2 did. A gift does
+    not change the credit, which depends on AGI, so savings are the same
+    either way.
     """
     return simulation.calculate(
         "premium_tax_credit_in_force", year, map_to="household"

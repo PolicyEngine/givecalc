@@ -8,7 +8,7 @@ rules the FAQ states.
 
 Invariants:
 - Differential: the API code here, at the versions uv.lock pins, gives the
-  answer the production API recorded for every FAQ request.
+  answer faqNumbers.json records for every FAQ request.
 - The file records the model versions modal_app.py deploys, which are the
   ones installed here.
 - Each rule the FAQ states equals its PolicyEngine parameter in the year

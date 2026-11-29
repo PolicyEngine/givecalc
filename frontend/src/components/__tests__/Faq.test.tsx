@@ -1,9 +1,12 @@
 /**
  * The FAQ: what it renders, and that its numbers are the API's.
  *
- * The figures come from faqNumbers.json, written from production API runs
- * by `bun run faq-numbers`; lib/__tests__/faqNumbers.test.ts checks that
- * file describes the households the answers name.
+ * The figures come from faqNumbers.json, which `bun run faq-numbers`
+ * writes from the API it asks: the production API by default, or, for a
+ * model update, the API the FAQ numbers CI job starts on localhost at the
+ * locked versions. The file's `api` field records which.
+ * lib/__tests__/faqNumbers.test.ts checks that file describes the
+ * households the answers name.
  */
 
 import { render, screen, within } from "@testing-library/react";
