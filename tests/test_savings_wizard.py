@@ -66,7 +66,8 @@ def fresh(path, body):
     ],
 )
 def test_childcare_credit_interactions(name, savings, after_gift_change):
-    """Wizard-built childcare reaches the real model (US 2.49.2)."""
+    """Wizard-built childcare reaches the real model (US 2.154.3, as at
+    2.49.2)."""
     body = next(f["request"] for f in FIXTURES if f["name"] == name)
     result = fresh("/api/savings", body)
     assert result["tax_savings"] == pytest.approx(savings, abs=0.02)
@@ -162,9 +163,12 @@ def test_household_for_year_moves_and_ages_without_mutating():
 
 
 def test_wizard_bunching_runs_next_year_a_year_older():
-    # Itemizing at 64 but not at 65, whose standard deduction is larger:
-    # 2027 savings are $965.56 at 64 and $461.56 at 65 (policyengine-us
-    # 2.49.2).
+    # The gift makes the donor itemize at 64 and at 65, but the standard
+    # deduction it replaces is larger at 65: 2027 savings are $900.94 at
+    # 64 and $396.94 at 65 (policyengine-us 2.154.3; $965.56 and $461.56
+    # at 2.49.2, before the 2027 standard deduction rose to $16,600 and
+    # Texas's local sales tax left the SALT deduction for want of
+    # locality rates).
     gift = 20_000
     body = {
         "household": single_texan(64),
@@ -243,7 +247,8 @@ def couple(state, first):
 
 def test_a_warm_cache_never_answers_for_another_donor():
     """In Delaware the donor changes the savings ($4,046.90 if the first
-    earner gives, $3,744.00 if the second does, policyengine-us 2.49.2).
+    earner gives, $3,744.00 if the second does, policyengine-us 2.154.3,
+    as at 2.49.2).
     One donor's cached runs must not answer for the other."""
     second_gives = fresh("/api/savings", couple("DE", "adult-2"))
     first_gives = fresh("/api/savings", couple("DE", "adult-1"))

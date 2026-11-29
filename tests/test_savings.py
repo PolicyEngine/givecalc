@@ -7,8 +7,8 @@ so each endpoint runs its own simulations rather than reading the other's.
 
 Bunching mode must equal separate /api/calculate runs for next year at the
 gift and this year at twice the gift: the method of #86's frontend and of
-the 2026-10-16 review's evidence script, whose rounded figures are pinned
-below.
+the 2026-10-16 review's evidence script. The rounded figures pinned below
+come from those runs at policyengine-us 2.154.3.
 
 Both endpoints run their simulations through api.simulations, so each
 headline is also checked against an oracle written here, which runs
@@ -139,7 +139,8 @@ US_HOUSEHOLDS = {
 def oracle(body):
     """The headline from policyengine-us directly, without api.simulations:
     net tax (household tax minus benefits) and net income at $0 and the
-    gift."""
+    gift, both without the premium tax credit, which GiveCalc leaves out
+    (see givecalc.calculations.tax)."""
     situation = us_situation(CalculateRequest(**body))
     del situation["axes"]
     year = body["year"]
@@ -148,11 +149,18 @@ def oracle(body):
         point = copy.deepcopy(situation)
         point["people"]["you"]["charitable_cash_donations"] = {year: donation}
         sim = Simulation(situation=point)
+        credit = sim.calculate(
+            "premium_tax_credit_in_force", year, map_to="household"
+        )[0]
         net_tax = float(
             sim.calculate("household_tax", year)[0]
             - sim.calculate("household_benefits", year)[0]
+            + credit
         )
-        return net_tax, float(sim.calculate("household_net_income", year)[0])
+        net_income = float(
+            sim.calculate("household_net_income", year)[0] - credit
+        )
+        return net_tax, net_income
 
     gift = body["donation_amount"]
     (base_tax, base_income), (gift_tax, gift_income) = run(0), run(gift)
@@ -189,22 +197,31 @@ def test_savings_matches_calculate_to_the_cent(name):
     assert light["bunching"] is None
 
 
-# The review's 10% pledge and bunching numbers, from separate /api/calculate
-# runs on policyengine-us 2.49.2 (evidence/pledge_and_bunching.json).
+# The 2026-10-16 review's 10% pledge households, rounded, from separate
+# /api/calculate runs on policyengine-us 2.154.3, which this test repeats.
+# At 2.49.2 they were CA 353/692/1,037/345, NY 1,589/3,033/5,853/2,820 and
+# TX 3,630/7,063/8,030/967. CA moved with California's published 2026
+# indexing (FTB: standard deduction $5,900, brackets), which 2.49.2 had
+# projected; NY and TX next year with the 2027 federal standard
+# deduction (Rev. Proc. 2026-35). TX also moved because
+# policyengine-us has no Texas locality sales tax rates, so its SALT
+# deduction now carries no local sales tax (2.49.2 added 20% of the state
+# table amount). A Texas rate file will move TX again
+# (PolicyEngine/policyengine-us#11283).
 PLEDGES = [
     (
         us_request("CA", 75_000, 7_500),
-        dict(savings=353, every_year=692, bunched=1_037, gain=345),
+        dict(savings=348, every_year=682, bunched=1_025, gain=343),
     ),
     (
         us_request("NY", 150_000, 15_000),
-        dict(savings=1_589, every_year=3_033, bunched=5_853, gain=2_820),
+        dict(savings=1_589, every_year=3_021, bunched=5_853, gain=2_832),
     ),
     (
         us_request(
             "TX", 200_000, 20_000, married=True, mortgage=20_000, re_tax=8_000
         ),
-        dict(savings=3_630, every_year=7_063, bunched=8_030, gain=967),
+        dict(savings=3_568, every_year=6_926, bunched=7_968, gain=1_042),
     ),
     (
         us_request(
