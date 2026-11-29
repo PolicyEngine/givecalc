@@ -104,15 +104,27 @@ def test_social_security_sources_default_to_reported(name):
 def test_other_social_security_sources_raise(name, source):
     """Why the API refuses them. If this fails, policyengine-us computes a
     benefit from that source without calculator inputs, and the API could
-    take it."""
+    take it. The benefit itself raises, with the source-selection error:
+    the calculator covers only retirement and survivor records, and only
+    when ``ss_calculator_source`` (off unless sent) matches the source."""
+    component = name.removesuffix("_source")
+    if component.removeprefix("social_security_") in (
+        "retirement",
+        "survivors",
+    ):
+        error = ValueError
+        message = "must match the supported ss_calculator_source"
+    else:
+        error = NotImplementedError
+        message = "supports own retirement and restricted survivor records"
     household = _nevada_single(40_000)
     person = household["people"]["adult-1"]
     person["age"] = {"2026": 67}
-    person[name.removesuffix("_source")] = {"2026": 20_000}
+    person[component] = {"2026": 20_000}
     person[name] = {"2026": source}
     simulation = Simulation(situation=household)
-    with pytest.raises((NotImplementedError, ValueError)):
-        simulation.calculate("household_net_income", 2026)
+    with pytest.raises(error, match=message):
+        simulation.calculate(component, 2026)
 
 
 # The replaced inputs that were person variables at policyengine-us 2.49.2;
@@ -139,20 +151,42 @@ def test_a_replaced_input_names_an_input_in_its_place(old, new):
         assert not any(system.variables[n].is_input_variable() for n in others)
 
 
-def test_ohio_computes_its_uniformed_services_deduction_from_military_pay():
+OHIO_MILITARY_PAY = (
+    "military_retirement_pay",
+    "military_retirement_pay_survivors",
+)
+
+
+def test_ohio_hint_names_both_military_pay_inputs():
     """The API's message for the old Ohio deduction input names the two
-    inputs the model's military retirement income adds."""
+    person inputs the deduction is computed from."""
     old = "oh_uniformed_services_retirement_income_deduction"
     assert not system.variables[old].is_input_variable()
-    pay = system.variables["military_retirement_income"].adds
-    assert set(pay) == {
-        "military_retirement_pay",
-        "military_retirement_pay_survivors",
-    }
-    assert all(system.variables[name].is_input_variable() for name in pay)
+    for name in OHIO_MILITARY_PAY:
+        variable = system.variables[name]
+        assert variable.is_input_variable()
+        assert variable.entity.key == "person"
+        assert _period_error(variable, "2026") is None
     # Whole names, since one is the start of the other.
     hint = REPLACEMENT_HINTS[old]
-    assert all(re.search(rf"\b{name}\b", hint) for name in pay)
+    assert all(re.search(rf"\b{name}\b", hint) for name in OHIO_MILITARY_PAY)
+
+
+@pytest.mark.parametrize("name", OHIO_MILITARY_PAY)
+def test_ohio_computes_its_uniformed_services_deduction_from_military_pay(
+    name,
+):
+    """Retired pay sent as either input gives an Ohio head the deduction
+    the old input used to carry, in full."""
+    household = _nevada_single(40_000)
+    household["households"]["household"]["state_name"] = {"2026": "OH"}
+    household["people"]["adult-1"]["age"] = {"2026": 60}
+    household["people"]["adult-1"][name] = {"2026": 20_000}
+    simulation = Simulation(situation=household)
+    deduction = simulation.calculate(
+        "oh_uniformed_services_retirement_income_deduction", 2026
+    )
+    assert float(deduction.sum()) == pytest.approx(20_000)
 
 
 def _nevada_single(wages):
