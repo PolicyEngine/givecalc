@@ -96,10 +96,15 @@ packages a new release needs. Nothing else moves the other packages in
 `uv.lock` unless someone relocks them by hand. PR #101 relocked the API's
 dependencies, apart from ten pinned packages, so that the 85 packages
 production's pip layer installed on 2026-11-29 have the same versions in
-`uv.lock`. The packages only CI's test job installs from the lock (black,
-hypothesis, pytest-cov, modal and what they need) kept their versions. No
-job relocks regularly yet, and Dependabot alerts are off for this
-repository.
+`uv.lock`. Apart from platformdirs, the packages only CI's test job installs
+from the lock (black, hypothesis, pytest-cov, modal and what they need) kept
+their versions. No job relocks regularly yet, and Dependabot alerts are off
+for this repository.
+
+If a relock adds an environment marker that `tests/test_modal_pins.py` can't
+evaluate for the image (a Python patch version, the kernel, an extra), the
+test fails and names it. Add the variable to `IMAGE_PLATFORM` only with the
+image's real value; otherwise find out why the lock needs the marker.
 
 Manual deployment (from the repo root):
 ```bash
