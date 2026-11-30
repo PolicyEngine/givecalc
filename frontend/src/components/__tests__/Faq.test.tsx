@@ -128,6 +128,7 @@ describe("FAQ", () => {
   it("quotes the API's Gift Aid figures, as the results card does", () => {
     renderFaq();
     const text = answer("How does Gift Aid work in GiveCalc?");
+    expect(text).toContain("With a Gift Aid declaration, a charity can claim");
     expect(text).toContain(
       "25p for every £1, so a £1,000 gift gives the charity £1,250.",
     );
@@ -160,10 +161,13 @@ describe("FAQ", () => {
       "where relief starts at the 21% intermediate rate",
     );
     expect(answer("Why did my gift save little or nothing?")).toContain(
-      "limits the deduction for cash gifts to 60% of your adjusted gross income",
+      "If you itemize, the federal deduction for cash gifts to qualifying public charities is generally limited to 60% of your adjusted gross income for the year.",
+    );
+    expect(answer("Why did my gift save little or nothing?")).toContain(
+      "“Saved on the next $1” estimates the tax savings per dollar near your gift.",
     );
     expect(answer("What does GiveCalc leave out?")).toContain(
-      "deducting, in later years, US cash gifts above 60% of adjusted gross income, which federal law lets you carry forward for up to five years;",
+      "For itemizers, federal law lets you carry eligible gifts above the annual deduction limit forward for up to five years;",
     );
   });
 
@@ -180,6 +184,18 @@ describe("FAQ", () => {
     const form = US_FAQ_CASES.california;
     expect(exampleHref(form, [2025, 2026, 2027])).toBe(`?${toSearchParams(form)}`);
     expect(exampleHref(form, [2027, 2028, 2029])).toBeNull();
+  });
+
+  it("opens the $70,000 Florida example", () => {
+    const region = renderFaq();
+    const link = within(region).getByRole("link", { name: "Open the Florida example" });
+    const params = new URLSearchParams(link.getAttribute("href") ?? "");
+    expect(Object.fromEntries(params)).toMatchObject({
+      amount: "70000",
+      income: "250000",
+      state: "FL",
+      year: "2026",
+    });
   });
 
   it("links to the public code", () => {

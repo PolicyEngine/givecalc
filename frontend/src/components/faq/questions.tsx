@@ -130,15 +130,15 @@ export const FAQ_ITEMS: FaqItem[] = [
           <ExampleLink form={US_FAQ_CASES.california} place="California" />
         </p>
         <p>
-          A larger gift can also save less on each extra dollar. Once your
-          gifts bring your taxable income down into a lower tax bracket, each
-          further dollar saves federal tax at that lower rate. Federal law
-          also limits the deduction for cash gifts to {cashLimit}{" "}
-          of your adjusted gross income, so gifts beyond that save no more
-          federal tax. Your results show what your next dollar would save as
-          &ldquo;Saved on the next $1&rdquo;.
-          {/* The limit: 26 U.S.C. 170(b)(1)(G)(i); the carryforward under
-              "What does GiveCalc leave out?": 170(b)(1)(G)(ii). */}
+          A larger deductible gift can move you into a lower federal tax
+          bracket, where each extra dollar of deduction saves less. If you
+          itemize, the federal deduction for cash gifts to qualifying public
+          charities is generally limited to {cashLimit}{" "}
+          of your adjusted gross income for the year. Giving more than the
+          limit adds no deduction for that year. In your results, “Saved on
+          the next $1” estimates the tax savings per dollar near your gift.
+          {/* 26 U.S.C. 170(b)(1)(G) and (H) define the cash limit and
+              contribution base. */}
         </p>
         <p>
           Take a single 30-year-old earning {usd(florida.wages)} in Florida,
@@ -255,7 +255,8 @@ export const FAQ_ITEMS: FaqItem[] = [
     answer: (
       <>
         <p>
-          With Gift Aid, a charity claims the basic-rate tax on your gift:{" "}
+          With a Gift Aid declaration, a charity can claim the basic-rate tax
+          on your gift:{" "}
           {pencePerPound}p for every &pound;1, so a {gbp(giftAid.gift)} gift
           gives the charity {gbp(toCharity)}. Taxpayers above the basic rate
           also save income tax: the difference between their rate and the
@@ -299,9 +300,10 @@ export const FAQ_ITEMS: FaqItem[] = [
             as Arizona&apos;s and Mississippi&apos;s;
           </li>
           <li>
-            deducting, in later years, US cash gifts above {cashLimit} of
-            adjusted gross income, which federal law lets you carry forward
-            for up to five years;
+            US charitable deduction carryforwards. For itemizers, federal
+            law lets you carry eligible gifts above the annual deduction limit
+            forward for up to five years;
+            {/* 26 U.S.C. 170(b)(1)(G)(ii) and (d)(1)(C). */}
           </li>
           <li>countries other than the US and the UK.</li>
         </ul>

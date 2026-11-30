@@ -169,8 +169,7 @@ def single_bracket_rate(taxable_income: float, year: int) -> float:
 
     bracket = system.parameters(f"{year}-01-01").gov.irs.income.bracket
     above = sum(
-        taxable_income >= bracket.thresholds[str(i)].SINGLE
-        for i in range(1, 7)
+        taxable_income > bracket.thresholds[str(i)].SINGLE for i in range(1, 7)
     )
     return bracket.rates[str(1 + above)]
 
