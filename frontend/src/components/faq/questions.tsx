@@ -278,9 +278,10 @@ export const FAQ_ITEMS: FaqItem[] = [
           charities and community amateur sports clubs can claim on your Gift
           Aid donations; otherwise HMRC can ask you to pay the difference.
           Taxpayers above the basic rate can also claim relief. On the part of
-          that {gbp(toCharity)} that falls in each band above the basic rate,
-          it equals the difference between that band&apos;s rate and the basic
-          rate. GiveCalc shows that saving as your tax relief.
+          that {gbp(toCharity)}{" "}
+          that falls in each band above the basic rate, it equals the
+          difference between that band&apos;s rate and the basic rate. GiveCalc
+          shows that saving as your tax relief.
         </p>
         <p>
           A donor in England, Wales or Northern Ireland earning{" "}
