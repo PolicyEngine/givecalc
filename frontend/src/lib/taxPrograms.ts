@@ -24,17 +24,17 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   VT: {
     title: "Vermont Charitable Contributions Credit",
     description:
-      "GiveCalc models Vermont's nonrefundable credit at 5% of the first $20,000 in eligible charitable contributions. The modeled credit is independent of the federal charitable deduction.",
+      "GiveCalc models Vermont's nonrefundable credit at 5% of the first $20,000 of charitable gifts, whether or not you itemize on your federal return. The credit covers gifts allowable under the federal charitable deduction rules. The state has not said whether the 2026 federal 0.5% floor or the federal caps for non-itemizers reduce them, and GiveCalc applies neither.",
   },
   CO: {
     title: "Colorado Charitable Contribution Subtraction",
     description:
-      "Colorado taxes federal taxable income, so a federal charitable deduction generally lowers Colorado tax too. From 2026, filers with federal adjusted gross income (AGI) of $300,000 or more add back itemized deductions, or the standard deduction, above $1,000 ($2,000 for joint filers), so further itemized gifts can stop lowering their Colorado tax. Filers who take the federal standard deduction can also subtract charitable gifts above $500. Colorado applies the federal percentage-of-AGI limits and, from 2026, the federal 0.5% floor to that subtraction. GiveCalc applies neither, so it can overstate the subtraction.",
+      "Colorado taxes federal taxable income, so a federal charitable deduction generally lowers Colorado tax too. Filers who take the federal standard deduction can also subtract charitable gifts above $500. Colorado applies the federal percentage-of-AGI limits and, from 2026, the federal 0.5% floor to that subtraction. GiveCalc applies neither, so it can overstate the subtraction. From 2026, filers with federal adjusted gross income (AGI) of $300,000 or more add back itemized deductions, or the standard deduction, above $1,000 ($2,000 for joint filers), so further itemized gifts can stop lowering their Colorado tax. A gift large enough to make them itemize can raise it, because they lose the subtraction.",
   },
   NH: {
     title: "New Hampshire Education Tax Credit",
     description:
-      "New Hampshire has no individual income tax from 2025, so gifts do not change your state tax. Its Education Tax Credit for gifts to scholarship organizations applies to business taxes, and GiveCalc does not include it.",
+      "New Hampshire has no individual income tax from 2025. Its Education Tax Credit for gifts to scholarship organizations applies to business taxes, and GiveCalc does not include it.",
   },
   AL: {
     title: "Alabama Itemized Deduction",
@@ -43,7 +43,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   AR: {
     title: "Arkansas Itemized Deduction",
     description:
-      "Arkansas itemizers deduct charitable gifts under the federal rules as they stood on January 1, 2019, so the 2026 federal 0.5% floor does not apply. GiveCalc omits the floor and keeps the current federal limit of 60% of adjusted gross income (AGI) on cash gifts. The 2019 rules point to a 50% limit for 2026, which the state has not confirmed, so GiveCalc may overstate the deduction for cash gifts above half of AGI.",
+      "Arkansas itemizers deduct charitable gifts under the federal rules as they stood on January 1, 2019, so the 2026 federal 0.5% floor does not apply. Those rules point to a limit of 50% of adjusted gross income (AGI) on cash gifts for 2026. GiveCalc uses that limit, which the state has not confirmed.",
   },
   CA: {
     title: "California Itemized Deduction Match",
@@ -92,7 +92,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   MN: {
     title: "Minnesota Reduced Itemized Deductions",
     description:
-      "In 2026, GiveCalc models Minnesota's itemized deduction limit using 3% of federal adjusted gross income (AGI) between $244,400 and $337,800 and 10% above $337,800, subject to a cap and a separate rule above $1,107,750. The two lower thresholds are halved for married filers filing separately. With Minnesota's standard deduction, the model subtracts half of eligible gifts that remain after a floor of 1% of AGI and a further $500. From 2026, Minnesota itemizers also face a 1% floor on the contribution base, generally federal AGI, in place of the federal 0.5% floor.",
+      "In 2026, GiveCalc models Minnesota's itemized deduction limit using 3% of federal adjusted gross income (AGI) between $244,400 and $337,800 and 10% above $337,800, subject to a cap and a separate rule above $1,107,750. The two lower thresholds are halved for married filers filing separately. With Minnesota's standard deduction, the model subtracts half of eligible gifts above $500. Starting in 2026, it first takes 1% of AGI off those gifts, and Minnesota itemizers face the same 1% floor on their contribution base, generally federal AGI, in place of the federal 0.5% floor.",
   },
   MO: {
     title: "Missouri Itemized Deduction Match",
@@ -165,7 +165,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   MA: {
     title: "Massachusetts Charitable Deduction",
     description:
-      "Massachusetts lets filers deduct charitable gifts from Part B income, which includes wages, whether or not they itemize on the federal return. The 2026 federal 0.5% floor and the federal caps for non-itemizers do not apply to it. GiveCalc uses the current federal limit of 60% of adjusted gross income (AGI) on cash gifts. The federal rules Massachusetts follows point to a 50% limit for 2026, which the state has not confirmed, so GiveCalc may overstate the deduction for cash gifts above half of AGI.",
+      "Massachusetts lets filers deduct charitable gifts from Part B income, which includes wages, whether or not they itemize on the federal return. The 2026 federal 0.5% floor and the federal caps for non-itemizers do not apply to it. The federal rules Massachusetts follows point to a limit of 50% of adjusted gross income (AGI) on cash gifts for 2026. GiveCalc uses that limit, which the state has not confirmed.",
   },
   MI: {
     title: "Michigan Deduction",
@@ -175,7 +175,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   NV: {
     title: "Nevada",
     description:
-      "Nevada has no individual income tax, so gifts do not change your state tax.",
+      "Nevada has no individual income tax.",
   },
   NJ: {
     title: "New Jersey Deduction",
@@ -235,7 +235,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   WI: {
     title: "Wisconsin Itemized Deduction Credit",
     description:
-      "Wisconsin allows no itemized deductions. Its nonrefundable credit equals 5% of qualifying itemized deductions, charitable gifts included, above the Wisconsin standard deduction. The 2026 federal 0.5% floor does not apply to it. GiveCalc uses the federal limit of 60% of adjusted gross income (AGI) on cash gifts, where Wisconsin generally uses 50% for 2026, and omits the pre-2018 limit on itemized deductions that returns for high incomes in Wisconsin in 2026, so it can overstate the credit.",
+      "Wisconsin allows no itemized deductions. Its nonrefundable credit equals 5% of qualifying itemized deductions, charitable gifts included, above the Wisconsin standard deduction. The 2026 federal 0.5% floor does not apply to it, and cash gifts generally count up to 50% of adjusted gross income (AGI) from 2026. GiveCalc omits the pre-2018 limit on itemized deductions that returns for high incomes in Wisconsin in 2026, so it can overstate the credit.",
   },
   WA: {
     title: "Washington Deduction",
@@ -245,7 +245,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   CT: {
     title: "Connecticut Deduction",
     description:
-      "Connecticut does not provide a state specific deduction amount for charitable contributions.",
+      "Connecticut has no charitable deduction in its regular income tax. An itemized gift can lower the Connecticut minimum tax, which applies to residents who owe the federal alternative minimum tax. GiveCalc does not model that tax.",
   },
 };
 
