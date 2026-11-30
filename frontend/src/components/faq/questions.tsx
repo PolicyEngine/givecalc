@@ -313,7 +313,20 @@ export const FAQ_ITEMS: FaqItem[] = [
           relief it applies. It leaves out:
         </p>
         <ul className="list-disc pl-5 space-y-1">
-          <li>gifts of shares, property and goods;</li>
+          <li>
+            gifts of shares, property and goods. In the US, itemizers can
+            deduct many of these.{" "}
+            <Link href="https://www.irs.gov/pub/irs-prior/p526--2025.pdf">
+              IRS Publication 526 for 2025
+            </Link>{" "}
+            explains that year&apos;s limits, and Worksheet 2-5 in{" "}
+            <Link href="https://www.irs.gov/pub/irs-prior/p505--2026.pdf">
+              IRS Publication 505 for 2026
+            </Link>{" "}
+            adds the floor that starts that year,{" "}
+            {formatPercent(us.itemizer_floor_share_of_agi, 1)} of adjusted
+            gross income;
+          </li>
           <li>
             state tax credits that depend on which charity you give to, such
             as Arizona&apos;s and Mississippi&apos;s;
