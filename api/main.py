@@ -306,6 +306,7 @@ def us_situation(
     return create_situation(
         wages_and_salaries=income.wages_and_salaries,
         tips=income.tips,
+        treasury_tipped_occupation_code=income.treasury_tipped_occupation_code,
         dividends=income.dividends,
         qualified_dividends=income.qualified_dividends,
         short_term_capital_gains=income.short_term_capital_gains,
