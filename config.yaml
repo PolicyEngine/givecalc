@@ -62,14 +62,15 @@ state_programs:
   AZ:
     title: "Arizona Charitable Deduction and Credits"
     description: >-
-      From 2026, Arizona filers who take the standard deduction add charitable gifts to it,
-      up to $1,000 ($2,000 for joint filers). The statute does not name heads of household,
-      and GiveCalc uses $1,000 for them. GiveCalc counts only gifts above 0.5% of federal
-      adjusted gross income (AGI), a floor Arizona's statute does not apply to this
-      increase, so it can understate the deduction. Arizona also offers dollar-for-dollar
-      credits, up to annual caps, for gifts to certified Qualifying Charitable Organizations
-      and Qualifying Foster Care Charitable Organizations. GiveCalc does not include these
-      credits, which depend on which organizations you give to.
+      In 2025, Arizona filers who take the standard deduction raise it by 34% of the gifts
+      they could have itemized. From 2026, they add charitable gifts to it, up to $1,000
+      ($2,000 for joint filers). The statute does not name heads of household, and GiveCalc
+      uses $1,000 for them. GiveCalc counts only gifts above 0.5% of federal adjusted gross
+      income (AGI), a floor Arizona's statute does not apply to this increase, so it can
+      understate the deduction. Arizona also offers dollar-for-dollar credits, up to annual
+      caps, for gifts to certified Qualifying Charitable Organizations and Qualifying Foster
+      Care Charitable Organizations. GiveCalc does not include these credits, which depend on
+      which organizations you give to.
 
   MS:
     title: "Mississippi Foster Care Charitable Tax Credit"
@@ -196,8 +197,13 @@ state_programs:
     description: "New Mexico matches the federal itemized deduction amount and is reduced by the standard deduction amount."
 
   NY:
-    title: "New York Itemized Deduction Match"
-    description: "New York matches the federal itemized deduction amount."
+    title: "New York Itemized Deduction"
+    description: >-
+      New York filers can itemize whether or not they itemize on the federal return, and New
+      York limits its itemized deductions at higher incomes. The limits begin above $100,000
+      of New York adjusted gross income (AGI) for single filers and $200,000 for joint filers.
+      Above $1 million, the itemized deduction equals 50% of the federal charitable deduction,
+      and above $10 million it equals 25%, plus any college tuition deduction.
 
   OR:
     title: "Oregon Itemized Deduction Match"
@@ -298,8 +304,12 @@ state_programs:
     description: "Wisconsin does not provide a state specific deduction amount for charitable contributions."
 
   WA:
-    title: "Washington Deduction"
-    description: "Washington does not provide a state specific deduction amount for charitable contributions."
+    title: "Washington Capital Gains Deduction"
+    description: >-
+      Washington has no individual income tax in 2026, but it taxes long-term capital gains.
+      For 2026, that tax allows a deduction for gifts above $290,000, up to $116,000, to
+      organizations principally directed and managed in Washington. GiveCalc uses $284,000 and
+      $114,000 and counts gifts to any charity.
 
   CT:
     title: "Connecticut Deduction"

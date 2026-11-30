@@ -3,6 +3,7 @@
  */
 
 import { useTaxPrograms } from "../hooks/useCalculation";
+import { PROGRAM_LINKS } from "../lib/programLinks";
 
 interface Props {
   stateCode: string;
@@ -43,6 +44,22 @@ export default function TaxInfo({ stateCode }: Props) {
             <p className="text-sm text-gray-600 mt-1 whitespace-pre-wrap">
               {programs.state.description}
             </p>
+            {PROGRAM_LINKS[stateCode] && (
+              <ul className="text-xs mt-2 space-y-1">
+                {PROGRAM_LINKS[stateCode].map(({ label, href }) => (
+                  <li key={href}>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary-500 hover:text-primary-600"
+                    >
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
       </div>
