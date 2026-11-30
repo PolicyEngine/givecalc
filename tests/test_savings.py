@@ -8,7 +8,7 @@ so each endpoint runs its own simulations rather than reading the other's.
 Bunching mode must equal separate /api/calculate runs for next year at the
 gift and this year at twice the gift: the method of #86's frontend and of
 the 2026-10-16 review's evidence script. The rounded figures pinned below
-come from those runs at policyengine-us 2.154.3 and hold at 2.155.7.
+come from those runs at policyengine-us 2.155.7.
 
 Both endpoints run their simulations through api.simulations, so each
 headline is also checked against an oracle written here, which runs
@@ -198,7 +198,10 @@ def test_savings_matches_calculate_to_the_cent(name):
 
 
 # The 2026-10-16 review's 10% pledge households, rounded, from separate
-# /api/calculate runs on policyengine-us 2.155.7 (the same at 2.154.3), which this test repeats.
+# /api/calculate runs on policyengine-us 2.155.7, which this test repeats.
+# CA, NY and TX are as at 2.154.3. MA saves $75 more a year (0.5% of
+# $300,000 at 5%) since 2.154.5 stopped applying the federal 0.5% floor to
+# the Massachusetts deduction; at 2.154.3 it was 8,265/16,530/16,531/1.
 # At 2.49.2 they were CA 353/692/1,037/345, NY 1,589/3,033/5,853/2,820 and
 # TX 3,630/7,063/8,030/967. CA moved with California's published 2026
 # indexing (FTB: standard deduction $5,900, brackets), which 2.49.2 had
@@ -232,7 +235,7 @@ PLEDGES = [
             mortgage=25_000,
             re_tax=12_000,
         ),
-        dict(savings=8_265, every_year=16_530, bunched=16_531, gain=1),
+        dict(savings=8_340, every_year=16_680, bunched=16_606, gain=-74),
     ),
 ]
 

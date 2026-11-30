@@ -165,10 +165,10 @@ def test_household_for_year_moves_and_ages_without_mutating():
 def test_wizard_bunching_runs_next_year_a_year_older():
     # The gift makes the donor itemize at 64 and at 65, but the standard
     # deduction it replaces is larger at 65: 2027 savings are $900.94 at
-    # 64 and $396.94 at 65 (policyengine-us 2.155.7, as at 2.154.3; $965.56 and $461.56
-    # at 2.49.2, before the 2027 standard deduction rose to $16,600 and
-    # Texas's local sales tax left the SALT deduction for want of
-    # locality rates).
+    # 64 and $396.94 at 65 (policyengine-us 2.155.7, as at 2.154.3; $965.56
+    # and $461.56 at 2.49.2, before the 2027 standard deduction rose to
+    # $16,600 and Texas's local sales tax left the SALT deduction for want
+    # of locality rates).
     gift = 20_000
     body = {
         "household": single_texan(64),

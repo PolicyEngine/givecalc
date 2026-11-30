@@ -1,14 +1,15 @@
-"""2026 state charitable savings in the three states whose law has no 0.5% floor.
+"""2026 state charitable savings in three states whose law has no 0.5% floor.
 
 The federal 0.5%-of-AGI floor on itemized charitable deductions (26 U.S.C.
 170(b)(1)(I), from 2026) does not reach Massachusetts, Wisconsin or Arkansas:
 each follows an earlier Internal Revenue Code for its charitable deduction
-(Massachusetts the January 1, 2024 Code, TIR 26-4; Wisconsin the Code as of
-December 31, 2022, Tax Bulletin 234 item 8; Arkansas section 170 as of January 1,
-2019, Ark. Code 26-51-419). policyengine-us 2.154.5 stopped applying the floor
-in all three (policyengine-us#11256, #11257, #11259). The expected figures
-are the law audit's in PolicyEngine/state-charitable-deductions-2026
-(results/law-cases.csv); each is the gift times the state's rate:
+or credit (Massachusetts the January 1, 2024 Code, TIR 26-4; Wisconsin the
+Code as of December 31, 2022, Tax Bulletin 234 item 8; Arkansas section 170
+as of January 1, 2019, Ark. Code 26-51-419). policyengine-us 2.154.5
+stopped applying the floor in all three (policyengine-us#11256, #11257,
+#11259). The expected figures are the law audit's in
+PolicyEngine/state-charitable-deductions-2026 (results/law-cases.csv); each
+is the gift times the state's rate:
 
 - Massachusetts, 5%: $1,000 saves $50 for a $75,000 single filer who takes
   the federal standard deduction, and for a $200,000 single filer who
@@ -33,7 +34,7 @@ def situation(state, wages, gift, itemizer):
         "charitable_cash_donations": {YEAR: gift},
     }
     if itemizer:
-        person["deductible_mortgage_interest"] = {YEAR: 20_000}
+        person["home_mortgage_interest"] = {YEAR: 20_000}
         person["real_estate_taxes"] = {YEAR: 8_000}
     return {
         "people": {"you": person},
