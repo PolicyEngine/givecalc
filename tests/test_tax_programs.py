@@ -1,7 +1,8 @@
 """The API and the site show the same tax program descriptions.
 
 The site reads frontend/src/lib/taxPrograms.ts and API callers get config.yaml
-through /api/tax-programs/{state}, so the two copies must match.
+through /api/tax-programs/{state}, so the two copies must match. The Vitest
+file taxPrograms.test.ts checks the site's getter against its state picker.
 """
 
 import json
@@ -11,7 +12,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from api.main import CONFIG, app
+from api.main import CONFIG, STATE_NAMES, app
 
 SOURCE = (
     Path(__file__).parent.parent
@@ -48,7 +49,14 @@ def test_the_site_describes_every_supported_state():
     assert len(SITE_FEDERAL) == 1
     assert set(SITE_STATES) == set(CONFIG["states"])
     assert set(CONFIG["state_programs"]) == set(CONFIG["states"])
-    assert len(CONFIG["states"]) == len(set(CONFIG["states"])) == 51
+    assert set(CONFIG["states"]) == set(STATE_NAMES)
+    assert len(CONFIG["states"]) == len(STATE_NAMES) == 51
+
+
+def test_every_entry_has_its_own_title_and_description():
+    """The API supplies a default for a missing key, which would hide it."""
+    for entry in [CONFIG["federal_info"], *CONFIG["state_programs"].values()]:
+        assert set(entry) == {"title", "description"}
 
 
 @pytest.mark.parametrize("code", CONFIG["states"])
