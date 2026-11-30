@@ -627,10 +627,13 @@ async def get_uk_tax_programs():
             "Gift Aid is a UK tax relief that allows charities to reclaim "
             "the basic rate of tax on donations made by UK taxpayers. "
             "For every £1 you donate, the charity can claim an extra 25p "
-            "from HMRC (the basic rate of 20%). Higher rate (40%) and "
-            "additional rate (45%) taxpayers can also claim back the "
-            "difference between their tax rate and the basic rate on their "
-            "Self Assessment tax return."
+            "from HMRC at the 20% UK basic rate. Donors who pay income tax "
+            "above the basic rate, including at Scotland's intermediate "
+            "rate, can claim the difference on the portion of the grossed-up "
+            "gift covered by those bands. Gift Aid can also restore some "
+            "Personal Allowance or reduce the High Income Child Benefit "
+            "Charge. Donors need enough UK Income Tax or Capital Gains Tax "
+            "to cover the amount the charity claims."
         ),
     )
     return UKTaxProgramsResponse(gift_aid=gift_aid)
