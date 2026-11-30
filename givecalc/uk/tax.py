@@ -6,15 +6,15 @@ import numpy as np
 import pandas as pd
 from policyengine_uk import Simulation
 
+from givecalc.core.simulation import (
+    get_year_from_situation as _get_year_from_situation,
+)
 from givecalc.uk.constants import UK_CURRENT_YEAR
 
 
 def get_year_from_situation(situation):
-    """Extract the tax year from a situation dictionary."""
-    axes = situation.get("axes", [[]])
-    if axes and axes[0]:
-        return axes[0][0].get("period", UK_CURRENT_YEAR)
-    return UK_CURRENT_YEAR
+    """Extract the tax year using the UK default."""
+    return _get_year_from_situation(situation, default_year=UK_CURRENT_YEAR)
 
 
 def create_uk_donation_simulation(situation, donation_amount):

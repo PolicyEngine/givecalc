@@ -6,20 +6,19 @@ from givecalc.constants import CURRENT_YEAR
 from givecalc.core.household import DONATION_VARIABLE, donor_id
 
 
-def get_year_from_situation(situation):
+def get_year_from_situation(situation, *, default_year=CURRENT_YEAR):
     """Extract the tax year from a situation dictionary."""
     # The year is stored in the axes period
     axes = situation.get("axes", [[]])
     if axes and axes[0]:
-        return axes[0][0].get("period", CURRENT_YEAR)
+        return axes[0][0].get("period", default_year)
     # Fallback: look at any person's age field
     people = situation.get("people", {})
     for person_data in people.values():
-        if "age" in person_data:
-            years = list(person_data["age"].keys())
-            if years:
-                return years[0]
-    return CURRENT_YEAR
+        age_by_year = person_data.get("age", {})
+        if age_by_year:
+            return next(iter(age_by_year))
+    return default_year
 
 
 def create_donation_simulation(situation, donation_amount):

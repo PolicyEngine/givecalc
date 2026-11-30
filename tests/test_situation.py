@@ -3,8 +3,14 @@
 import datetime
 
 import pytest
+from policyengine_us import Simulation
 
+from api.main import us_situation
+from api.schemas import CalculateRequest
 from givecalc import CURRENT_YEAR, DEFAULT_AGE, create_situation
+from givecalc.calculations.tax import calculate_donation_metrics
+from givecalc.uk.situation import create_uk_situation
+from givecalc.uk.tax import calculate_uk_donation_metrics
 
 
 def test_create_situation_single():
@@ -131,3 +137,71 @@ def test_create_situation_accepts_explicit_year():
 
     assert situation["axes"][0][0]["period"] == 2024
     assert 2024 in situation["people"]["you"]["age"]
+
+
+def test_dividend_income_and_donation_axis_agree():
+    year = 2026
+    situation = create_situation(
+        dividends=1_000,
+        qualified_dividends=200_000,
+        state_code="TX",
+        year=year,
+    )
+    top = situation.pop("axes")[0][0]["max"]
+    sim = Simulation(situation=situation)
+    assert sim.calculate("qualified_dividend_income", year)[0] == 200_000
+    assert sim.calculate("non_qualified_dividend_income", year)[0] == 0
+    assert top == sim.calculate("adjusted_gross_income", year)[0] == 200_000
+
+
+@pytest.mark.parametrize("occupation, deduction", [(None, 0), (102, 12_000)])
+def test_legacy_api_tips_reach_the_model(occupation, deduction):
+    year = 2026
+    income = {"wages_and_salaries": 30_000, "tips": 12_000}
+    if occupation is not None:
+        income["treasury_tipped_occupation_code"] = occupation
+    request = CalculateRequest(
+        income=income, state_code="NV", year=year, donation_amount=5_000
+    )
+    situation = us_situation(request)
+    del situation["axes"]
+    sim = Simulation(situation=situation)
+    assert sim.calculate("irs_employment_income", year)[0] == 42_000
+    assert sim.calculate("tip_income", year)[0] == 12_000
+    assert sim.calculate("tip_income_deduction", year)[0] == deduction
+
+
+@pytest.mark.parametrize("occupation", [-1, 111])
+def test_legacy_api_rejects_unlisted_tipped_occupation_codes(occupation):
+    with pytest.raises(ValueError, match="treasury_tipped_occupation_code"):
+        CalculateRequest(
+            income={
+                "tips": 12_000,
+                "treasury_tipped_occupation_code": occupation,
+            },
+            state_code="NV",
+            donation_amount=5_000,
+        )
+
+
+def test_us_donation_metrics_use_the_situation_year_without_axes():
+    situation = create_situation(
+        wages_and_salaries=100_000,
+        mortgage_interest=30_000,
+        state_code="TX",
+        year=CURRENT_YEAR - 1,
+    )
+    expected = calculate_donation_metrics(situation, 5_000)
+    del situation["axes"]
+    actual = calculate_donation_metrics(situation, 5_000)
+    for metric in expected:
+        assert actual[metric][0] == pytest.approx(expected[metric][0])
+
+
+def test_uk_donation_metrics_use_the_situation_year_without_axes():
+    situation = create_uk_situation(employment_income=70_000, year=2026)
+    expected = calculate_uk_donation_metrics(situation, 5_000)
+    del situation["axes"]
+    actual = calculate_uk_donation_metrics(situation, 5_000)
+    for metric in expected:
+        assert actual[metric][0] == pytest.approx(expected[metric][0])
