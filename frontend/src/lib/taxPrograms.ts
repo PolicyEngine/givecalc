@@ -10,21 +10,21 @@ const FEDERAL_INFO = {
     "If you itemize, you can deduct cash gifts to qualifying charities up to 60% of your adjusted gross income (AGI). From 2026, itemizers deduct only the part of their gifts above 0.5% of AGI, and filers who take the standard deduction can deduct up to $1,000 of cash gifts ($2,000 for joint filers).",
 };
 
-const STATE_PROGRAMS: Record<string, { title: string; description: string }> = {
+export const STATE_PROGRAMS: Record<string, { title: string; description: string }> = {
   AZ: {
     title: "Arizona Charitable Contributions Credit",
     description:
-      "Arizona offers a dollar-for-dollar credit, up to an annual cap, for gifts to certified Qualifying Charitable Organizations and Qualifying Foster Care Charitable Organizations. GiveCalc does not include this credit, because it depends on which organizations you give to.",
+      "Arizona offers dollar-for-dollar credits, up to annual caps, for gifts to certified Qualifying Charitable Organizations and Qualifying Foster Care Charitable Organizations. GiveCalc's form models gifts as general cash donations. These credits require separately reported qualifying gifts.",
   },
   MS: {
     title: "Mississippi Foster Care Charitable Tax Credit",
     description:
-      "Mississippi offers a dollar-for-dollar credit, up to an annual cap, for gifts to certified foster care charitable organizations. GiveCalc does not include this credit, because it depends on which organizations you give to.",
+      "Mississippi offers a dollar-for-dollar credit, up to an annual cap, for gifts to certified foster care charitable organizations. GiveCalc's form models gifts as general cash donations. This credit requires separately reported qualifying gifts.",
   },
   VT: {
     title: "Vermont Charitable Contributions Credit",
     description:
-      "Vermont offers a tax credit of 5% of the first $20,000 in eligible charitable contributions when claiming the federal charitable contribution deduction.",
+      "GiveCalc models Vermont's nonrefundable credit at 5% of the first $20,000 in eligible charitable contributions. The modeled credit is independent of the federal charitable deduction.",
   },
   CO: {
     title: "Colorado Charitable Contribution Subtraction",
@@ -91,7 +91,7 @@ const STATE_PROGRAMS: Record<string, { title: string; description: string }> = {
   MN: {
     title: "Minnesota Reduced Itemized Deductions",
     description:
-      "Minnesota reduces the federal itemized deduction amount by 3% for income over $220k and by 10% for income over $300k.",
+      "In 2026, GiveCalc models Minnesota's itemized deduction limit using 3% of federal adjusted gross income (AGI) between $244,400 and $337,800 and 10% above $337,800, subject to a cap and a separate rule above $1,107,750. The two lower thresholds are halved for married filers filing separately. With Minnesota's standard deduction, the model subtracts half of eligible gifts that remain after a floor of 1% of AGI and a further $500.",
   },
   MO: {
     title: "Missouri Itemized Deduction Match",
@@ -129,7 +129,7 @@ const STATE_PROGRAMS: Record<string, { title: string; description: string }> = {
   VA: {
     title: "Virginia Reduced Itemized Deductions",
     description:
-      "Virginia applies a reduced federal itemized deductions for income over $368,900 if jointly or qualifying widow(er)/qualifying surviving spouse, $338,150 if head of household, $307,400 if single, or $184,450.",
+      "In 2026, GiveCalc models a limit on Virginia itemized deductions when federal adjusted gross income exceeds $408,900 for joint filers and qualifying surviving spouses, $374,800 for heads of household, $340,750 for single filers, or $204,450 for married filers filing separately.",
   },
   SD: {
     title: "South Dakota Deduction",
