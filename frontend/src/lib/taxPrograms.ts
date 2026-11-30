@@ -12,14 +12,14 @@ const FEDERAL_INFO = {
 
 export const STATE_PROGRAMS: Record<string, { title: string; description: string }> = {
   AZ: {
-    title: "Arizona Charitable Contributions Credit",
+    title: "Arizona Charitable Deduction and Credits",
     description:
-      "Arizona offers dollar-for-dollar credits, up to annual caps, for gifts to certified Qualifying Charitable Organizations and Qualifying Foster Care Charitable Organizations. GiveCalc's form models gifts as general cash donations. These credits require separately reported qualifying gifts.",
+      "From 2026, Arizona filers who take the standard deduction add charitable gifts to it, up to $1,000 ($2,000 for joint filers), and GiveCalc includes this. Arizona also offers dollar-for-dollar credits, up to annual caps, for gifts to certified Qualifying Charitable Organizations and Qualifying Foster Care Charitable Organizations. GiveCalc does not include these credits, which depend on which organizations you give to.",
   },
   MS: {
     title: "Mississippi Foster Care Charitable Tax Credit",
     description:
-      "Mississippi offers a dollar-for-dollar credit, up to an annual cap, for gifts to certified foster care charitable organizations. GiveCalc's form models gifts as general cash donations. This credit requires separately reported qualifying gifts.",
+      "Mississippi offers a dollar-for-dollar credit, up to an annual cap, for gifts to certified foster care charitable organizations. GiveCalc does not include this credit, which depends on which organizations you give to.",
   },
   VT: {
     title: "Vermont Charitable Contributions Credit",
@@ -29,7 +29,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   CO: {
     title: "Colorado Charitable Contribution Subtraction",
     description:
-      "Colorado allows taxpayers to subtract charitable contributions over $500 from their state taxable income when they claim the federal standard deduction.",
+      "Colorado taxes federal taxable income, so the federal charitable deduction also lowers Colorado tax. Filers who claim the federal standard deduction can also subtract charitable gifts above $500. From 2026 Colorado first sets aside gifts up to 0.5% of federal adjusted gross income (AGI); GiveCalc does not yet apply that floor to the subtraction, so it overstates the subtraction by up to 0.5% of AGI.",
   },
   NH: {
     title: "New Hampshire Education Tax Credit",
@@ -41,8 +41,9 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
     description: "Alabama matches the federal itemized deduction amount.",
   },
   AR: {
-    title: "Arkansas Itemized Deduction Match",
-    description: "Arkansas matches the federal itemized deduction amount.",
+    title: "Arkansas Itemized Deduction",
+    description:
+      "Arkansas itemizers deduct charitable gifts under the federal rules as they stood on January 1, 2019, so the 2026 federal 0.5% floor does not apply.",
   },
   CA: {
     title: "California Itemized Deduction Match",
@@ -91,7 +92,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   MN: {
     title: "Minnesota Reduced Itemized Deductions",
     description:
-      "In 2026, GiveCalc models Minnesota's itemized deduction limit using 3% of federal adjusted gross income (AGI) between $244,400 and $337,800 and 10% above $337,800, subject to a cap and a separate rule above $1,107,750. The two lower thresholds are halved for married filers filing separately. With Minnesota's standard deduction, the model subtracts half of eligible gifts that remain after a floor of 1% of AGI and a further $500.",
+      "In 2026, GiveCalc models Minnesota's itemized deduction limit using 3% of federal adjusted gross income (AGI) between $244,400 and $337,800 and 10% above $337,800, subject to a cap and a separate rule above $1,107,750. The two lower thresholds are halved for married filers filing separately. With Minnesota's standard deduction, the model subtracts half of eligible gifts that remain after a floor of 1% of AGI and a further $500. For itemizers too, Minnesota counts only gifts above 1% of AGI, in place of the federal 0.5% floor.",
   },
   MO: {
     title: "Missouri Itemized Deduction Match",
@@ -162,9 +163,9 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
       "Louisiana does not provide a state specific deduction amount for charitable contributions.",
   },
   MA: {
-    title: "Massachusetts Deduction",
+    title: "Massachusetts Charitable Deduction",
     description:
-      "Massachusetts does not provide a state specific deduction amount for charitable contributions.",
+      "Massachusetts lets every filer, whether or not they itemize, deduct charitable gifts from wages and other income it taxes at 5%. The 2026 federal 0.5% floor and $1,000 cap do not apply to it.",
   },
   MI: {
     title: "Michigan Deduction",
@@ -172,19 +173,19 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
       "Michigan does not provide a state specific deduction amount for charitable contributions.",
   },
   NV: {
-    title: "Nevada Deduction",
+    title: "Nevada",
     description:
-      "Nevada does not provide a state specific deduction amount for charitable contributions.",
+      "Nevada has no individual income tax, so gifts do not change your state tax.",
   },
   NJ: {
     title: "New Jersey Deduction",
     description:
-      "New Jersey does not provide a state specific deduction amount for charitable contributions.",
+      "New Jersey allows no deduction for cash gifts to charity.",
   },
   OH: {
     title: "Ohio Deduction",
     description:
-      "Ohio does not provide a state specific deduction amount for charitable contributions.",
+      "Ohio allows no deduction for general charitable gifts. Its deduction of up to $750 for gifts to qualifying pregnancy resource centers and its scholarship-organization credit are not in GiveCalc.",
   },
   OK: {
     title: "Oklahoma Deduction",
@@ -232,9 +233,9 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
       "Rhode Island does not provide a state specific deduction amount for charitable contributions.",
   },
   WI: {
-    title: "Wisconsin Deduction",
+    title: "Wisconsin Itemized Deduction Credit",
     description:
-      "Wisconsin does not provide a state specific deduction amount for charitable contributions.",
+      "Wisconsin allows no itemized deductions. Its nonrefundable credit equals 5% of qualifying itemized deductions, charitable gifts included, above the Wisconsin standard deduction. The 2026 federal 0.5% floor does not apply to it.",
   },
   WA: {
     title: "Washington Deduction",
