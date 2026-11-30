@@ -14,7 +14,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   AZ: {
     title: "Arizona Charitable Deduction and Credits",
     description:
-      "From 2026, Arizona filers who take the standard deduction add charitable gifts to it, up to $1,000 ($2,000 for joint filers), and GiveCalc includes this. Arizona also offers dollar-for-dollar credits, up to annual caps, for gifts to certified Qualifying Charitable Organizations and Qualifying Foster Care Charitable Organizations. GiveCalc does not include these credits, which depend on which organizations you give to.",
+      "From 2026, Arizona filers who take the standard deduction add charitable gifts to it, up to $1,000 ($2,000 for joint filers). The statute does not name heads of household, and GiveCalc uses $1,000 for them. GiveCalc counts only gifts above 0.5% of federal adjusted gross income (AGI), a floor Arizona's statute does not apply to this increase, so it can understate the deduction. Arizona also offers dollar-for-dollar credits, up to annual caps, for gifts to certified Qualifying Charitable Organizations and Qualifying Foster Care Charitable Organizations. GiveCalc does not include these credits, which depend on which organizations you give to.",
   },
   MS: {
     title: "Mississippi Foster Care Charitable Tax Credit",
@@ -29,7 +29,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   CO: {
     title: "Colorado Charitable Contribution Subtraction",
     description:
-      "Colorado taxes federal taxable income, so the federal charitable deduction also lowers Colorado tax. Filers who claim the federal standard deduction can also subtract charitable gifts above $500. From 2026 Colorado first sets aside gifts up to 0.5% of federal adjusted gross income (AGI); GiveCalc does not yet apply that floor to the subtraction, so it overstates the subtraction by up to 0.5% of AGI.",
+      "Colorado taxes federal taxable income, so a federal charitable deduction generally lowers Colorado tax too. From 2026, filers with federal adjusted gross income (AGI) of $300,000 or more add back itemized deductions, or the standard deduction, above $1,000 ($2,000 for joint filers), so further itemized gifts can stop lowering their Colorado tax. Filers who take the federal standard deduction can also subtract charitable gifts above $500. Colorado applies the federal percentage-of-AGI limits and, from 2026, the federal 0.5% floor to that subtraction. GiveCalc applies neither, so it can overstate the subtraction.",
   },
   NH: {
     title: "New Hampshire Education Tax Credit",
@@ -43,7 +43,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   AR: {
     title: "Arkansas Itemized Deduction",
     description:
-      "Arkansas itemizers deduct charitable gifts under the federal rules as they stood on January 1, 2019, so the 2026 federal 0.5% floor does not apply.",
+      "Arkansas itemizers deduct charitable gifts under the federal rules as they stood on January 1, 2019, so the 2026 federal 0.5% floor does not apply. GiveCalc omits the floor and keeps the current federal limit of 60% of adjusted gross income (AGI) on cash gifts. The 2019 rules point to a 50% limit for 2026, which the state has not confirmed, so GiveCalc may overstate the deduction for cash gifts above half of AGI.",
   },
   CA: {
     title: "California Itemized Deduction Match",
@@ -92,7 +92,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   MN: {
     title: "Minnesota Reduced Itemized Deductions",
     description:
-      "In 2026, GiveCalc models Minnesota's itemized deduction limit using 3% of federal adjusted gross income (AGI) between $244,400 and $337,800 and 10% above $337,800, subject to a cap and a separate rule above $1,107,750. The two lower thresholds are halved for married filers filing separately. With Minnesota's standard deduction, the model subtracts half of eligible gifts that remain after a floor of 1% of AGI and a further $500. For itemizers too, Minnesota counts only gifts above 1% of AGI, in place of the federal 0.5% floor.",
+      "In 2026, GiveCalc models Minnesota's itemized deduction limit using 3% of federal adjusted gross income (AGI) between $244,400 and $337,800 and 10% above $337,800, subject to a cap and a separate rule above $1,107,750. The two lower thresholds are halved for married filers filing separately. With Minnesota's standard deduction, the model subtracts half of eligible gifts that remain after a floor of 1% of AGI and a further $500. From 2026, Minnesota itemizers also face a 1% floor on the contribution base, generally federal AGI, in place of the federal 0.5% floor.",
   },
   MO: {
     title: "Missouri Itemized Deduction Match",
@@ -165,7 +165,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   MA: {
     title: "Massachusetts Charitable Deduction",
     description:
-      "Massachusetts lets every filer, whether or not they itemize, deduct charitable gifts from wages and other income it taxes at 5%. The 2026 federal 0.5% floor and $1,000 cap do not apply to it.",
+      "Massachusetts lets filers deduct charitable gifts from Part B income, which includes wages, whether or not they itemize on the federal return. The 2026 federal 0.5% floor and the federal caps for non-itemizers do not apply to it. GiveCalc uses the current federal limit of 60% of adjusted gross income (AGI) on cash gifts. The federal rules Massachusetts follows point to a 50% limit for 2026, which the state has not confirmed, so GiveCalc may overstate the deduction for cash gifts above half of AGI.",
   },
   MI: {
     title: "Michigan Deduction",
@@ -185,7 +185,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   OH: {
     title: "Ohio Deduction",
     description:
-      "Ohio allows no deduction for general charitable gifts. Its deduction of up to $750 for gifts to qualifying pregnancy resource centers and its scholarship-organization credit are not in GiveCalc.",
+      "Ohio allows no deduction for general charitable gifts. Its deduction of up to $750 per taxpayer for gifts to qualifying pregnancy resource centers and its scholarship-organization credit are not in GiveCalc.",
   },
   OK: {
     title: "Oklahoma Deduction",
@@ -235,7 +235,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   WI: {
     title: "Wisconsin Itemized Deduction Credit",
     description:
-      "Wisconsin allows no itemized deductions. Its nonrefundable credit equals 5% of qualifying itemized deductions, charitable gifts included, above the Wisconsin standard deduction. The 2026 federal 0.5% floor does not apply to it.",
+      "Wisconsin allows no itemized deductions. Its nonrefundable credit equals 5% of qualifying itemized deductions, charitable gifts included, above the Wisconsin standard deduction. The 2026 federal 0.5% floor does not apply to it. GiveCalc uses the federal limit of 60% of adjusted gross income (AGI) on cash gifts, where Wisconsin generally uses 50% for 2026, and omits the pre-2018 limit on itemized deductions that returns for high incomes in Wisconsin in 2026, so it can overstate the credit.",
   },
   WA: {
     title: "Washington Deduction",
