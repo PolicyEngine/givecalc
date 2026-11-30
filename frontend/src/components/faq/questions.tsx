@@ -58,14 +58,25 @@ function Link({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-const { california, newYork, texas, giftAid } = FAQ_FIGURES;
+const { california, newYork, texas, florida, giftAid } = FAQ_FIGURES;
 const { us, uk } = FAQ_RULES;
 const singleCap = usd(us.non_itemizer_cap.single);
 const jointCap = usd(us.non_itemizer_cap.joint);
+const cashLimit = formatPercent(us.cash_gift_limit_share_of_agi, 0);
 const limit = `${us.top_bracket_limit.numerator}/${us.top_bracket_limit.denominator}`;
-const centsPerExtraDollar = Math.round(
-  (100 * texas.extraSavings) / (texas.largerGift - texas.gift),
-);
+
+/** Cents of tax saved per dollar of the larger gift's extra. */
+function centsPerDollar(step: {
+  gift: number;
+  largerGift: number;
+  extraSavings: number;
+}): number {
+  return Math.round((100 * step.extraSavings) / (step.largerGift - step.gift));
+}
+
+const centsPerExtraDollar = centsPerDollar(texas);
+const floridaExcess = florida.overLimit.largerGift - florida.overLimit.gift;
+const floridaFloor = us.itemizer_floor_share_of_agi * florida.wages;
 const toCharity = giftAid.gift / (1 - uk.basic_rate);
 const pencePerPound = Math.round((100 * uk.basic_rate) / (1 - uk.basic_rate));
 const ukTaxYear = `${giftAid.year}/${giftAid.year + 1 - 2000}`;
@@ -84,9 +95,11 @@ export const FAQ_ITEMS: FaqItem[] = [
         </p>
         <p>
           In the US, GiveCalc counts federal and state taxes, and the local
-          income taxes PolicyEngine models, such as New York City&apos;s. In
-          the UK, it applies Gift Aid to your income tax. The charts show how your
-          net taxes change with gifts from nothing up to your income.
+          income taxes PolicyEngine models, such as New York City&apos;s. State
+          and local taxes can also count toward your federal itemized
+          deductions, up to the federal cap. In the UK, it applies Gift Aid to
+          your income tax. The charts show how your net taxes change with gifts
+          from nothing up to your income.
         </p>
       </>
     ),
@@ -119,6 +132,51 @@ export const FAQ_ITEMS: FaqItem[] = [
             : usd(california.earlierYearSavings)}
           .
           <ExampleLink form={US_FAQ_CASES.california} place="California" />
+        </p>
+        <p>
+          A larger deductible gift can move you into a lower federal tax
+          bracket, where each extra dollar of deduction saves less. If you
+          itemize, the federal deduction for cash gifts to qualifying public
+          charities is generally limited to {cashLimit}{" "}
+          of your adjusted gross income for the year. Giving more than the
+          limit adds no deduction for that year. From {us.year}, itemizers
+          then subtract{" "}
+          {formatPercent(us.itemizer_floor_share_of_agi, 1)} of that income
+          from the gifts the percentage limits allow. In your results, “Saved on
+          the next $1” estimates the tax savings per dollar near your gift.
+          {/* 26 U.S.C. 170(b)(1)(G) and (H) define the cash limit and
+              contribution base; (b)(1)(I), the floor on gifts otherwise
+              allowable. */}
+        </p>
+        <p>
+          Take a single 30-year-old earning {usd(florida.wages)} in Florida,
+          which has no state income tax. Giving{" "}
+          {usd(florida.upper.largerGift)} instead of{" "}
+          {usd(florida.upper.gift)} in {florida.year} saves{" "}
+          {usd(florida.upper.extraSavings)} more:{" "}
+          {centsPerDollar(florida.upper)} cents for each extra dollar. Giving{" "}
+          {usd(florida.lower.largerGift)} instead of{" "}
+          {usd(florida.lower.gift)} saves {usd(florida.lower.extraSavings)}{" "}
+          more, {centsPerDollar(florida.lower)} cents a dollar, because the
+          larger gifts bring their taxable income into a lower bracket.
+          Giving {usd(florida.overLimit.largerGift)} instead of{" "}
+          {usd(florida.overLimit.gift)}, which is {cashLimit} of their
+          income, saves{" "}
+          {Math.round(florida.overLimit.extraSavings) === 0
+            ? "nothing more"
+            : `${usd(florida.overLimit.extraSavings)} more`}{" "}
+          that year. With the larger gift, federal law lets them carry{" "}
+          {usd(floridaExcess + floridaFloor)} forward for up to five years:
+          the {usd(floridaExcess)} above the limit and the{" "}
+          {usd(floridaFloor)} the{" "}
+          {formatPercent(us.itemizer_floor_share_of_agi, 1)} floor disallows.
+          GiveCalc does not model carryforwards.
+          {/* 26 U.S.C. 170(b)(1)(G)(ii) and (d)(1)(A); (d)(1)(C) adds the
+              floor's amount in a year with an excess over the limits. */}
+          <ExampleLink
+            form={US_FAQ_CASES.floridaLowerBracketMore}
+            place={`${usd(florida.lower.largerGift)} Florida`}
+          />
         </p>
         <p>
           In the UK, a basic-rate taxpayer saves nothing: Gift Aid&apos;s
@@ -212,12 +270,17 @@ export const FAQ_ITEMS: FaqItem[] = [
     answer: (
       <>
         <p>
-          With Gift Aid, a charity claims the basic-rate tax on your gift:{" "}
+          With a Gift Aid declaration, a charity can claim the basic-rate tax
+          on your gift:{" "}
           {pencePerPound}p for every &pound;1, so a {gbp(giftAid.gift)} gift
-          gives the charity {gbp(toCharity)}. Taxpayers above the basic rate
-          also save income tax: the difference between their rate and the
-          basic rate, on as much of that {gbp(toCharity)} as they pay their
-          higher rate on. GiveCalc shows that saving as your tax relief.
+          gives the charity {gbp(toCharity)}. Your UK Income Tax and Capital
+          Gains Tax for the tax year must together cover everything that
+          charities and community amateur sports clubs can claim on your Gift
+          Aid donations; otherwise HMRC can ask you to pay the difference.
+          Taxpayers above the basic rate can also claim relief. For earnings, it
+          is the gap between the basic rate and the rate of each higher band, on
+          the part of that {gbp(toCharity)} that falls in the band. GiveCalc
+          shows that saving as your tax relief.
         </p>
         <p>
           A donor in England, Wales or Northern Ireland earning{" "}
@@ -254,6 +317,13 @@ export const FAQ_ITEMS: FaqItem[] = [
           <li>
             state tax credits that depend on which charity you give to, such
             as Arizona&apos;s and Mississippi&apos;s;
+          </li>
+          <li>
+            US charitable deduction carryforwards. For itemizers, federal
+            law lets you carry eligible gifts above the annual deduction limit
+            forward for up to five years;
+            {/* 26 U.S.C. 170(b)(1)(G)(ii) and (d)(1)(A); (d)(1)(C) covers
+                amounts the 0.5% floor disallows. */}
           </li>
           <li>countries other than the US and the UK.</li>
         </ul>
