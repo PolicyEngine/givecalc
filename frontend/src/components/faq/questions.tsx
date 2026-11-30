@@ -277,10 +277,9 @@ export const FAQ_ITEMS: FaqItem[] = [
           Gains Tax for the tax year must together cover everything that
           charities and community amateur sports clubs can claim on your Gift
           Aid donations; otherwise HMRC can ask you to pay the difference.
-          Taxpayers above the basic rate can also claim relief. On the part of
-          that {gbp(toCharity)}{" "}
-          that falls in each band above the basic rate, it equals the
-          difference between that band&apos;s rate and the basic rate. GiveCalc
+          Taxpayers above the basic rate can also claim relief. For earnings, it
+          is the gap between the basic rate and the rate of each higher band, on
+          the part of that {gbp(toCharity)} that falls in the band. GiveCalc
           shows that saving as your tax relief.
         </p>
         <p>
