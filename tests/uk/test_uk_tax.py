@@ -1,5 +1,6 @@
 """Tests for UK tax calculations."""
 
+from datetime import date, timedelta
 from math import ceil, floor
 
 import numpy as np
@@ -187,6 +188,14 @@ def gift_aid_saving(income, region, year, num_children=0):
     )
 
 
+def mondays_in_tax_year(year):
+    """Mondays from 6 April of `year` to 5 April of the next year."""
+    start = date(year, 4, 6)
+    end = date(year + 1, 4, 5)
+    first = start + timedelta(days=(7 - start.weekday()) % 7)
+    return (end - first).days // 7 + 1
+
+
 def earned_income_tax(income, policy, region, gross_gift):
     """Calculate tax from band widths and the allowance at adjusted income."""
     pa = policy.allowances.personal_allowance
@@ -267,7 +276,7 @@ class TestUKGiftAidRelief:
 
     @pytest.mark.parametrize("region", ["LONDON", "SCOTLAND"])
     @pytest.mark.parametrize("position", ["first_charge", "inside", "above"])
-    def test_child_benefit_charge(self, year, hmrc, region, position):
+    def test_child_benefit_charge(self, request, year, hmrc, region, position):
         policy = hmrc.income_tax
         hitc = policy.charges.CB_HITC
         width = hitc.phase_out_end - hitc.phase_out_start
@@ -277,17 +286,34 @@ class TestUKGiftAidRelief:
             "above": hitc.phase_out_end + 100,
         }[position]
         gross = GIFT / (1 - policy.rates.uk.rates[0])
-        benefit = floor(52 * hmrc.child_benefit.amount.eldest)
+        weekly = hmrc.child_benefit.amount.eldest
 
-        def charge(ani):
+        def charge(ani, weeks):
+            # ITEPA 2003 s.681C: a percentage of the Child Benefit paid in
+            # the tax year, one week's rate for each Monday in it.
             points = min(
                 100, max(0, floor((ani - hitc.phase_out_start) * 100 / width))
             )
-            return points * benefit // 100
+            return points * floor(weeks * weekly) // 100
 
-        expected = earned_income_tax(income, policy, region, 0)
-        expected -= earned_income_tax(income, policy, region, gross)
-        expected += charge(income) - charge(income - gross)
+        def saving(weeks):
+            tax = earned_income_tax(income, policy, region, 0)
+            tax -= earned_income_tax(income, policy, region, gross)
+            return tax + charge(income, weeks) - charge(income - gross, weeks)
+
+        expected = saving(mondays_in_tax_year(year))
+        if expected != saving(52):
+            request.applymarker(
+                pytest.mark.xfail(
+                    strict=True,
+                    raises=AssertionError,
+                    reason=(
+                        "PolicyEngine UK counts 52 weeks of Child Benefit;"
+                        f" {year}-{(year + 1) % 100:02d} has"
+                        f" {mondays_in_tax_year(year)} Mondays"
+                    ),
+                )
+            )
         assert gift_aid_saving(
             income, region, year, num_children=1
         ) == pytest.approx(expected, abs=0.01)
@@ -300,11 +326,11 @@ class TestUKGiftAidRelief:
 )
 @pytest.mark.parametrize("year", [2026])
 def test_gift_aid_shortfall_charge(year, hmrc):
-    policy = hmrc.income_tax
-    income = policy.allowances.personal_allowance.amount + 100
-    basic = policy.rates.uk.rates[0]
+    # A donor with no income gives from savings. They pay no tax, so ITA
+    # 2007 s.424 charges them the whole reclaim; restricting the allowance
+    # (s.423) raises nothing, so only the charge can make this pass.
+    basic = hmrc.income_tax.rates.uk.rates[0]
     charity_reclaim = GIFT / (1 - basic) * basic
-    income_tax = 100 * basic
-    assert gift_aid_saving(income, "LONDON", year) == pytest.approx(
-        income_tax - charity_reclaim, abs=0.01
+    assert gift_aid_saving(0, "LONDON", year) == pytest.approx(
+        -charity_reclaim, abs=0.01
     )
