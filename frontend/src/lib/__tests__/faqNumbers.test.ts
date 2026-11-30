@@ -121,7 +121,7 @@ describe("FAQ numbers", () => {
     expect(florida.lower.extraSavings).toBeGreaterThan(0);
     expect(florida.upper.gift).toBeLessThan(florida.lower.gift);
     // "Giving $160,000 instead of $150,000, which is 60% of their income,
-    // saves nothing more."
+    // saves nothing more that year."
     expect(florida.overLimit.gift).toBeCloseTo(
       FAQ_RULES.us.cash_gift_limit_share_of_agi * florida.wages,
       6,

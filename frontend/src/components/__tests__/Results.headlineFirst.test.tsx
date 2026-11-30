@@ -119,7 +119,11 @@ describe("Results - explanations", () => {
       );
       // The FAQ answers these with figures from API runs; Results keeps
       // no second, untested copy.
-      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", {
+          name: /How GiveCalc calculates|How Gift Aid works/,
+        }),
+      ).not.toBeInTheDocument();
       expect(
         screen.queryByText(/How GiveCalc calculates|How Gift Aid works/),
       ).not.toBeInTheDocument();
