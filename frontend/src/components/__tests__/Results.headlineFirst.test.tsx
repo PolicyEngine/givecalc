@@ -14,8 +14,8 @@ vi.mock("../MarginalChart", () => ({
   default: () => <div data-testid="marginal-chart" />,
 }));
 
-// policyengine-us 2.49.2: single, New York, $150,000 wages, $15,000 gift,
-// 2026 (the 2026-10-16 GiveCalc review's pledge example).
+// policyengine-us 2.154.3 (as at 2.49.2): single, New York, $150,000 wages,
+// $15,000 gift, 2026 (the 2026-10-16 GiveCalc review's pledge example).
 const HEADLINE: Headline = {
   donation_amount: 15_000,
   baseline_net_tax: 44_942.11,

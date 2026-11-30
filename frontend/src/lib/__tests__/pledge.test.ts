@@ -13,11 +13,11 @@ const money = fc.integer({ min: 0, max: 5_000_000 });
 
 describe("compareBunching", () => {
   it("reports the New York example", () => {
-    // Single, New York, $150,000, 10% pledge, policyengine-us 2.49.2.
-    expect(compareBunching(1589, 1444, 5853)).toEqual({
-      everyYearSavings: 3033,
+    // Single, New York, $150,000, 10% pledge, policyengine-us 2.154.3.
+    expect(compareBunching(1589, 1432, 5853)).toEqual({
+      everyYearSavings: 3021,
       bunchedSavings: 5853,
-      gain: 2820,
+      gain: 2832,
     });
   });
 

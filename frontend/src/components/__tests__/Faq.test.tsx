@@ -1,9 +1,12 @@
 /**
  * The FAQ: what it renders, and that its numbers are the API's.
  *
- * The figures come from faqNumbers.json, written from production API runs
- * by `bun run faq-numbers`; lib/__tests__/faqNumbers.test.ts checks that
- * file describes the households the answers name.
+ * The figures come from faqNumbers.json, which `bun run faq-numbers`
+ * writes from the API it asks: the production API by default, or, for a
+ * model update, the API the FAQ numbers CI job starts on localhost at the
+ * locked versions. The file's `api` field records which.
+ * lib/__tests__/faqNumbers.test.ts checks that file describes the
+ * households the answers name.
  */
 
 import { render, screen, within } from "@testing-library/react";
@@ -115,10 +118,10 @@ describe("FAQ", () => {
   it("quotes the API's bunching figures", () => {
     renderFaq();
     expect(answer("How does the bunching check work?")).toContain(
-      "Giving $30,000 in 2026 and nothing in 2027 saves $2,820 more in tax than giving $15,000 in each year.",
+      "Giving $30,000 in 2026 and nothing in 2027 saves $2,832 more in tax than giving $15,000 in each year.",
     );
     expect(Math.round(numbers.us.newYork.response.bunching.bunching_gain)).toBe(
-      2_820,
+      2_832,
     );
   });
 

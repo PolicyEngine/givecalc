@@ -110,7 +110,10 @@ unset MODAL_TOKEN_ID MODAL_TOKEN_SECRET && modal deploy modal_app.py
 donor first. The wizard maps each answer to a PolicyEngine US input variable,
 or to one of a few reviewed computed ones: wages, self-employment income and
 long-term capital gains (which the model's Simulation moves onto inputs),
-reported SSI, each person's `is_tax_unit_dependent`, and the household's
+reported SSI, Social Security benefits (the model routes a value sent for
+any of the four components to that component's `_reported` input; the
+wizard sends retirement and disability), each person's
+`is_tax_unit_dependent`, and the household's
 `state_name` and `county`. Its property tests check that mapping against the
 model's variable graph. The API adds only the gift, as `charitable_cash_donations` on
 the first person, so the household must not set that variable.
@@ -149,6 +152,19 @@ without an age keeps the model's default).
 
 The older fields (`income`, `state_code`, `is_married`, `num_children`,
 `in_nyc`, `deductions`) still work in place of `household`.
+
+A value for an input that policyengine-us has replaced gets a 422 that names
+what to send instead. policyengine-us replaced 22 inputs the API accepted at
+2.49.2: the additions totals of 16 states, which now add each state's other
+additions input (send `ny_other_additions`, not `ny_additions`); five state
+inputs it removed for new ones (such as `il_schedule_m_additions`, now
+`il_other_additions`); and Ohio's uniformed services retirement income
+deduction, which it now computes from `military_retirement_pay` and
+`military_retirement_pay_survivors`. Those two inputs now also count in
+federal gross income, so send the pay there and not also as pension income.
+Enter what each replacement's documentation in policyengine-us describes;
+some leave out lines the model computes itself. `REPLACEMENT_HINTS` in
+`givecalc/core/household.py` lists them.
 
 ## License
 

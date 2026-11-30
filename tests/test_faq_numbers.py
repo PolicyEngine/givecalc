@@ -1,12 +1,14 @@
 """The FAQ's numbers against the API code and the models it pins.
 
-``frontend/src/lib/faqNumbers.json`` holds production API answers for the
-FAQ's households (``bun run faq-numbers``); ``faqRules.json`` holds the
+``frontend/src/lib/faqNumbers.json`` holds API answers for the FAQ's
+households, recorded by ``bun run faq-numbers`` against the production API
+or, for a model update, by CI's FAQ numbers job against the API at the
+locked versions (its ``api`` field says which); ``faqRules.json`` holds the
 rules the FAQ states.
 
 Invariants:
 - Differential: the API code here, at the versions uv.lock pins, gives the
-  answer the production API recorded for every FAQ request.
+  answer faqNumbers.json records for every FAQ request.
 - The file records the model versions modal_app.py deploys, which are the
   ones installed here.
 - Each rule the FAQ states equals its PolicyEngine parameter in the year

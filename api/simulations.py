@@ -145,7 +145,8 @@ def _run_now(compute: Callable[[], T]) -> Future:
 class PointMetrics:
     """One simulation of a household at one donation."""
 
-    # household_tax minus household_benefits.
+    # household_tax minus household_benefits. In the US, plus the premium
+    # tax credit, which GiveCalc leaves out (see givecalc.calculations.tax).
     net_tax: float
     household_net_income: float
     # US only: household_market_income plus household_benefits, where a

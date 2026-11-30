@@ -94,7 +94,7 @@ describe("FAQ numbers", () => {
         bunching.next_year_tax_savings,
       6,
     );
-    // "saves $2,820 more in tax"
+    // "saves $2,832 more in tax"
     expect(newYork.bunching.gain).toBeGreaterThan(0);
   });
 
