@@ -190,7 +190,7 @@ describe("FAQ", () => {
 
   it("opens the $70,000 Florida example, which the app reads back to the FAQ's request", () => {
     const region = renderFaq();
-    const link = within(region).queryByRole("link", { name: "Open the Florida example" });
+    const link = within(region).queryByRole("link", { name: "Open the $70,000 Florida example" });
     const form = US_FAQ_CASES.floridaLowerBracketMore;
     if (!TAX_YEAR_OPTIONS.includes(form.household.year)) {
       // The year selector no longer offers the example's year, so the FAQ

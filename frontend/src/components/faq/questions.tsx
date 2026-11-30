@@ -95,9 +95,11 @@ export const FAQ_ITEMS: FaqItem[] = [
         </p>
         <p>
           In the US, GiveCalc counts federal and state taxes, and the local
-          income taxes PolicyEngine models, such as New York City&apos;s. In
-          the UK, it applies Gift Aid to your income tax. The charts show how your
-          net taxes change with gifts from nothing up to your income.
+          income taxes PolicyEngine models, such as New York City&apos;s. State
+          and local taxes can also count toward your federal itemized
+          deductions, up to the federal cap. In the UK, it applies Gift Aid to
+          your income tax. The charts show how your net taxes change with gifts
+          from nothing up to your income.
         </p>
       </>
     ),
@@ -173,7 +175,7 @@ export const FAQ_ITEMS: FaqItem[] = [
               floor's amount in a year with an excess over the limits. */}
           <ExampleLink
             form={US_FAQ_CASES.floridaLowerBracketMore}
-            place="Florida"
+            place={`${usd(florida.lower.largerGift)} Florida`}
           />
         </p>
         <p>
@@ -275,9 +277,10 @@ export const FAQ_ITEMS: FaqItem[] = [
           Gains Tax for the tax year must together cover everything that
           charities and community amateur sports clubs can claim on your Gift
           Aid donations; otherwise HMRC can ask you to pay the difference.
-          Taxpayers above the basic rate can also claim relief: the difference between their rate and the
-          basic rate, on as much of that {gbp(toCharity)} as they pay their
-          higher rate on. GiveCalc shows that saving as your tax relief.
+          Taxpayers above the basic rate can also claim relief. On the part of
+          that {gbp(toCharity)} that falls in each band above the basic rate,
+          it equals the difference between that band&apos;s rate and the basic
+          rate. GiveCalc shows that saving as your tax relief.
         </p>
         <p>
           A donor in England, Wales or Northern Ireland earning{" "}
