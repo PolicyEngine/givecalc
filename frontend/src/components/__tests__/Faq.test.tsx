@@ -91,7 +91,7 @@ describe("FAQ", () => {
   it("quotes the API's Florida figures", () => {
     renderFaq();
     expect(answer("Why did my gift save little or nothing?")).toContain(
-      "Take a single 30-year-old earning $250,000 in Florida, which has no state income tax. Giving $40,000 instead of $30,000 in 2026 saves $3,200 more: 32 cents for each extra dollar. Giving $70,000 instead of $60,000 saves $2,400 more, 24 cents a dollar, because the larger gifts bring their taxable income into a lower bracket. Giving $160,000 instead of $150,000, which is 60% of their income, saves nothing more that year. Federal law lets them carry the extra $10,000 forward for up to five years, which GiveCalc does not model.",
+      "Take a single 30-year-old earning $250,000 in Florida, which has no state income tax. Giving $40,000 instead of $30,000 in 2026 saves $3,200 more: 32 cents for each extra dollar. Giving $70,000 instead of $60,000 saves $2,400 more, 24 cents a dollar, because the larger gifts bring their taxable income into a lower bracket. Giving $160,000 instead of $150,000, which is 60% of their income, saves nothing more that year. With the larger gift, federal law lets them carry $11,250 forward for up to five years: the $10,000 above the limit and the $1,250 the 0.5% floor disallows. GiveCalc does not model carryforwards.",
     );
     const savings = (name: keyof typeof numbers.us) =>
       numbers.us[name].response.tax_savings;
@@ -132,7 +132,7 @@ describe("FAQ", () => {
     const text = answer("How does Gift Aid work in GiveCalc?");
     expect(text).toContain("With a Gift Aid declaration, a charity can claim");
     expect(text).toContain(
-      "25p for every £1, so a £1,000 gift gives the charity £1,250. You must pay at least as much UK income or capital gains tax in the year as all the charities you give to claim; otherwise HMRC can ask you to pay the difference.",
+      "25p for every £1, so a £1,000 gift gives the charity £1,250. Your UK Income Tax and Capital Gains Tax for the tax year must together cover everything that charities and community amateur sports clubs can claim on your Gift Aid donations; otherwise HMRC can ask you to pay the difference.",
     );
     expect(text).toContain(
       "earning £70,000 who gives £1,000 in 2026/27 saves £250. One earning £35,000 saves nothing",
@@ -163,7 +163,7 @@ describe("FAQ", () => {
       "where relief starts at the 21% intermediate rate",
     );
     expect(answer("Why did my gift save little or nothing?")).toContain(
-      "If you itemize, the federal deduction for cash gifts to qualifying public charities is generally limited to 60% of your adjusted gross income for the year. Giving more than the limit adds no deduction for that year. From 2026, itemizers also deduct only the part of their gifts above 0.5% of that income.",
+      "If you itemize, the federal deduction for cash gifts to qualifying public charities is generally limited to 60% of your adjusted gross income for the year. Giving more than the limit adds no deduction for that year. From 2026, itemizers then subtract 0.5% of that income from the gifts the percentage limits allow.",
     );
     expect(answer("Why did my gift save little or nothing?")).toContain(
       "“Saved on the next $1” estimates the tax savings per dollar near your gift.",

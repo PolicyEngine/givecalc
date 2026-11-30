@@ -75,6 +75,8 @@ function centsPerDollar(step: {
 }
 
 const centsPerExtraDollar = centsPerDollar(texas);
+const floridaExcess = florida.overLimit.largerGift - florida.overLimit.gift;
+const floridaFloor = us.itemizer_floor_share_of_agi * florida.wages;
 const toCharity = giftAid.gift / (1 - uk.basic_rate);
 const pencePerPound = Math.round((100 * uk.basic_rate) / (1 - uk.basic_rate));
 const ukTaxYear = `${giftAid.year}/${giftAid.year + 1 - 2000}`;
@@ -135,12 +137,14 @@ export const FAQ_ITEMS: FaqItem[] = [
           itemize, the federal deduction for cash gifts to qualifying public
           charities is generally limited to {cashLimit}{" "}
           of your adjusted gross income for the year. Giving more than the
-          limit adds no deduction for that year. From 2026, itemizers also
-          deduct only the part of their gifts above{" "}
-          {formatPercent(us.itemizer_floor_share_of_agi, 1)} of that income. In your results, “Saved on
+          limit adds no deduction for that year. From {us.year}, itemizers
+          then subtract{" "}
+          {formatPercent(us.itemizer_floor_share_of_agi, 1)} of that income
+          from the gifts the percentage limits allow. In your results, “Saved on
           the next $1” estimates the tax savings per dollar near your gift.
           {/* 26 U.S.C. 170(b)(1)(G) and (H) define the cash limit and
-              contribution base. */}
+              contribution base; (b)(1)(I), the floor on gifts otherwise
+              allowable. */}
         </p>
         <p>
           Take a single 30-year-old earning {usd(florida.wages)} in Florida,
@@ -159,10 +163,14 @@ export const FAQ_ITEMS: FaqItem[] = [
           {Math.round(florida.overLimit.extraSavings) === 0
             ? "nothing more"
             : `${usd(florida.overLimit.extraSavings)} more`}{" "}
-          that year. Federal law lets them carry the extra{" "}
-          {usd(florida.overLimit.largerGift - florida.overLimit.gift)}{" "}
-          forward for up to five years, which GiveCalc does not model.
-          {/* 26 U.S.C. 170(b)(1)(G)(ii) and (d)(1)(A). */}
+          that year. With the larger gift, federal law lets them carry{" "}
+          {usd(floridaExcess + floridaFloor)} forward for up to five years:
+          the {usd(floridaExcess)} above the limit and the{" "}
+          {usd(floridaFloor)} the{" "}
+          {formatPercent(us.itemizer_floor_share_of_agi, 1)} floor disallows.
+          GiveCalc does not model carryforwards.
+          {/* 26 U.S.C. 170(b)(1)(G)(ii) and (d)(1)(A); (d)(1)(C) adds the
+              floor's amount in a year with an excess over the limits. */}
           <ExampleLink
             form={US_FAQ_CASES.floridaLowerBracketMore}
             place="Florida"
@@ -263,9 +271,10 @@ export const FAQ_ITEMS: FaqItem[] = [
           With a Gift Aid declaration, a charity can claim the basic-rate tax
           on your gift:{" "}
           {pencePerPound}p for every &pound;1, so a {gbp(giftAid.gift)} gift
-          gives the charity {gbp(toCharity)}. You must pay at least as much
-          UK income or capital gains tax in the year as all the charities you
-          give to claim; otherwise HMRC can ask you to pay the difference.
+          gives the charity {gbp(toCharity)}. Your UK Income Tax and Capital
+          Gains Tax for the tax year must together cover everything that
+          charities and community amateur sports clubs can claim on your Gift
+          Aid donations; otherwise HMRC can ask you to pay the difference.
           Taxpayers above the basic rate can also claim relief: the difference between their rate and the
           basic rate, on as much of that {gbp(toCharity)} as they pay their
           higher rate on. GiveCalc shows that saving as your tax relief.
