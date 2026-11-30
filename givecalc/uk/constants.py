@@ -1,7 +1,18 @@
 """UK-specific constants for GiveCalc."""
 
-# Default UK tax year. PolicyEngine-UK's 2025 is the 2025/26 tax year.
-UK_CURRENT_YEAR = 2025
+from datetime import date
+
+
+def current_uk_tax_year() -> int:
+    """Return the starting year of the current UK tax year."""
+    today = date.today()
+    if (today.month, today.day) < (4, 6):
+        return today.year - 1
+    return today.year
+
+
+# Keep the import-time value for callers of the public constant.
+UK_CURRENT_YEAR = current_uk_tax_year()
 
 # Default adult age
 UK_DEFAULT_AGE = 30

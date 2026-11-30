@@ -4,7 +4,7 @@
 
 import { useState, useEffect } from "react";
 import type { UKFormState, UKIncome } from "../lib/types";
-import { TAX_YEAR_OPTIONS } from "../lib/types";
+import { UK_TAX_YEAR_OPTIONS } from "../lib/types";
 import { formatCurrency } from "../lib/format";
 
 interface Props {
@@ -471,7 +471,7 @@ export default function UKInputForm({
             {showYearOptions && (
               <div className="mt-3">
                 <div className="flex rounded-lg border border-gray-300 overflow-hidden">
-                  {TAX_YEAR_OPTIONS.map((year, i) => (
+                  {UK_TAX_YEAR_OPTIONS.map((year, i) => (
                     <button
                       key={year}
                       type="button"

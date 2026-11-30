@@ -2,7 +2,7 @@ import copy
 
 from policyengine_us import Simulation
 
-from givecalc.constants import CURRENT_YEAR
+from givecalc.constants import current_year
 from givecalc.core.household import DONATION_VARIABLE, donor_id
 
 
@@ -11,7 +11,7 @@ def get_year_from_situation(situation):
     # The year is stored in the axes period
     axes = situation.get("axes", [[]])
     if axes and axes[0]:
-        return axes[0][0].get("period", CURRENT_YEAR)
+        return axes[0][0].get("period") or current_year()
     # Fallback: look at any person's age field
     people = situation.get("people", {})
     for person_data in people.values():
@@ -19,7 +19,7 @@ def get_year_from_situation(situation):
             years = list(person_data["age"].keys())
             if years:
                 return years[0]
-    return CURRENT_YEAR
+    return current_year()
 
 
 def create_donation_simulation(situation, donation_amount):

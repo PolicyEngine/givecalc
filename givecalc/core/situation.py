@@ -1,6 +1,6 @@
 from policyengine_us import Simulation
 
-from givecalc.constants import CURRENT_YEAR, DEFAULT_AGE
+from givecalc.constants import DEFAULT_AGE, current_year
 
 
 def create_situation(
@@ -40,12 +40,11 @@ def create_situation(
         real_estate_taxes (float): Annual real estate taxes paid
         casualty_loss (float): Casualty and theft losses from federally declared disasters
         in_nyc (bool): Whether the person lives in NYC
-        year (int): Tax year for calculations (default: CURRENT_YEAR)
+        year (int): Tax year for calculations (defaults to the current calendar year)
     Returns:
         dict: Complete situation dictionary for PolicyEngine
     """
-    # Use provided year or default to CURRENT_YEAR
-    tax_year = year if year is not None else CURRENT_YEAR
+    tax_year = year if year is not None else current_year()
 
     # Calculate total income for donation axes max
     total_income = (
