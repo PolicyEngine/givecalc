@@ -633,7 +633,8 @@ async def get_uk_tax_programs():
             "gift covered by those bands. Gift Aid can also restore some "
             "Personal Allowance or reduce the High Income Child Benefit "
             "Charge. Donors need enough UK Income Tax or Capital Gains Tax "
-            "to cover the amount the charity claims."
+            "to cover the amount the charity claims; GiveCalc does not yet "
+            "add the charge for donors whose tax falls short."
         ),
     )
     return UKTaxProgramsResponse(gift_aid=gift_aid)
