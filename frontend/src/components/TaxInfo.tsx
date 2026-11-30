@@ -52,7 +52,7 @@ export default function TaxInfo({ stateCode }: Props) {
                       href={href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-primary-500 hover:text-primary-600"
+                      className="text-primary-600 hover:text-primary-700 underline"
                     >
                       {label}
                     </a>
@@ -69,7 +69,7 @@ export default function TaxInfo({ stateCode }: Props) {
           href="https://www.irs.gov/charities-non-profits/tax-exempt-organization-search"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary-500 hover:text-primary-600"
+          className="text-primary-600 hover:text-primary-700 underline"
         >
           Search for tax-exempt organizations (IRS)
         </a>

@@ -24,6 +24,11 @@ export const PROGRAM_LINKS: Record<string, ProgramLink[]> = {
   ],
   NH: [
     {
+      label:
+        "New Hampshire's education tax credit: cap, approved organizations and how to apply",
+      href: "https://www.revenue.nh.gov/taxes-glance/tax-credit-programs/nh-education-tax-credit-program",
+    },
+    {
       label: "New Hampshire's education tax credit law (RSA 77-G)",
       href: "https://gc.nh.gov/rsa/html/V/77-G/77-G-mrg.htm",
     },

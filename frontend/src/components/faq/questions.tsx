@@ -315,11 +315,16 @@ export const FAQ_ITEMS: FaqItem[] = [
         <ul className="list-disc pl-5 space-y-1">
           <li>
             gifts of shares, property and goods. In the US, itemizers can
-            deduct many of these, within limits that{" "}
+            deduct many of these.{" "}
             <Link href="https://www.irs.gov/publications/p526">
               IRS Publication 526
             </Link>{" "}
-            explains;
+            explains the limits for 2025, and Worksheet 2-5 in{" "}
+            <Link href="https://www.irs.gov/publications/p505">
+              IRS Publication 505
+            </Link>{" "}
+            adds the {formatPercent(us.itemizer_floor_share_of_agi, 1)} floor
+            that starts in 2026;
           </li>
           <li>
             state tax credits that depend on which charity you give to, such
