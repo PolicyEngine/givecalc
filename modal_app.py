@@ -43,7 +43,7 @@ def warm_containers(day: date) -> int:
 image = (
     modal.Image.debian_slim(python_version="3.13")
     .pip_install(
-        "policyengine-us==2.154.3",
+        "policyengine-us==2.156.4",
         "policyengine-uk==2.134.6",
         "policyengine-core==3.38.0",
         # policyengine-us imports it when it loads; pin it so a fresh build
