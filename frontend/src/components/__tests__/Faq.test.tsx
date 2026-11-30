@@ -17,7 +17,9 @@ import { FAQ_ITEMS, exampleHref } from "../faq/questions";
 import { costHeadline } from "../Results";
 import { US_FAQ_CASES } from "../../lib/faqCases";
 import numbers from "../../lib/faqNumbers.json";
-import { toSearchParams } from "../../lib/urlState";
+import { isReadyToCalculate, toCalculateRequest } from "../../lib/household";
+import { DEFAULT_FORM_STATE, TAX_YEAR_OPTIONS } from "../../lib/types";
+import { applySearchParams, toSearchParams } from "../../lib/urlState";
 
 function renderFaq() {
   render(<Faq />);
@@ -186,16 +188,29 @@ describe("FAQ", () => {
     expect(exampleHref(form, [2027, 2028, 2029])).toBeNull();
   });
 
-  it("opens the $70,000 Florida example", () => {
+  it("opens the $70,000 Florida example, which the app reads back to the FAQ's request", () => {
     const region = renderFaq();
-    const link = within(region).getByRole("link", { name: "Open the Florida example" });
-    const params = new URLSearchParams(link.getAttribute("href") ?? "");
-    expect(Object.fromEntries(params)).toMatchObject({
+    const link = within(region).queryByRole("link", { name: "Open the Florida example" });
+    const form = US_FAQ_CASES.floridaLowerBracketMore;
+    if (!TAX_YEAR_OPTIONS.includes(form.household.year)) {
+      // The year selector no longer offers the example's year, so the FAQ
+      // drops the link rather than open a different year.
+      expect(link).toBeNull();
+      return;
+    }
+    const href = link?.getAttribute("href") ?? "";
+    expect(Object.fromEntries(new URLSearchParams(href))).toMatchObject({
       amount: "70000",
       income: "250000",
       state: "FL",
       year: "2026",
     });
+    // What App does with the link on load (App.tsx).
+    const opened = applySearchParams(DEFAULT_FORM_STATE, href);
+    expect(isReadyToCalculate(opened)).toBe(true);
+    expect(toCalculateRequest(opened)).toEqual(
+      numbers.us.floridaLowerBracketMore.request,
+    );
   });
 
   it("links to the public code", () => {
