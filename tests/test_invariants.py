@@ -235,3 +235,16 @@ def test_curve_matches_single_point_simulation(h, grid_index):
     assert float(single["baseline_income_tax"][0]) == pytest.approx(
         float(point["income_tax_after_donations"]), abs=TOLERANCE
     )
+
+
+def test_target_donation_refines_the_colorado_cliff():
+    body = request_for(CO_CLIFF)
+    del body["donation_amount"]
+    # This target is reachable just above the cliff. The straight line
+    # across the cliff overestimates the gift that achieves it.
+    target = 9_325
+    response = client.post(
+        "/api/target-donation", json={**body, "target_reduction": target}
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["actual_reduction"] == pytest.approx(target, abs=1)
