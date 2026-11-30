@@ -47,7 +47,12 @@ class IncomeInput(BaseModel):
     treasury_tipped_occupation_code: int = Field(
         default=0,
         ge=0,
-        description="Treasury Tipped Occupation Code (0 if none specified)",
+        description=(
+            "Treasury Tipped Occupation Code for the tips, or 0 (the default)"
+            " if the occupation is not listed. With 0, the federal qualified"
+            " tips deduction, Georgia's tip exclusion and Hawaii's tip"
+            " deduction do not apply."
+        ),
     )
     dividends: float = Field(
         default=0,
@@ -74,6 +79,9 @@ class IncomeInput(BaseModel):
     @classmethod
     def _listed_tipped_occupation(cls, code: int) -> int:
         # Table 1 of 26 CFR 1.224-1(h) numbers each category consecutively.
+        # The counts copy the household wizard's tippedOccupations.ts
+        # (frontend/vendor/policyengine-household-wizard-*.tgz, 71 codes);
+        # update both together.
         category, occupation = divmod(code, 100)
         last_occupation = {1: 10, 2: 11, 3: 4, 4: 9, 5: 10, 6: 11, 7: 6, 8: 10}
         if code and not 1 <= occupation <= last_occupation.get(category, 0):

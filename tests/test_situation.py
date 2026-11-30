@@ -9,6 +9,7 @@ from api.main import us_situation
 from api.schemas import CalculateRequest
 from givecalc import CURRENT_YEAR, DEFAULT_AGE, create_situation
 from givecalc.calculations.tax import calculate_donation_metrics
+from givecalc.uk import UK_CURRENT_YEAR
 from givecalc.uk.situation import create_uk_situation
 from givecalc.uk.tax import calculate_uk_donation_metrics
 
@@ -171,9 +172,11 @@ def test_legacy_api_tips_reach_the_model(occupation, deduction):
     assert sim.calculate("tip_income_deduction", year)[0] == deduction
 
 
-@pytest.mark.parametrize("occupation", [-1, 111])
+@pytest.mark.parametrize("occupation", [100, 111, 305, 811, 900, 1])
 def test_legacy_api_rejects_unlisted_tipped_occupation_codes(occupation):
-    with pytest.raises(ValueError, match="treasury_tipped_occupation_code"):
+    with pytest.raises(
+        ValueError, match="Use a listed Treasury Tipped Occupation Code"
+    ):
         CalculateRequest(
             income={
                 "tips": 12_000,
@@ -182,6 +185,27 @@ def test_legacy_api_rejects_unlisted_tipped_occupation_codes(occupation):
             state_code="NV",
             donation_amount=5_000,
         )
+
+
+def test_legacy_api_rejects_a_negative_tipped_occupation_code():
+    with pytest.raises(ValueError, match="treasury_tipped_occupation_code"):
+        CalculateRequest(
+            income={"tips": 12_000, "treasury_tipped_occupation_code": -1},
+            state_code="NV",
+            donation_amount=5_000,
+        )
+
+
+@pytest.mark.parametrize(
+    "occupation", [110, 211, 304, 409, 510, 611, 706, 810]
+)
+def test_legacy_api_accepts_each_category_last_listed_code(occupation):
+    request = CalculateRequest(
+        income={"tips": 12_000, "treasury_tipped_occupation_code": occupation},
+        state_code="NV",
+        donation_amount=5_000,
+    )
+    assert request.income.treasury_tipped_occupation_code == occupation
 
 
 def test_us_donation_metrics_use_the_situation_year_without_axes():
@@ -199,7 +223,10 @@ def test_us_donation_metrics_use_the_situation_year_without_axes():
 
 
 def test_uk_donation_metrics_use_the_situation_year_without_axes():
-    situation = create_uk_situation(employment_income=70_000, year=2026)
+    # A year other than UK_CURRENT_YEAR, so the default would be wrong.
+    situation = create_uk_situation(
+        employment_income=70_000, year=UK_CURRENT_YEAR + 1
+    )
     expected = calculate_uk_donation_metrics(situation, 5_000)
     del situation["axes"]
     actual = calculate_uk_donation_metrics(situation, 5_000)
