@@ -10,31 +10,31 @@ const FEDERAL_INFO = {
     "If you itemize, you can deduct cash gifts to qualifying charities up to 60% of your adjusted gross income (AGI). From 2026, itemizers deduct only the part of their gifts above 0.5% of AGI, and filers who take the standard deduction can deduct up to $1,000 of cash gifts ($2,000 for joint filers).",
 };
 
-const STATE_PROGRAMS: Record<string, { title: string; description: string }> = {
+export const STATE_PROGRAMS: Record<string, { title: string; description: string }> = {
   AZ: {
-    title: "Arizona Charitable Contributions Credit",
+    title: "Arizona Charitable Deduction and Credits",
     description:
-      "Arizona offers a dollar-for-dollar credit, up to an annual cap, for gifts to certified Qualifying Charitable Organizations and Qualifying Foster Care Charitable Organizations. GiveCalc does not include this credit, because it depends on which organizations you give to.",
+      "From 2026, Arizona filers who take the standard deduction add charitable gifts to it, up to $1,000 ($2,000 for joint filers). The statute does not name heads of household, and GiveCalc uses $1,000 for them. GiveCalc counts only gifts above 0.5% of federal adjusted gross income (AGI), a floor Arizona's statute does not apply to this increase, so it can understate the deduction. Arizona also offers dollar-for-dollar credits, up to annual caps, for gifts to certified Qualifying Charitable Organizations and Qualifying Foster Care Charitable Organizations. GiveCalc does not include these credits, which depend on which organizations you give to.",
   },
   MS: {
     title: "Mississippi Foster Care Charitable Tax Credit",
     description:
-      "Mississippi offers a dollar-for-dollar credit, up to an annual cap, for gifts to certified foster care charitable organizations. GiveCalc does not include this credit, because it depends on which organizations you give to.",
+      "Mississippi offers a dollar-for-dollar credit, up to an annual cap, for gifts to certified foster care charitable organizations. GiveCalc does not include this credit, which depends on which organizations you give to.",
   },
   VT: {
     title: "Vermont Charitable Contributions Credit",
     description:
-      "Vermont offers a tax credit of 5% of the first $20,000 in eligible charitable contributions when claiming the federal charitable contribution deduction.",
+      "GiveCalc models Vermont's nonrefundable credit at 5% of the first $20,000 of charitable gifts, whether or not you itemize on your federal return. The credit covers gifts allowable under the federal charitable deduction rules. It is unclear whether the 2026 federal 0.5% floor for itemizers or the federal caps for non-itemizers reduce the credit base. GiveCalc applies neither.",
   },
   CO: {
     title: "Colorado Charitable Contribution Subtraction",
     description:
-      "Colorado allows taxpayers to subtract charitable contributions over $500 from their state taxable income when they claim the federal standard deduction.",
+      "Colorado taxes federal taxable income, so a federal charitable deduction generally lowers Colorado tax too. Filers who take the federal standard deduction can also subtract charitable gifts above $500. Colorado applies the federal percentage-of-AGI limits and, from 2026, the federal 0.5% floor to that subtraction. GiveCalc applies neither, so it can overstate the subtraction. Filers with federal adjusted gross income (AGI) of $300,000 or more add back itemized deductions, or the standard deduction, above $12,000 ($16,000 for joint filers) in 2025 and $1,000 ($2,000 for joint filers) from 2026, so further itemized gifts can stop lowering their Colorado tax. A gift large enough to make them itemize can raise it, because they lose the subtraction.",
   },
   NH: {
     title: "New Hampshire Education Tax Credit",
     description:
-      "New Hampshire has no individual income tax from 2025, so gifts do not change your state tax. Its Education Tax Credit for gifts to scholarship organizations applies to business taxes, and GiveCalc does not include it.",
+      "New Hampshire has no individual income tax from 2025. Its Education Tax Credit for gifts to scholarship organizations applies to business taxes, and GiveCalc does not include it.",
   },
   AL: {
     title: "Alabama Itemized Deduction",
@@ -91,7 +91,7 @@ const STATE_PROGRAMS: Record<string, { title: string; description: string }> = {
   MN: {
     title: "Minnesota Reduced Itemized Deductions",
     description:
-      "Minnesota reduces the federal itemized deduction amount by 3% for income over $220k and by 10% for income over $300k.",
+      "In 2026, GiveCalc models Minnesota's itemized deduction limit using 3% of federal adjusted gross income (AGI) between $244,400 and $337,800 and 10% above $337,800, subject to a cap and a separate rule above $1,107,750. The two lower thresholds are halved for married filers filing separately. With Minnesota's standard deduction, the model subtracts half of eligible gifts above $500. Starting in 2026, it first takes 1% of AGI off those gifts, and Minnesota itemizers face the same 1% floor on their contribution base, generally federal AGI, in place of the federal 0.5% floor.",
   },
   MO: {
     title: "Missouri Itemized Deduction Match",
@@ -129,7 +129,7 @@ const STATE_PROGRAMS: Record<string, { title: string; description: string }> = {
   VA: {
     title: "Virginia Reduced Itemized Deductions",
     description:
-      "Virginia applies a reduced federal itemized deductions for income over $368,900 if jointly or qualifying widow(er)/qualifying surviving spouse, $338,150 if head of household, $307,400 if single, or $184,450.",
+      "In 2026, GiveCalc models a limit on Virginia itemized deductions when federal adjusted gross income exceeds $408,900 for joint filers and qualifying surviving spouses, $374,800 for heads of household, $340,750 for single filers, or $204,450 for married filers filing separately.",
   },
   SD: {
     title: "South Dakota Deduction",
@@ -172,19 +172,19 @@ const STATE_PROGRAMS: Record<string, { title: string; description: string }> = {
       "Michigan does not provide a state specific deduction amount for charitable contributions.",
   },
   NV: {
-    title: "Nevada Deduction",
+    title: "Nevada",
     description:
-      "Nevada does not provide a state specific deduction amount for charitable contributions.",
+      "Nevada has no individual income tax.",
   },
   NJ: {
     title: "New Jersey Deduction",
     description:
-      "New Jersey does not provide a state specific deduction amount for charitable contributions.",
+      "New Jersey allows no deduction for cash gifts to charity.",
   },
   OH: {
     title: "Ohio Deduction",
     description:
-      "Ohio does not provide a state specific deduction amount for charitable contributions.",
+      "Ohio allows no deduction for general charitable gifts. Its deduction of up to $750 per taxpayer for gifts to qualifying pregnancy resource centers and its scholarship-organization credit are not in GiveCalc.",
   },
   OK: {
     title: "Oklahoma Deduction",
@@ -244,7 +244,7 @@ const STATE_PROGRAMS: Record<string, { title: string; description: string }> = {
   CT: {
     title: "Connecticut Deduction",
     description:
-      "Connecticut does not provide a state specific deduction amount for charitable contributions.",
+      "Connecticut has no charitable deduction in its regular income tax. An itemized gift can lower the Connecticut minimum tax, which can apply if you owe federal alternative minimum tax. GiveCalc does not model that tax.",
   },
 };
 
