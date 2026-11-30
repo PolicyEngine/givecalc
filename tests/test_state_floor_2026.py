@@ -69,3 +69,23 @@ def test_no_federal_floor_in_state_charitable_deduction(
         state, wages, 1_000, itemizer
     )
     assert saving == pytest.approx(expected, abs=0.01)
+
+
+@pytest.mark.parametrize(
+    "gift, expected",
+    [
+        (90_000, 4_500),
+        (100_000, 5_000),
+        (101_000, 5_000),
+        (120_000, 5_000),
+    ],
+)
+def test_wisconsin_counts_cash_gifts_up_to_half_of_agi(gift, expected):
+    """Wisconsin's 2026 ceiling is 50% of AGI (Tax Bulletin 234, item 8), and
+    the credit is 5% of the gift that counts. At the federal 60% ceiling the
+    model gave $5,050 at $101,000 and $6,000 at $120,000
+    (policyengine-us#11344)."""
+    saving = state_tax("WI", 200_000, 0, False) - state_tax(
+        "WI", 200_000, gift, False
+    )
+    assert saving == pytest.approx(expected, abs=0.01)
