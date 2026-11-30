@@ -41,9 +41,8 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
     description: "Alabama matches the federal itemized deduction amount.",
   },
   AR: {
-    title: "Arkansas Itemized Deduction",
-    description:
-      "Arkansas itemizers deduct charitable gifts under the federal rules as they stood on January 1, 2019, so the 2026 federal 0.5% floor does not apply. GiveCalc omits the floor and keeps the current federal limit of 60% of adjusted gross income (AGI) on cash gifts. The 2019 rules point to a 50% limit for 2026, which the state has not confirmed, so GiveCalc may overstate the deduction for cash gifts above half of AGI.",
+    title: "Arkansas Itemized Deduction Match",
+    description: "Arkansas matches the federal itemized deduction amount.",
   },
   CA: {
     title: "California Itemized Deduction Match",
@@ -163,9 +162,9 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
       "Louisiana does not provide a state specific deduction amount for charitable contributions.",
   },
   MA: {
-    title: "Massachusetts Charitable Deduction",
+    title: "Massachusetts Deduction",
     description:
-      "Massachusetts lets filers deduct charitable gifts from Part B income, which includes wages, whether or not they itemize on the federal return. The 2026 federal 0.5% floor and the federal caps for non-itemizers do not apply to it. GiveCalc uses the current federal limit of 60% of adjusted gross income (AGI) on cash gifts. The federal rules Massachusetts follows point to a 50% limit for 2026, which the state has not confirmed, so GiveCalc may overstate the deduction for cash gifts above half of AGI.",
+      "Massachusetts does not provide a state specific deduction amount for charitable contributions.",
   },
   MI: {
     title: "Michigan Deduction",
@@ -233,9 +232,9 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
       "Rhode Island does not provide a state specific deduction amount for charitable contributions.",
   },
   WI: {
-    title: "Wisconsin Itemized Deduction Credit",
+    title: "Wisconsin Deduction",
     description:
-      "Wisconsin allows no itemized deductions. Its nonrefundable credit equals 5% of qualifying itemized deductions, charitable gifts included, above the Wisconsin standard deduction. The 2026 federal 0.5% floor does not apply to it, and cash gifts generally count up to 50% of adjusted gross income (AGI) from 2026. GiveCalc omits the pre-2018 limit on itemized deductions that returns for high incomes in Wisconsin in 2026, so it can overstate the credit.",
+      "Wisconsin does not provide a state specific deduction amount for charitable contributions.",
   },
   WA: {
     title: "Washington Deduction",
