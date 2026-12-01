@@ -178,11 +178,18 @@ All entities must have consistent member lists.
 
 ### Marginal tax savings
 
-Calculated using numpy's gradient on the backend:
+The curve's rate, which the marginal chart plots, uses numpy's gradient:
 ```python
 df["marginal_savings"] = -np.gradient(df.income_tax_after_donations) / \
                          np.gradient(df[donation_column])
 ```
+
+The "Saved on the next $1" card shows `/api/calculate`'s
+`marginal_savings_rate`, which for the US is `next_dollar_rate` in
+`api/main.py`: the forward rate over a window above the gift ($100, wider
+for large tax bills, where float32 rounding would show). A central
+difference averages the rates on either side of a kink, such as the
+$1,000 non-itemizer cap.
 
 ## Household wizard
 

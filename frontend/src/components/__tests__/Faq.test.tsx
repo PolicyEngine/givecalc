@@ -166,7 +166,7 @@ describe("FAQ", () => {
       "If you itemize, the federal deduction for cash gifts to qualifying public charities is generally limited to 60% of your adjusted gross income for the year. Giving more than the limit adds no deduction for that year. From 2026, itemizers then subtract 0.5% of that income from the gifts the percentage limits allow.",
     );
     expect(answer("Why did my gift save little or nothing?")).toContain(
-      "“Saved on the next $1” is the tax each extra dollar saves, averaged over the next $100 above your gift.",
+      "“Saved on the next $1” is the tax each extra dollar saves, averaged over the next $100 above your gift, or over a wider range when your tax bill tops about $500,000.",
     );
     expect(answer("What does GiveCalc leave out?")).toContain(
       "For itemizers, federal law lets you carry eligible gifts above the annual deduction limit forward for up to five years;",

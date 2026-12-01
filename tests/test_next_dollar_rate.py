@@ -1,10 +1,12 @@
 """The "Saved on the next $1" rate is the forward rate at the gift.
 
 /api/calculate's ``marginal_savings_rate`` is what the next dollars of a
-gift save: (net tax at the gift - net tax at the gift plus
-``NEXT_DOLLARS``) / ``NEXT_DOLLARS``, from two point runs. It used to be
-the donation sweep's central difference at the nearest grid point, which
-averages the rates on either side of a kink. A gift that sits on a kink,
+gift save: (net tax at the gift - net tax a window above it) / the window,
+from two point runs. The window is ``NEXT_DOLLARS``, wider for a net tax
+large enough that float32 rounding would show (``next_dollar_window``).
+
+The rate used to be the donation sweep's central difference at the
+nearest grid point, which averages the rates on either side of a kink. A gift that sits on a kink,
 such as $1,000 for a single filer who takes the standard deduction (the
 26 U.S.C. 170(p) cap), then showed a rate it gets on neither side.
 
@@ -22,14 +24,23 @@ Invariants:
   $500, below the cap.
 - Identity: the rate equals the change in /api/savings' tax savings from
   the gift to the gift plus ``NEXT_DOLLARS``, divided by ``NEXT_DOLLARS``.
+- Rounding: the window is at least ``SPACINGS_PER_WINDOW`` float32 spacings
+  of the net tax, so a $100 million earner's 35% (37% less the 2/37
+  limit) reads 35%, not the 32% a $100 window gave.
 """
 
 import copy
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from api.main import NEXT_DOLLARS, app
+from api.main import (
+    NEXT_DOLLARS,
+    SPACINGS_PER_WINDOW,
+    app,
+    next_dollar_window,
+)
 from api.simulations import clear_caches
 
 client = TestClient(app)
@@ -109,3 +120,28 @@ def test_next_dollar_rate_matches_the_savings_endpoint(state):
     assert rate(body) == pytest.approx(
         (savings_more - savings) / NEXT_DOLLARS, abs=1e-6
     )
+
+
+@pytest.mark.parametrize(
+    "net_tax,window",
+    [
+        (13_187.50, 100),
+        (-5_000, 100),
+        (524_287, 100),
+        (524_288, 125),
+        (3_800_000, 500),
+        (39_000_000, 8_000),
+    ],
+)
+def test_window_grows_with_the_float32_spacing(net_tax, window):
+    assert next_dollar_window(net_tax) == window
+    spacing = float(np.spacing(np.float32(abs(net_tax))))
+    assert next_dollar_window(net_tax) >= SPACINGS_PER_WINDOW * spacing
+
+
+def test_a_large_tax_bill_gets_a_wider_window():
+    """Net tax near $39 million: float32 spacing is $4, so a $100 window
+    read 32%. The top bracket's 37%, less the 2/37 limit on itemized
+    deductions, is 35%."""
+    body = wizard_body("TX", 1_000_000, wages=100_000_000)
+    assert rate(body) == pytest.approx(0.35, abs=0.002)

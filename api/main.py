@@ -394,23 +394,37 @@ def marginal_rate_at(df, donation_column: str, donation: float) -> float:
     return float(df["marginal_savings"].iloc[idx])
 
 
-# The step of the "Saved on the next $1" rate. Taxes come back as float32,
-# whose rounding grows with the tax, and a smaller step turns more of it
-# into rate: at $1, a $75,000 earner's 5% read 5.08%; at $10, a $3 million
-# earner's 37.7% read 38.8% (policyengine-us 2.156.4). At $100 the
-# measured error was 0.02 point at $355,000 of net tax and 0.25 point at
-# $3.8 million. A gift less than $100 below a kink gets a blend of the
-# rates on either side.
+# The "Saved on the next $1" rate averages what the dollars just above the
+# gift save, over a window of NEXT_DOLLARS or more. policyengine-us returns
+# taxes as float32, whose spacing grows with the tax (about $0.002 at
+# $16,000, $4 at $40 million), and the two runs' difference carries a
+# spacing or so of rounding, which the window divides. Measured at
+# policyengine-us 2.156.4: a $1 window read a $75,000 earner's 5% as 5.08%,
+# and a $100 window read a $100 million earner's 35% as 32%. So the window
+# is NEXT_DOLLARS, or SPACINGS_PER_WINDOW float32 spacings of the net tax
+# when that is wider, which keeps each spacing of rounding to 0.05 point.
+# A gift less than one window below a kink gets a blend of the rates on
+# either side.
 NEXT_DOLLARS = 100
+SPACINGS_PER_WINDOW = 2_000
+
+
+def next_dollar_window(net_tax: float) -> float:
+    """The window above the gift that the next-dollar rate averages over:
+    ``NEXT_DOLLARS``, or ``SPACINGS_PER_WINDOW`` float32 spacings of
+    ``net_tax`` when that is wider ($125 from $524,288 of net tax, doubling
+    with each doubling of the tax: $8,000 at $40 million)."""
+    spacing = float(np.spacing(np.float32(abs(net_tax))))
+    return max(float(NEXT_DOLLARS), SPACINGS_PER_WINDOW * spacing)
 
 
 def next_dollar_rate(
-    at_donation: PointMetrics, after_next: PointMetrics
+    at_donation: PointMetrics, after_window: PointMetrics, window: float
 ) -> float:
-    """What each of the next ``NEXT_DOLLARS`` of the gift saves in tax:
-    the forward (right-hand) rate at the gift, so a gift on a kink gets
-    the rate above it."""
-    return (at_donation.net_tax - after_next.net_tax) / NEXT_DOLLARS
+    """What each dollar in the ``window`` above the gift saves in tax: the
+    forward (right-hand) rate at the gift, so a gift on a kink gets the
+    rate above it."""
+    return (at_donation.net_tax - after_window.net_tax) / window
 
 
 @app.post("/api/calculate", response_model=CalculateResponse)
@@ -420,6 +434,8 @@ def calculate_donation(request: CalculateRequest):
     Returns tax savings, marginal rates, and full donation curve data.
     Runs four simulations: $0, the donation, the donation plus
     ``NEXT_DOLLARS`` (for the next-dollar rate), and the donation sweep.
+    When the net tax calls for a wider window (``next_dollar_window``), a
+    fifth runs at the donation plus that window, alongside the sweep.
     """
     try:
         gift = request.donation_amount
@@ -429,7 +445,7 @@ def calculate_donation(request: CalculateRequest):
         curve = None
         if request.household is None:
             curve = start_curve("us", situation)
-        baseline, at_donation, after_next = point_metrics_many(
+        baseline, at_donation, after_window = point_metrics_many(
             "us",
             [
                 (situation, 0),
@@ -441,6 +457,9 @@ def calculate_donation(request: CalculateRequest):
             curve = start_curve(
                 "us", with_curve_top(request, situation, baseline, gift)
             )
+        window = next_dollar_window(at_donation.net_tax)
+        if window > NEXT_DOLLARS:
+            after_window = point_metrics("us", situation, gift + window)
         df = add_net_income_columns(
             curve_result(curve), baseline_metrics_dict(baseline)
         )
@@ -450,7 +469,9 @@ def calculate_donation(request: CalculateRequest):
             baseline_net_tax=baseline.net_tax,
             net_tax_at_donation=at_donation.net_tax,
             tax_savings=baseline.net_tax - at_donation.net_tax,
-            marginal_savings_rate=next_dollar_rate(at_donation, after_next),
+            marginal_savings_rate=next_dollar_rate(
+                at_donation, after_window, window
+            ),
             baseline_net_income=baseline.household_net_income,
             net_income_after_donation=at_donation.household_net_income
             - request.donation_amount,

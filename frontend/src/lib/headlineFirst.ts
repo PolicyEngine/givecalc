@@ -2,7 +2,8 @@
  * Fetch the headline, show it, then fetch the full result with the curve.
  *
  * The headline (/api/savings) runs two simulations; the full result
- * (/api/calculate) adds the donation sweep. Showing the headline first puts
+ * (/api/calculate) adds the donation sweep and a run above the gift for the
+ * next-dollar rate. Showing the headline first puts
  * the answer on screen while the charts load.
  */
 
