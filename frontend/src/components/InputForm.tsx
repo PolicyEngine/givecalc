@@ -36,6 +36,11 @@ interface Props {
    * has been asked for; without it, the review only changes the form.
    */
   onEditInPlace?: (change: FormChange) => void;
+  /**
+   * Called when the form moves off the review, so a recalculation waiting
+   * on an answer changed there does not lock the step's buttons.
+   */
+  onLeaveReview?: () => void;
   isCalculating: boolean;
   /**
    * True when a shared link filled the form. It opens on the first question
@@ -70,6 +75,7 @@ export default function InputForm({
   states,
   onCalculate,
   onEditInPlace,
+  onLeaveReview,
   isCalculating,
   prefilled = false,
 }: Props) {
@@ -87,6 +93,9 @@ export default function InputForm({
     onStepChange: () => setMoved(true),
   });
   const step = (wizard.currentStep?.id ?? "gift") as StepId;
+  useEffect(() => {
+    if (step !== "review") onLeaveReview?.();
+  }, [step, onLeaveReview]);
   const issues = useMemo(() => issuesByStep(formState), [formState]);
   const { validationStepId, clearValidation } = wizard;
   // Once the step's problems are all fixed, stop showing them: otherwise

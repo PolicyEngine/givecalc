@@ -26,7 +26,10 @@ globalThis.ResizeObserver ??= class {
 const calls: {
   request: SavingsRequest;
   resolve: (r: SavingsResponse) => void;
+  reject: (error: Error) => void;
 }[] = [];
+// The curve follows the headline; these tests leave it loading.
+const curves: SavingsRequest[] = [];
 
 vi.mock("../../lib/api", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
@@ -34,12 +37,14 @@ vi.mock("../../lib/api", async (importOriginal) => {
     ...actual,
     calculateSavings: vi.fn(
       (request: SavingsRequest) =>
-        new Promise<SavingsResponse>((resolve) => {
-          calls.push({ request, resolve });
+        new Promise<SavingsResponse>((resolve, reject) => {
+          calls.push({ request, resolve, reject });
         }),
     ),
-    // The curve follows the headline; these tests leave it loading.
-    calculateDonation: vi.fn(() => new Promise(() => {})),
+    calculateDonation: vi.fn((request: SavingsRequest) => {
+      curves.push(request);
+      return new Promise(() => {});
+    }),
   };
 });
 
@@ -63,7 +68,11 @@ async function resolve(index: number, savings: number) {
 }
 
 const stateOf = (request: SavingsRequest) =>
-  request.household.households?.household.state_name?.[String(request.year)];
+  (
+    request.household.households?.household.state_name as
+      | Record<string, string>
+      | undefined
+  )?.[String(request.year)];
 const wagesOf = (request: SavingsRequest) =>
   request.household.people["adult-1"]?.employment_income?.[String(request.year)];
 
@@ -90,10 +99,13 @@ async function openTexas() {
 }
 
 const location = () => screen.getByRole("combobox", { name: "Where you live" });
+const calculate = () => screen.getByRole("button", { name: "Calculate tax impact" });
+const BANNER = /The calculation didn.t finish/;
 
 describe("changing an answer in the review", () => {
   beforeEach(() => {
     calls.length = 0;
+    curves.length = 0;
     vi.resetModules();
   });
 
@@ -148,7 +160,7 @@ describe("changing an answer in the review", () => {
 
   it("recalculates new wages when the field is left", async () => {
     await openTexas();
-    const wages = screen.getByLabelText("Wages and salaries");
+    const wages = screen.getByLabelText("Wages and salaries, not counting tips");
     fireEvent.change(wages, { target: { value: "90000" } });
     fireEvent.blur(wages);
     await waitFor(() => expect(main().length).toBe(2));
@@ -214,14 +226,76 @@ describe("changing an answer in the review", () => {
     fireEvent.change(location(), { target: { value: "NY" } });
     await waitFor(() => expect(main().length).toBe(3));
 
-    await resolve(1, 50); // Massachusetts, now superseded
-    expect(
-      screen.queryByText("Your $1,000 gift costs you $950 in 2026."),
-    ).not.toBeInTheDocument();
-    await resolve(2, 70);
+    await resolve(2, 70); // New York, on screen
     await waitFor(() =>
       expect(screen.getByText("Your $1,000 gift costs you $930 in 2026.")).toBeInTheDocument(),
     );
+    await resolve(1, 50); // Massachusetts, superseded, arriving late
+    expect(screen.getByText("Your $1,000 gift costs you $930 in 2026.")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Your $1,000 gift costs you $950 in 2026."),
+    ).not.toBeInTheDocument();
     expect(window.location.search).toContain("state=NY");
+  });
+
+  it("asks for no curve for an answer already passed over", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    await waitFor(() => expect(main().length).toBe(2));
+    fireEvent.change(location(), { target: { value: "NY" } });
+    await waitFor(() => expect(main().length).toBe(3));
+    await resolve(1, 50); // Massachusetts, superseded
+    await resolve(2, 70);
+    await waitFor(() => expect(curves.map(stateOf)).toEqual(["TX", "NY"]));
+  });
+
+  it("shows the loading state while a change waits to recalculate", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    expect(main().length).toBe(1);
+    expect(screen.getByRole("heading", { name: "Calculating..." })).toBeInTheDocument();
+  });
+
+  it("asks once when Calculate is clicked while a change waits", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    fireEvent.click(calculate());
+    await waitFor(() => expect(main().length).toBe(2));
+    await settle();
+    expect(main().length).toBe(2);
+    expect(stateOf(main()[1].request)).toBe("MA");
+  });
+
+  it("drops a waiting recalculation when a step is opened", async () => {
+    await openTexas();
+    const wages = screen.getByLabelText("Wages and salaries, not counting tips");
+    fireEvent.change(wages, { target: { value: "90000" } });
+    fireEvent.blur(wages);
+    fireEvent.click(screen.getByRole("button", { name: "Edit Age" }));
+    expect(screen.getByRole("heading", { name: "Your household" })).toBeInTheDocument();
+    await settle();
+    expect(main().length).toBe(1);
+    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
+  });
+
+  it("shows a cached answer free of an abandoned request's loading or error", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    await waitFor(() => expect(main().length).toBe(2));
+    fireEvent.change(location(), { target: { value: "TX" } });
+    expect(screen.getByText("Your $1,000 gift costs you $1,000 in 2026.")).toBeInTheDocument();
+    expect(window.location.search).toContain("state=TX");
+    expect(calculate()).toBeEnabled();
+    await settle();
+    // Texas's headline is on hand and its curve on the way: neither is asked again.
+    expect(main().length).toBe(2);
+    expect(curves.map(stateOf)).toEqual(["TX"]);
+
+    await act(async () => main()[1].reject(new Error("busy")));
+    expect(screen.getByText("Your $1,000 gift costs you $1,000 in 2026.")).toBeInTheDocument();
+    expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+    // Massachusetts, the answer that failed, shows its error.
+    fireEvent.change(location(), { target: { value: "MA" } });
+    expect(screen.getByText(BANNER)).toBeInTheDocument();
   });
 });

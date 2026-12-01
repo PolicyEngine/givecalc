@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   WizardReviewList,
   type WizardReviewItem,
@@ -42,8 +42,9 @@ function list(parts: string[]): string {
   return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }
 
+// 16px text, as in the steps' fields: phones zoom in on smaller fields.
 const CONTROL_CLASS =
-  "w-full py-1.5 border rounded-md shadow-sm text-sm font-normal text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500";
+  "w-full py-1.5 border rounded-md shadow-sm text-base font-normal text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500";
 
 function controlBorder(error?: string) {
   return error ? "border-red-400" : "border-gray-300";
@@ -90,7 +91,10 @@ interface AmountProps {
   value: number | null | undefined;
   /** Called once the user leaves the field or presses Enter. */
   onCommit: (value: number | undefined) => void;
-  /** A visible label; without one, `labelledBy` names the field. */
+  /**
+   * A visible label; without one, `labelledBy` names the field, followed by
+   * the suffix, so a percent reads as one.
+   */
   label?: string;
   labelledBy?: string;
   error?: string;
@@ -101,9 +105,16 @@ interface AmountProps {
   step?: number;
 }
 
+function parseAmount(text: string): number | undefined {
+  if (text.trim() === "") return undefined;
+  const parsed = Number(text);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 /**
  * A number that changes the form when the user leaves the field or presses
- * Enter, so a result is never recalculated for half-typed digits. Escape
+ * Enter, so a result is never recalculated for half-typed digits. Enter
+ * also submits the form, as in the steps' fields, which calculates. Escape
  * puts back the saved answer.
  */
 function Amount({
@@ -119,22 +130,28 @@ function Amount({
   step,
 }: AmountProps) {
   const id = useId();
-  const { describedBy, notes } = useNotes(error, hint);
+  const suffixId = `${id}-suffix`;
   // What the user is typing; null shows the saved answer.
   const [text, setText] = useState<string | null>(null);
-  const saved = value === null || value === undefined ? "" : String(value);
+  const saved = value ?? undefined;
+  const changed = text !== null && parseAmount(text) !== saved;
+  const { describedBy, notes } = useNotes(
+    error,
+    changed ? "Press Enter to update the result." : hint,
+  );
   const commit = () => {
     if (text === null) return;
     setText(null);
-    if (text === saved) return;
-    const parsed = text.trim() === "" ? undefined : Number(text);
-    onCommit(parsed !== undefined && Number.isFinite(parsed) ? parsed : undefined);
+    if (changed) onCommit(parseAmount(text));
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
-      // Enter would otherwise submit the form with the saved answer.
+      // Submitting now would calculate the saved answer: apply the typed
+      // one first, then submit once it has rendered.
       event.preventDefault();
       commit();
+      const form = event.currentTarget.form;
+      setTimeout(() => form?.requestSubmit());
     } else if (event.key === "Escape") {
       setText(null);
     }
@@ -144,7 +161,7 @@ function Amount({
       {label && <ControlLabel htmlFor={id}>{label}</ControlLabel>}
       <span className="relative block">
         {money && (
-          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-normal text-gray-500">
+          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-normal text-gray-500">
             $
           </span>
         )}
@@ -152,14 +169,19 @@ function Amount({
           id={id}
           type="number"
           inputMode={money || suffix ? "decimal" : "numeric"}
-          value={text ?? saved}
+          value={text ?? (saved === undefined ? "" : String(saved))}
           onChange={(event) => setText(event.target.value)}
           onBlur={commit}
           onKeyDown={onKeyDown}
           min={0}
           max={max}
           step={step ?? (money ? 100 : 1)}
-          aria-labelledby={label ? undefined : labelledBy}
+          aria-labelledby={
+            label
+              ? undefined
+              : [labelledBy, suffix ? suffixId : null].filter(Boolean).join(" ") ||
+                undefined
+          }
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={`${CONTROL_CLASS} ${controlBorder(error)} ${
@@ -167,7 +189,10 @@ function Amount({
           } ${suffix ? "pr-7" : "pr-2.5"}`}
         />
         {suffix && (
-          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-sm font-normal text-gray-500">
+          <span
+            id={suffixId}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 font-normal text-gray-500"
+          >
             {suffix}
           </span>
         )}
@@ -236,9 +261,20 @@ function LocationControl({
   const state = draft.state ?? "";
   const counties = getCountiesByState(draft.state);
   const countyRequired = COUNTY_REQUIRED_STATES.has(state);
+  // The county chosen in each state, so moving through the states with the
+  // arrow keys and back does not lose it.
+  const countyByState = useRef<Record<string, string | null>>(
+    draft.state && draft.county ? { [draft.state]: draft.county } : {},
+  );
+  // The state whose county was last changed here, so the county stays, with
+  // focus in it, once it is set back to "Not specified".
+  const [countyChangedIn, setCountyChangedIn] = useState<string | null>(null);
   // The county shows where it changes the tax, or where one was chosen.
   const showCounty =
-    counties.length > 0 && (COUNTY_HINTS[state] !== undefined || Boolean(draft.county));
+    counties.length > 0 &&
+    (COUNTY_HINTS[state] !== undefined ||
+      Boolean(draft.county) ||
+      (countyChangedIn !== null && countyChangedIn === draft.state));
   const stateNotes = useNotes(errors.state);
   const countyNotes = useNotes(errors.county, COUNTY_HINTS[state]);
   return (
@@ -246,12 +282,20 @@ function LocationControl({
       <select
         aria-labelledby={labelId}
         value={state}
-        onChange={(event) =>
-          onChange((latest) => ({
-            ...latest,
-            household: changeState(latest.household, event.target.value || null),
-          }))
-        }
+        onChange={(event) => {
+          const next = event.target.value || null;
+          const remembered = next ? (countyByState.current[next] ?? null) : null;
+          onChange((latest) => {
+            const household = changeState(latest.household, next);
+            return {
+              ...latest,
+              household:
+                household.county === null && remembered
+                  ? { ...household, county: remembered }
+                  : household,
+            };
+          });
+        }}
         aria-invalid={errors.state ? true : undefined}
         aria-describedby={stateNotes.describedBy}
         className={`${CONTROL_CLASS} ${controlBorder(errors.state)} px-2`}
@@ -272,12 +316,15 @@ function LocationControl({
           <select
             id={countyId}
             value={draft.county ?? ""}
-            onChange={(event) =>
+            onChange={(event) => {
+              const county = event.target.value || null;
+              if (draft.state) countyByState.current[draft.state] = county;
+              setCountyChangedIn(draft.state);
               onChange((latest) => ({
                 ...latest,
-                household: { ...latest.household, county: event.target.value || null },
-              }))
-            }
+                household: { ...latest.household, county },
+              }));
+            }}
             aria-invalid={errors.county ? true : undefined}
             aria-describedby={countyNotes.describedBy}
             className={`${CONTROL_CLASS} ${controlBorder(errors.county)} px-2`}
@@ -382,10 +429,11 @@ function IncomeControl({ form, onChange, labelId, errors }: ControlProps) {
     <>
       {wages(
         head.id,
-        spouse ? "Your wages and salaries" : "Wages and salaries",
+        spouse ? "Your wages, not counting tips" : "Wages and salaries, not counting tips",
         errors[path(head.id)] ?? errors.income,
       )}
-      {spouse && wages(spouse.id, "Your spouse's wages and salaries", errors[path(spouse.id)])}
+      {spouse &&
+        wages(spouse.id, "Your spouse's wages, not counting tips", errors[path(spouse.id)])}
       {otherIncome && (
         <span className="block text-xs font-normal text-gray-500 mt-1">
           {formatCurrency(householdIncome(draft))} with tips, self-employment and
@@ -413,7 +461,7 @@ function EditableLabel({
         type="button"
         onClick={onEdit}
         aria-label={`Edit ${label}`}
-        className="normal-case tracking-normal text-xs font-medium text-primary-600 hover:text-primary-700 hover:underline"
+        className="-mx-1 -my-0.5 px-1 py-0.5 rounded-sm normal-case tracking-normal text-xs font-medium text-primary-600 hover:text-primary-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
       >
         Edit
       </button>

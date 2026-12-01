@@ -105,7 +105,8 @@ function syncUrl(formState: FormState) {
 
 /**
  * How long an answer changed in the review waits before recalculating, so
- * arrow keys moving through a list of states ask for one result.
+ * a quick run of changes, such as arrow keys moving through the states,
+ * asks for one result.
  */
 export const EDIT_IN_PLACE_DELAY_MS = 400;
 
@@ -221,7 +222,7 @@ function Calculator() {
   }, []);
 
   const handleCalculate = useCallback(
-    async (stateOverride?: FormState) => {
+    async (stateOverride?: FormState, { inPlace = false } = {}) => {
       if (country === "uk") {
         const ukState = ukFormState;
         const cacheKey = getUKCacheKey(ukState);
@@ -334,6 +335,9 @@ function Calculator() {
           setCurveStatus(status === "failed" && kept() ? null : status);
         },
         isCurrent: isShown,
+        // An answer changed in the review may be passed over within
+        // seconds; its curve waits until the user comes back to it.
+        skipStaleFull: inPlace,
       });
     },
     [
@@ -363,13 +367,20 @@ function Calculator() {
       setFormState(next);
       cancelEditRecalc();
       if (!calculatedRef.current || !isReadyToCalculate(next)) return;
-      setEditPending(true);
+      // setFormState has shown a cached result; ask again only for what is
+      // missing, and not while its curve is on the way.
+      const cached = cacheRef.current.get(getCacheKey(next));
+      if (cached?.headline && (cached.result || cached.curveStatus === "loading")) {
+        return;
+      }
+      // Results shows its loading state until the headline arrives.
+      if (!cached?.headline) setEditPending(true);
       editTimerRef.current = setTimeout(() => {
         editTimerRef.current = null;
         setEditPending(false);
         // The latest answers, in case another change came in between.
         if (isReadyToCalculate(formRef.current)) {
-          handleCalculate(formRef.current).catch(() => undefined);
+          handleCalculate(formRef.current, { inPlace: true }).catch(() => undefined);
         }
       }, EDIT_IN_PLACE_DELAY_MS);
     },
@@ -399,11 +410,22 @@ function Calculator() {
     }
   }, [pendingPrefillCalc, formState, handleCalculate]);
 
-  // Only the headline holds the page; the charts load after it.
+  // Only the headline holds the page; the charts load after it. A US
+  // request counts only while it is for the answers on screen: an answer
+  // changed in the review can leave an earlier request running or failed
+  // behind a result already shown from the cache.
+  const savingsOnScreen =
+    savingsMutation.variables !== undefined &&
+    JSON.stringify({ country: "us", ...savingsMutation.variables }) ===
+      getCacheKey(formState);
   const isCalculating =
-    country === "uk" ? ukSavingsMutation.isPending : savingsMutation.isPending;
+    country === "uk"
+      ? ukSavingsMutation.isPending
+      : savingsMutation.isPending && savingsOnScreen;
   const hasError =
-    country === "uk" ? ukSavingsMutation.isError : savingsMutation.isError;
+    country === "uk"
+      ? ukSavingsMutation.isError
+      : savingsMutation.isError && savingsOnScreen;
   const shownCurveStatus = country === "uk" ? ukCurveStatus : curveStatus;
 
   // Only show loading for US states - UK doesn't need to load regions
@@ -509,9 +531,10 @@ function Calculator() {
                 states={states}
                 onCalculate={() => {
                   cancelEditRecalc();
-                  handleCalculate().catch(() => undefined);
+                  handleCalculate(formRef.current).catch(() => undefined);
                 }}
                 onEditInPlace={editInPlace}
+                onLeaveReview={cancelEditRecalc}
                 isCalculating={isCalculating}
                 prefilled={prefillKey > 0}
               />
