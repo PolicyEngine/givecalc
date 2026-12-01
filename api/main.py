@@ -388,9 +388,29 @@ def sample_curve(df, donation_column: str, point_type) -> list:
 def marginal_rate_at(df, donation_column: str, donation: float) -> float:
     """The sweep's marginal savings rate at the grid point nearest
     ``donation``. It is a central difference over the grid, so at a kink
-    it averages the rates on either side."""
+    it averages the rates on either side. The US rate comes from
+    ``next_dollar_rate`` instead."""
     idx = np.abs(df[donation_column].values - donation).argmin()
     return float(df["marginal_savings"].iloc[idx])
+
+
+# The step of the "Saved on the next $1" rate. Taxes come back as float32,
+# whose rounding grows with the tax, and a smaller step turns more of it
+# into rate: at $1, a $75,000 earner's 5% read 5.08%; at $10, a $3 million
+# earner's 37.7% read 38.8% (policyengine-us 2.156.4). At $100 the
+# measured error was 0.02 point at $355,000 of net tax and 0.25 point at
+# $3.8 million. A gift less than $100 below a kink gets a blend of the
+# rates on either side.
+NEXT_DOLLARS = 100
+
+
+def next_dollar_rate(
+    at_donation: PointMetrics, after_next: PointMetrics
+) -> float:
+    """What each of the next ``NEXT_DOLLARS`` of the gift saves in tax:
+    the forward (right-hand) rate at the gift, so a gift on a kink gets
+    the rate above it."""
+    return (at_donation.net_tax - after_next.net_tax) / NEXT_DOLLARS
 
 
 @app.post("/api/calculate", response_model=CalculateResponse)
@@ -398,7 +418,8 @@ def calculate_donation(request: CalculateRequest):
     """Calculate tax impact of a charitable donation.
 
     Returns tax savings, marginal rates, and full donation curve data.
-    Runs three simulations: $0, the donation, and the donation sweep.
+    Runs four simulations: $0, the donation, the donation plus
+    ``NEXT_DOLLARS`` (for the next-dollar rate), and the donation sweep.
     """
     try:
         gift = request.donation_amount
@@ -408,8 +429,13 @@ def calculate_donation(request: CalculateRequest):
         curve = None
         if request.household is None:
             curve = start_curve("us", situation)
-        baseline, at_donation = point_metrics_many(
-            "us", [(situation, 0), (situation, gift)]
+        baseline, at_donation, after_next = point_metrics_many(
+            "us",
+            [
+                (situation, 0),
+                (situation, gift),
+                (situation, gift + NEXT_DOLLARS),
+            ],
         )
         if curve is None:
             curve = start_curve(
@@ -424,9 +450,7 @@ def calculate_donation(request: CalculateRequest):
             baseline_net_tax=baseline.net_tax,
             net_tax_at_donation=at_donation.net_tax,
             tax_savings=baseline.net_tax - at_donation.net_tax,
-            marginal_savings_rate=marginal_rate_at(
-                df, "charitable_cash_donations", request.donation_amount
-            ),
+            marginal_savings_rate=next_dollar_rate(at_donation, after_next),
             baseline_net_income=baseline.household_net_income,
             net_income_after_donation=at_donation.household_net_income
             - request.donation_amount,

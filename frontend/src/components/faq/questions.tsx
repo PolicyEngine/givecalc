@@ -143,7 +143,8 @@ export const FAQ_ITEMS: FaqItem[] = [
           then subtract{" "}
           {formatPercent(us.itemizer_floor_share_of_agi, 1)} of that income
           from the gifts the percentage limits allow. In your results, “Saved on
-          the next $1” estimates the tax savings per dollar near your gift.
+          the next $1” is the tax each extra dollar saves, averaged over the
+          next $100 above your gift.
           {/* 26 U.S.C. 170(b)(1)(G) and (H) define the cash limit and
               contribution base; (b)(1)(I), the floor on gifts otherwise
               allowable. */}
