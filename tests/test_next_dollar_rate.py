@@ -1,14 +1,16 @@
-"""The "Saved on the next $1" rate is the forward rate at the gift.
+"""The US card shows average net tax savings per extra dollar.
 
-/api/calculate's ``marginal_savings_rate`` is what the next dollars of a
-gift save: (net tax at the gift - net tax a window above it) / the window,
-from two point runs. The window is ``NEXT_DOLLARS``, wider for a net tax
-large enough that float32 rounding would show (``next_dollar_window``).
+/api/calculate's ``marginal_savings_rate`` is the reduction in net taxes
+per dollar over a window above the gift: (net tax at the gift - net tax a
+window above it) / the window, from two point runs. The window is
+``NEXT_DOLLARS``, wider for a net tax large enough that float32 rounding
+would show (``next_dollar_window``).
 
 The rate used to be the donation sweep's central difference at the
-nearest grid point, which averages the rates on either side of a kink. A gift that sits on a kink,
-such as $1,000 for a single filer who takes the standard deduction (the
-26 U.S.C. 170(p) cap), then showed a rate it gets on neither side.
+nearest grid point, which averages the rates on either side of a kink. A
+gift that sits on a kink, such as $1,000 for a single filer who takes the
+standard deduction (the 26 U.S.C. 170(p) cap), then showed a rate it gets
+on neither side.
 
 The households are those of GiveCalc's Giving Tuesday 2026 posts: a single
 30-year-old with $75,000 in wages, built as the wizard builds it, giving
@@ -18,10 +20,12 @@ saves 5%, the Part B charitable deduction. The live site showed 14.7% and
 19.7% (2026-12-01).
 
 Invariants:
-- On a kink, the rate is the right-hand rate: TX 0%, MA 5% for a single
-  filer at $1,000 and a joint filer at $2,000.
-- Off a kink, the rate is the bracket's: 22% federal for the Texan at
-  $500, below the cap.
+- A window starting at the non-itemizer cap sees only the rates above the
+  cap: TX 0%, MA 5% for a single filer at $1,000 and a joint filer at
+  $2,000.
+- A window starting at $500 in Texas sees only the 22% federal rate.
+- A window that crosses the cap averages the rates on either side, as the
+  card and FAQ say: TX at $925 saves 22% on $75 and 0% on $25, 16.5%.
 - Identity: the rate equals the change in /api/savings' tax savings from
   the gift to the gift plus ``NEXT_DOLLARS``, divided by ``NEXT_DOLLARS``.
 - Rounding: the window is at least ``SPACINGS_PER_WINDOW`` float32 spacings
@@ -94,6 +98,8 @@ def rate(body):
         ("MA", True, 2_000, 0.05),
         # Below the cap: the 22% bracket, and no Texas income tax.
         ("TX", False, 500, 0.22),
+        # A window across the cap: $75 at 22%, $25 at 0%.
+        ("TX", False, 925, 0.165),
     ],
     ids=[
         "TX single at the $1,000 cap",
@@ -101,6 +107,7 @@ def rate(body):
         "TX joint at the $2,000 cap",
         "MA joint at the $2,000 cap",
         "TX single below the cap",
+        "TX single with the cap inside the window",
     ],
 )
 def test_next_dollar_rate_is_the_forward_rate(state, married, gift, expected):

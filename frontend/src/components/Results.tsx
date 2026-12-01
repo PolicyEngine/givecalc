@@ -280,9 +280,9 @@ export default function Results({
                 description="Federal, state and local"
               />
               <MetricCard
-                label="Saved on the next $1"
+                label="Average savings per extra dollar"
                 value={marginalRate}
-                description="Tax saved if you gave a little more"
+                description="Change in net taxes if you give a little more"
               />
             </>
           )}

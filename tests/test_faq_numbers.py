@@ -120,11 +120,11 @@ def test_us_rules_match_policyengine_us():
 
 
 def test_next_dollar_window_matches_the_api():
-    """The FAQ: "averaged over the next $100 above your gift, or over a
-    wider range when your tax bill tops about $500,000"."""
+    """The FAQ's $100 window widens for large net taxes or net benefits."""
     assert RULES["us"]["next_dollars"] == NEXT_DOLLARS
     assert next_dollar_window(500_000) == NEXT_DOLLARS
     assert next_dollar_window(550_000) > NEXT_DOLLARS
+    assert next_dollar_window(-550_000) > NEXT_DOLLARS
 
 
 def test_uk_rules_match_policyengine_uk():

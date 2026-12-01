@@ -394,15 +394,16 @@ def marginal_rate_at(df, donation_column: str, donation: float) -> float:
     return float(df["marginal_savings"].iloc[idx])
 
 
-# The "Saved on the next $1" rate averages what the dollars just above the
-# gift save, over a window of NEXT_DOLLARS or more. policyengine-us returns
+# The US card averages net tax savings per dollar over a window of
+# NEXT_DOLLARS or more above the gift. policyengine-us returns
 # taxes as float32, whose spacing grows with the tax (about $0.002 at
-# $16,000, $4 at $40 million), and the two runs' difference carries a
+# $17,000, $4 at $40 million), and the two runs' difference carries a
 # spacing or so of rounding, which the window divides. Measured at
 # policyengine-us 2.156.4: a $1 window read a $75,000 earner's 5% as 5.08%,
 # and a $100 window read a $100 million earner's 35% as 32%. So the window
 # is NEXT_DOLLARS, or SPACINGS_PER_WINDOW float32 spacings of the net tax
 # when that is wider, which keeps each spacing of rounding to 0.05 point.
+# The model's intermediate rounding can still affect the displayed rate.
 # A gift less than one window below a kink gets a blend of the rates on
 # either side.
 NEXT_DOLLARS = 100
@@ -421,9 +422,7 @@ def next_dollar_window(net_tax: float) -> float:
 def next_dollar_rate(
     at_donation: PointMetrics, after_window: PointMetrics, window: float
 ) -> float:
-    """What each dollar in the ``window`` above the gift saves in tax: the
-    forward (right-hand) rate at the gift, so a gift on a kink gets the
-    rate above it."""
+    """Average net tax savings per dollar over the window above the gift."""
     return (at_donation.net_tax - after_window.net_tax) / window
 
 

@@ -62,6 +62,7 @@ describe("Results - headline before the curve", () => {
   it("fills in the marginal rate and charts when the curve arrives", () => {
     render(<Results headline={HEADLINE} result={FULL} year={2026} />);
     expect(screen.getByText("$1,589")).toBeInTheDocument();
+    expect(screen.getByText("Average savings per extra dollar")).toBeInTheDocument();
     expect(screen.getByText("28.4%")).toBeInTheDocument();
     expect(screen.getByTestId("tax-chart")).toBeInTheDocument();
     expect(screen.getByTestId("marginal-chart")).toBeInTheDocument();
