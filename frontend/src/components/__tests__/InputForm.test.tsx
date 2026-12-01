@@ -568,7 +568,7 @@ describe("InputForm", () => {
     it("says how to apply a number being typed", () => {
       const { onChange } = renderReview();
       const gift = screen.getByRole("spinbutton", { name: "Gift" });
-      const hint = "Press Enter to update the result.";
+      const hint = "Press Enter or leave the field to update the result.";
       fireEvent.change(gift, { target: { value: "1000.0" } });
       // The same amount, written differently, is not a change.
       expect(screen.queryByText(hint)).not.toBeInTheDocument();

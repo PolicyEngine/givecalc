@@ -137,7 +137,7 @@ function Amount({
   const changed = text !== null && parseAmount(text) !== saved;
   const { describedBy, notes } = useNotes(
     error,
-    changed ? "Press Enter to update the result." : hint,
+    changed ? "Press Enter or leave the field to update the result." : hint,
   );
   const commit = () => {
     if (text === null) return;

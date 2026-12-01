@@ -249,6 +249,39 @@ describe("changing an answer in the review", () => {
     await waitFor(() => expect(curves.map(stateOf)).toEqual(["TX", "NY"]));
   });
 
+  it("asks for a passed-over answer's curve when the review comes back to it", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    await waitFor(() => expect(main().length).toBe(2));
+    fireEvent.change(location(), { target: { value: "NY" } });
+    await waitFor(() => expect(main().length).toBe(3));
+    await resolve(1, 50); // Massachusetts, passed over: no curve asked
+    await resolve(2, 70);
+    await waitFor(() => expect(curves.map(stateOf)).toEqual(["TX", "NY"]));
+
+    fireEvent.change(location(), { target: { value: "MA" } });
+    // Its headline waits for its curve to be asked for, as a new answer does.
+    expect(screen.getByRole("heading", { name: "Calculating..." })).toBeInTheDocument();
+    await waitFor(() => expect(curves.map(stateOf)).toEqual(["TX", "NY", "MA"]));
+    expect(screen.getByText("Your $1,000 gift costs you $950 in 2026.")).toBeInTheDocument();
+    expect(main().length).toBe(3); // the headline came from the cache
+  });
+
+  it("does not show a passed-over answer's headline from a step", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    await waitFor(() => expect(main().length).toBe(2));
+    fireEvent.change(location(), { target: { value: "TX" } });
+    await resolve(1, 50); // Massachusetts, passed over
+    fireEvent.click(screen.getByRole("button", { name: "Edit Where you live" }));
+    fireEvent.change(screen.getByLabelText("State"), { target: { value: "MA" } });
+    // No chart placeholder spins for a curve nobody asked for.
+    expect(
+      screen.queryByText("Your $1,000 gift costs you $950 in 2026."),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Loading the chart/)).not.toBeInTheDocument();
+  });
+
   it("shows the loading state while a change waits to recalculate", async () => {
     await openTexas();
     fireEvent.change(location(), { target: { value: "MA" } });

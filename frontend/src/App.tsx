@@ -68,6 +68,15 @@ type CacheEntry = {
 };
 type ResultCache = Map<string, CacheEntry>;
 
+/**
+ * Whether a cached US headline can show on its own: its curve is in, on the
+ * way, or failed. An answer passed over before its headline arrived has no
+ * curve status, since its curve was never asked for; it shows once it is.
+ */
+function showable(entry: CacheEntry | undefined): boolean {
+  return Boolean(entry?.headline && (entry.result || entry.curveStatus));
+}
+
 function ukHeadlineFrom(savings: UKSavingsResponse): Headline {
   return {
     donation_amount: savings.gift_aid,
@@ -195,7 +204,7 @@ function Calculator() {
       formRef.current = newState;
       setFormStateInternal(newState);
       const cached = cacheRef.current.get(getCacheKey(newState));
-      if (cached?.headline) {
+      if (cached?.headline && showable(cached)) {
         publishUS(newState, cached.headline, cached.result ?? null);
       } else {
         setPublished(null);
@@ -373,8 +382,8 @@ function Calculator() {
       if (cached?.headline && (cached.result || cached.curveStatus === "loading")) {
         return;
       }
-      // Results shows its loading state until the headline arrives.
-      if (!cached?.headline) setEditPending(true);
+      // Results shows its loading state until the headline is shown.
+      if (!showable(cached)) setEditPending(true);
       editTimerRef.current = setTimeout(() => {
         editTimerRef.current = null;
         setEditPending(false);
