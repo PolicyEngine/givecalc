@@ -24,13 +24,18 @@ import GiftStep from "./household/GiftStep";
 import HomeStep from "./household/HomeStep";
 import HouseholdStep from "./household/HouseholdStep";
 import IncomeStep from "./household/IncomeStep";
-import ReviewStep from "./household/ReviewStep";
+import ReviewStep, { type FormChange } from "./household/ReviewStep";
 
 interface Props {
   formState: FormState;
   setFormState: (state: FormState) => void;
   states: StateInfo[];
   onCalculate: () => void;
+  /**
+   * Applies an answer changed in the review. App recalculates once a result
+   * has been asked for; without it, the review only changes the form.
+   */
+  onEditInPlace?: (change: FormChange) => void;
   isCalculating: boolean;
   /**
    * True when a shared link filled the form. It opens on the first question
@@ -64,6 +69,7 @@ export default function InputForm({
   setFormState,
   states,
   onCalculate,
+  onEditInPlace,
   isCalculating,
   prefilled = false,
 }: Props) {
@@ -192,7 +198,14 @@ export default function InputForm({
         <HomeStep form={formState} setForm={setFormState} errors={fieldErrors} />
       )}
       {step === "review" && (
-        <ReviewStep form={formState} onEdit={(id) => wizard.goToStep(id)} />
+        <ReviewStep
+          form={formState}
+          states={states}
+          onEdit={(id) => wizard.goToStep(id)}
+          onChange={(change) =>
+            onEditInPlace ? onEditInPlace(change) : setFormState(change(formState))
+          }
+        />
       )}
 
       <WizardNavigation

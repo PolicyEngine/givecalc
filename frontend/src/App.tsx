@@ -103,6 +103,12 @@ function syncUrl(formState: FormState) {
   );
 }
 
+/**
+ * How long an answer changed in the review waits before recalculating, so
+ * arrow keys moving through a list of states ask for one result.
+ */
+export const EDIT_IN_PLACE_DELAY_MS = 400;
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -131,6 +137,11 @@ function Calculator() {
   const [prefillKey, setPrefillKey] = useState(0);
   const [pendingPrefillCalc, setPendingPrefillCalc] = useState(false);
   const cacheRef = useRef<ResultCache>(new Map());
+  // Set by the first US calculation; from then on an answer changed in the
+  // review recalculates.
+  const calculatedRef = useRef(false);
+  const editTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [editPending, setEditPending] = useState(false);
   // The latest request per cache key, so an earlier request for the same
   // inputs (Calculate clicked twice) cannot overwrite the curve's status.
   const latestRequestRef = useRef(new Map<string, number>());
@@ -275,6 +286,7 @@ function Calculator() {
         return;
       }
 
+      calculatedRef.current = true;
       const state = stateOverride ?? formState;
       const request = toCalculateRequest(state);
       const cacheKey = getCacheKey(state);
@@ -334,6 +346,34 @@ function Calculator() {
       ukCalculateMutation,
       publishUS,
     ],
+  );
+
+  const cancelEditRecalc = useCallback(() => {
+    if (editTimerRef.current !== null) clearTimeout(editTimerRef.current);
+    editTimerRef.current = null;
+    setEditPending(false);
+  }, []);
+  useEffect(() => cancelEditRecalc, [cancelEditRecalc]);
+
+  // An answer changed in the review. Once a result has been asked for, the
+  // result follows the answers without a walk back through the steps.
+  const editInPlace = useCallback(
+    (change: (form: FormState) => FormState) => {
+      const next = change(formRef.current);
+      setFormState(next);
+      cancelEditRecalc();
+      if (!calculatedRef.current || !isReadyToCalculate(next)) return;
+      setEditPending(true);
+      editTimerRef.current = setTimeout(() => {
+        editTimerRef.current = null;
+        setEditPending(false);
+        // The latest answers, in case another change came in between.
+        if (isReadyToCalculate(formRef.current)) {
+          handleCalculate(formRef.current).catch(() => undefined);
+        }
+      }, EDIT_IN_PLACE_DELAY_MS);
+    },
+    [setFormState, cancelEditRecalc, handleCalculate],
   );
 
   // Fill the form from a shared link once. A complete link calculates; an
@@ -468,8 +508,10 @@ function Calculator() {
                 setFormState={setFormState}
                 states={states}
                 onCalculate={() => {
+                  cancelEditRecalc();
                   handleCalculate().catch(() => undefined);
                 }}
+                onEditInPlace={editInPlace}
                 isCalculating={isCalculating}
                 prefilled={prefillKey > 0}
               />
@@ -508,7 +550,9 @@ function Calculator() {
               result={
                 country === "uk" ? ukResultAsUS : (published?.result ?? null)
               }
-              isCalculating={isCalculating}
+              isCalculating={
+                isCalculating || (country === "us" && editPending)
+              }
               isLoadingCurve={shownCurveStatus === "loading"}
               curveFailed={shownCurveStatus === "failed"}
               currency={country === "uk" ? "GBP" : "USD"}
