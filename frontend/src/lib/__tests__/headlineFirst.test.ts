@@ -90,6 +90,18 @@ describe("fetchHeadlineFirst", () => {
     expect(s.showFullStatus).not.toHaveBeenCalled();
   });
 
+  it("can skip the curve for a form that has moved on", async () => {
+    const { steps: s, log } = steps({ isCurrent: () => false, skipStaleFull: true });
+    await fetchHeadlineFirst(s);
+    expect(log).toEqual(["fetch headline", "store headline"]);
+  });
+
+  it("still fetches the curve with skipStaleFull while the form is current", async () => {
+    const { steps: s } = steps({ skipStaleFull: true });
+    await fetchHeadlineFirst(s);
+    expect(s.showFull).toHaveBeenCalledWith("full");
+  });
+
   it("stores a failed curve for its own request, shown only if current", async () => {
     let current = true;
     const full = deferred<string>();

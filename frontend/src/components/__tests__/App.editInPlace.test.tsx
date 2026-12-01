@@ -1,0 +1,334 @@
+/**
+ * Changing an answer in the review after a calculation recalculates in
+ * place: no Edit, Continue or Calculate clicks, and the URL follows the new
+ * result.
+ */
+
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  render,
+  screen,
+  cleanup,
+  fireEvent,
+  waitFor,
+  act,
+} from "@testing-library/react";
+import type { SavingsRequest, SavingsResponse } from "../../lib/types";
+
+// Recharts' ResponsiveContainer needs ResizeObserver, which jsdom lacks.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+// The headline and the bunching check come from /api/savings.
+const calls: {
+  request: SavingsRequest;
+  resolve: (r: SavingsResponse) => void;
+  reject: (error: Error) => void;
+}[] = [];
+// The curve follows the headline; these tests leave it loading.
+const curves: SavingsRequest[] = [];
+
+vi.mock("../../lib/api", async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>;
+  return {
+    ...actual,
+    calculateSavings: vi.fn(
+      (request: SavingsRequest) =>
+        new Promise<SavingsResponse>((resolve, reject) => {
+          calls.push({ request, resolve, reject });
+        }),
+    ),
+    calculateDonation: vi.fn((request: SavingsRequest) => {
+      curves.push(request);
+      return new Promise(() => {});
+    }),
+  };
+});
+
+/** Headline requests, leaving out the bunching checks. */
+const main = () => calls.filter((call) => !call.request.bunching);
+
+async function resolve(index: number, savings: number) {
+  const call = main()[index];
+  await act(async () => {
+    call.resolve({
+      year: call.request.year,
+      donation_amount: call.request.donation_amount,
+      baseline_net_tax: 0,
+      net_tax_at_donation: -savings,
+      tax_savings: savings,
+      baseline_net_income: 0,
+      net_income_after_donation: 0,
+      bunching: null,
+    });
+  });
+}
+
+const stateOf = (request: SavingsRequest) =>
+  (
+    request.household.households?.household.state_name as
+      | Record<string, string>
+      | undefined
+  )?.[String(request.year)];
+const wagesOf = (request: SavingsRequest) =>
+  request.household.people["adult-1"]?.employment_income?.[String(request.year)];
+
+/** Waits past the in-place recalculation delay. */
+async function settle() {
+  const { EDIT_IN_PLACE_DELAY_MS } = await import("../../App");
+  await act(() => new Promise((r) => setTimeout(r, EDIT_IN_PLACE_DELAY_MS + 100)));
+}
+
+/** Opens a Texan giving $1,000 on $75,000 and shows its result. */
+async function openTexas() {
+  window.history.replaceState(
+    null,
+    "",
+    "/?amount=1000&income=75000&state=TX&year=2026",
+  );
+  const App = (await import("../../App")).default;
+  render(<App />);
+  await waitFor(() => expect(main().length).toBe(1));
+  await resolve(0, 0);
+  await waitFor(() =>
+    expect(screen.getByText("Your $1,000 gift costs you $1,000 in 2026.")).toBeInTheDocument(),
+  );
+}
+
+const location = () => screen.getByRole("combobox", { name: "Where you live" });
+const calculate = () => screen.getByRole("button", { name: "Calculate tax impact" });
+const BANNER = /The calculation didn.t finish/;
+
+describe("changing an answer in the review", () => {
+  beforeEach(() => {
+    calls.length = 0;
+    curves.length = 0;
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    cleanup();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("recalculates a new state and points the URL at it", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    await waitFor(() => expect(main().length).toBe(2));
+    expect(stateOf(main()[1].request)).toBe("MA");
+    expect(main()[1].request.donation_amount).toBe(1_000);
+    expect(window.location.search).toContain("state=TX");
+
+    await resolve(1, 50);
+    await waitFor(() =>
+      expect(screen.getByText("Your $1,000 gift costs you $950 in 2026.")).toBeInTheDocument(),
+    );
+    expect(window.location.search).toContain("state=MA");
+    expect(window.location.search).not.toContain("state=TX");
+    // Still on the review: no step was walked through.
+    expect(screen.getByRole("heading", { name: "Review and calculate" })).toBeInTheDocument();
+  });
+
+  it("asks once for a burst of state changes", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    fireEvent.change(location(), { target: { value: "ME" } });
+    fireEvent.change(location(), { target: { value: "NH" } });
+    await settle();
+    expect(main().length).toBe(2);
+    expect(stateOf(main()[1].request)).toBe("NH");
+  });
+
+  it("recalculates a gift once on Enter, and not again on leaving the field", async () => {
+    await openTexas();
+    const gift = screen.getByRole("spinbutton", { name: "Gift" });
+    fireEvent.change(gift, { target: { value: "2000" } });
+    await settle();
+    expect(main().length).toBe(1);
+    fireEvent.keyDown(gift, { key: "Enter" });
+    await waitFor(() => expect(main().length).toBe(2));
+    expect(main()[1].request.donation_amount).toBe(2_000);
+    fireEvent.blur(gift);
+    await settle();
+    expect(main().length).toBe(2);
+    await resolve(1, 0);
+    await waitFor(() => expect(window.location.search).toContain("amount=2000"));
+  });
+
+  it("recalculates new wages when the field is left", async () => {
+    await openTexas();
+    const wages = screen.getByLabelText("Wages and salaries, not counting tips");
+    fireEvent.change(wages, { target: { value: "90000" } });
+    fireEvent.blur(wages);
+    await waitFor(() => expect(main().length).toBe(2));
+    expect(wagesOf(main()[1].request)).toBe(90_000);
+    await resolve(1, 0);
+    await waitFor(() => expect(window.location.search).toContain("income=90000"));
+  });
+
+  it("waits for a new spouse's age before recalculating as married", async () => {
+    await openTexas();
+    fireEvent.change(screen.getByRole("combobox", { name: "Marital status" }), {
+      target: { value: "married" },
+    });
+    await settle();
+    expect(main().length).toBe(1);
+    const age = screen.getByLabelText("Your spouse's age");
+    fireEvent.change(age, { target: { value: "38" } });
+    fireEvent.blur(age);
+    await waitFor(() => expect(main().length).toBe(2));
+    expect(Object.keys(main()[1].request.household.people)).toHaveLength(2);
+    await resolve(1, 0);
+    await waitFor(() => expect(window.location.search).toContain("married=1"));
+    expect(window.location.search).toContain("spouse_age=38");
+  });
+
+  it("waits for a Maryland county before recalculating", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MD" } });
+    await settle();
+    expect(main().length).toBe(1);
+    fireEvent.change(screen.getByLabelText("County"), {
+      target: { value: "MONTGOMERY_COUNTY_MD" },
+    });
+    await waitFor(() => expect(main().length).toBe(2));
+    expect(stateOf(main()[1].request)).toBe("MD");
+  });
+
+  it("does not calculate before the first Calculate", async () => {
+    // No income in the link, so the form opens on the income step.
+    window.history.replaceState(null, "", "/?amount=1000&state=TX&year=2026");
+    const App = (await import("../../App")).default;
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Wages and salaries, not counting tips"), {
+      target: { value: "75000" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByRole("heading", { name: "Review and calculate" })).toBeInTheDocument();
+
+    fireEvent.change(location(), { target: { value: "MA" } });
+    await settle();
+    expect(calls.length).toBe(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Calculate tax impact" }));
+    await waitFor(() => expect(main().length).toBe(1));
+    expect(stateOf(main()[0].request)).toBe("MA");
+  });
+
+  it("never shows a superseded result under the new answers", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    await waitFor(() => expect(main().length).toBe(2));
+    fireEvent.change(location(), { target: { value: "NY" } });
+    await waitFor(() => expect(main().length).toBe(3));
+
+    await resolve(2, 70); // New York, on screen
+    await waitFor(() =>
+      expect(screen.getByText("Your $1,000 gift costs you $930 in 2026.")).toBeInTheDocument(),
+    );
+    await resolve(1, 50); // Massachusetts, superseded, arriving late
+    expect(screen.getByText("Your $1,000 gift costs you $930 in 2026.")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Your $1,000 gift costs you $950 in 2026."),
+    ).not.toBeInTheDocument();
+    expect(window.location.search).toContain("state=NY");
+  });
+
+  it("asks for no curve for an answer already passed over", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    await waitFor(() => expect(main().length).toBe(2));
+    fireEvent.change(location(), { target: { value: "NY" } });
+    await waitFor(() => expect(main().length).toBe(3));
+    await resolve(1, 50); // Massachusetts, superseded
+    await resolve(2, 70);
+    await waitFor(() => expect(curves.map(stateOf)).toEqual(["TX", "NY"]));
+  });
+
+  it("asks for a passed-over answer's curve when the review comes back to it", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    await waitFor(() => expect(main().length).toBe(2));
+    fireEvent.change(location(), { target: { value: "NY" } });
+    await waitFor(() => expect(main().length).toBe(3));
+    await resolve(1, 50); // Massachusetts, passed over: no curve asked
+    await resolve(2, 70);
+    await waitFor(() => expect(curves.map(stateOf)).toEqual(["TX", "NY"]));
+
+    fireEvent.change(location(), { target: { value: "MA" } });
+    // Its headline waits for its curve to be asked for, as a new answer does.
+    expect(screen.getByRole("heading", { name: "Calculating..." })).toBeInTheDocument();
+    await waitFor(() => expect(curves.map(stateOf)).toEqual(["TX", "NY", "MA"]));
+    expect(screen.getByText("Your $1,000 gift costs you $950 in 2026.")).toBeInTheDocument();
+    expect(main().length).toBe(3); // the headline came from the cache
+  });
+
+  it("does not show a passed-over answer's headline from a step", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    await waitFor(() => expect(main().length).toBe(2));
+    fireEvent.change(location(), { target: { value: "TX" } });
+    await resolve(1, 50); // Massachusetts, passed over
+    fireEvent.click(screen.getByRole("button", { name: "Edit Where you live" }));
+    fireEvent.change(screen.getByLabelText("State"), { target: { value: "MA" } });
+    // No chart placeholder spins for a curve nobody asked for.
+    expect(
+      screen.queryByText("Your $1,000 gift costs you $950 in 2026."),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Loading the chart/)).not.toBeInTheDocument();
+  });
+
+  it("shows the loading state while a change waits to recalculate", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    expect(main().length).toBe(1);
+    expect(screen.getByRole("heading", { name: "Calculating..." })).toBeInTheDocument();
+  });
+
+  it("asks once when Calculate is clicked while a change waits", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    fireEvent.click(calculate());
+    await waitFor(() => expect(main().length).toBe(2));
+    await settle();
+    expect(main().length).toBe(2);
+    expect(stateOf(main()[1].request)).toBe("MA");
+  });
+
+  it("drops a waiting recalculation when a step is opened", async () => {
+    await openTexas();
+    const wages = screen.getByLabelText("Wages and salaries, not counting tips");
+    fireEvent.change(wages, { target: { value: "90000" } });
+    fireEvent.blur(wages);
+    fireEvent.click(screen.getByRole("button", { name: "Edit Age" }));
+    expect(screen.getByRole("heading", { name: "Your household" })).toBeInTheDocument();
+    await settle();
+    expect(main().length).toBe(1);
+    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
+  });
+
+  it("shows a cached answer free of an abandoned request's loading or error", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    await waitFor(() => expect(main().length).toBe(2));
+    fireEvent.change(location(), { target: { value: "TX" } });
+    expect(screen.getByText("Your $1,000 gift costs you $1,000 in 2026.")).toBeInTheDocument();
+    expect(window.location.search).toContain("state=TX");
+    expect(calculate()).toBeEnabled();
+    await settle();
+    // Texas's headline is on hand and its curve on the way: neither is asked again.
+    expect(main().length).toBe(2);
+    expect(curves.map(stateOf)).toEqual(["TX"]);
+
+    await act(async () => main()[1].reject(new Error("busy")));
+    expect(screen.getByText("Your $1,000 gift costs you $1,000 in 2026.")).toBeInTheDocument();
+    expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+    // Massachusetts, the answer that failed, shows its error.
+    fireEvent.change(location(), { target: { value: "MA" } });
+    expect(screen.getByText(BANNER)).toBeInTheDocument();
+  });
+});
