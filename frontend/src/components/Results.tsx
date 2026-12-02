@@ -282,7 +282,7 @@ export default function Results({
               <MetricCard
                 label="Average savings per extra dollar"
                 value={marginalRate}
-                description="Change in net taxes if you give a little more"
+                description="Reduction in net taxes if you give a little more"
               />
             </>
           )}

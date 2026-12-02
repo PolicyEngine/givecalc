@@ -31,21 +31,31 @@ Invariants:
 - Rounding: the window is at least ``SPACINGS_PER_WINDOW`` float32 spacings
   of the net tax, so a $100 million earner's 35% (37% less the 2/37
   limit) reads 35%, not the 32% a $100 window gave.
+- A step in net tax inside the window counts in full: a $500 step up over
+  a $100 window reads -500%.
+- Timing: after /api/savings has cached the $0 and gift runs, the run at
+  the gift plus ``NEXT_DOLLARS`` overlaps the donation sweep instead of
+  delaying it.
 """
 
 import copy
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from api import simulations
 from api.main import (
     NEXT_DOLLARS,
     SPACINGS_PER_WINDOW,
     app,
+    next_dollar_rate,
     next_dollar_window,
 )
-from api.simulations import clear_caches
+from api.simulations import PointMetrics, clear_caches
+from givecalc.calculations.tax import create_donation_dataframe
 
 client = TestClient(app)
 
@@ -89,29 +99,33 @@ def rate(body):
 
 
 @pytest.mark.parametrize(
-    "state,married,gift,expected",
+    "state,married,wages,gift,expected",
     [
         # On the 170(p) cap ($1,000 single, $2,000 joint): federal 0%.
-        ("TX", False, 1_000, 0.0),
-        ("MA", False, 1_000, 0.05),
-        ("TX", True, 2_000, 0.0),
-        ("MA", True, 2_000, 0.05),
+        ("TX", False, 75_000, 1_000, 0.0),
+        ("MA", False, 75_000, 1_000, 0.05),
+        ("TX", True, 120_000, 2_000, 0.0),
+        ("MA", True, 120_000, 2_000, 0.05),
+        # The Giving Tuesday posts' joint link: $150,000, one earner.
+        ("TX", True, 150_000, 2_000, 0.0),
         # Below the cap: the 22% bracket, and no Texas income tax.
-        ("TX", False, 500, 0.22),
+        ("TX", False, 75_000, 500, 0.22),
         # A window across the cap: $75 at 22%, $25 at 0%.
-        ("TX", False, 925, 0.165),
+        ("TX", False, 75_000, 925, 0.165),
     ],
     ids=[
         "TX single at the $1,000 cap",
         "MA single at the $1,000 cap",
         "TX joint at the $2,000 cap",
         "MA joint at the $2,000 cap",
+        "TX joint $150k at the $2,000 cap",
         "TX single below the cap",
         "TX single with the cap inside the window",
     ],
 )
-def test_next_dollar_rate_is_the_forward_rate(state, married, gift, expected):
-    wages = 120_000 if married else 75_000
+def test_next_dollar_rate_averages_the_window_above_the_gift(
+    state, married, wages, gift, expected
+):
     body = wizard_body(state, gift, wages=wages, married=married)
     assert rate(body) == pytest.approx(expected, abs=0.001)
 
@@ -152,3 +166,61 @@ def test_a_large_tax_bill_gets_a_wider_window():
     deductions, is 35%."""
     body = wizard_body("TX", 1_000_000, wages=100_000_000)
     assert rate(body) == pytest.approx(0.35, abs=0.002)
+
+
+def test_a_step_in_net_tax_counts_in_full():
+    """A step up of $500 inside a $100 window reads -500%. policyengine-us
+    2.156.4 makes such steps where a gift tips an itemization election
+    (PolicyEngine/policyengine-us#11282)."""
+    at_gift = PointMetrics(net_tax=10_000.0, household_net_income=0.0)
+    after = PointMetrics(net_tax=10_500.0, household_net_income=0.0)
+    assert next_dollar_rate(at_gift, after, NEXT_DOLLARS) == pytest.approx(
+        -5.0
+    )
+
+
+def test_the_rate_run_overlaps_the_sweep(monkeypatch):
+    """The site calls /api/savings and then /api/calculate. By then the $0
+    and gift runs are cached, so the run at the gift plus NEXT_DOLLARS is
+    /api/calculate's only new point run, and the sweep must not wait for
+    it. Fake runs on a thread pool stand in for the workers: the rate run
+    waits up to 5 s for the sweep to start, and records whether it did."""
+    gift = 1_000
+    sweep_started = threading.Event()
+    rate_run_saw_sweep = []
+
+    def net_tax(donation):
+        return 13_000.0 - 0.22 * np.minimum(donation, gift)
+
+    def fake_point(country, situation, donation):
+        if donation == gift + NEXT_DOLLARS:
+            rate_run_saw_sweep.append(sweep_started.wait(timeout=5))
+        return PointMetrics(
+            net_tax=float(net_tax(donation)),
+            household_net_income=60_000.0,
+            gross_income=75_000.0,
+        )
+
+    def fake_curve(country, situation):
+        sweep_started.set()
+        donations = np.linspace(0, situation["axes"][0][0]["max"], 1001)
+        return create_donation_dataframe(
+            donations, net_tax(donations), "charitable_cash_donations"
+        )
+
+    pool = ThreadPoolExecutor(max_workers=4)
+    monkeypatch.setattr(simulations, "_run_point", fake_point)
+    monkeypatch.setattr(simulations, "_run_curve", fake_curve)
+    monkeypatch.setattr(simulations, "_in_worker", lambda f, *args: f(*args))
+    monkeypatch.setattr(simulations, "_executor", pool)
+    clear_caches()
+    try:
+        body = wizard_body("TX", gift)
+        post("/api/savings", body)
+        assert post("/api/calculate", body)["marginal_savings_rate"] == (
+            pytest.approx(0.0)
+        )
+    finally:
+        clear_caches()
+        pool.shutdown(wait=True)
+    assert rate_run_saw_sweep == [True]

@@ -63,6 +63,11 @@ describe("Results - headline before the curve", () => {
     render(<Results headline={HEADLINE} result={FULL} year={2026} />);
     expect(screen.getByText("$1,589")).toBeInTheDocument();
     expect(screen.getByText("Average savings per extra dollar")).toBeInTheDocument();
+    // A positive rate is a cut in net taxes, so the description names a
+    // reduction, as the FAQ does, not a signed change.
+    expect(
+      screen.getByText("Reduction in net taxes if you give a little more"),
+    ).toBeInTheDocument();
     expect(screen.getByText("28.4%")).toBeInTheDocument();
     expect(screen.getByTestId("tax-chart")).toBeInTheDocument();
     expect(screen.getByTestId("marginal-chart")).toBeInTheDocument();
