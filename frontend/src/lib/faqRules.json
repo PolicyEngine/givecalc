@@ -5,7 +5,8 @@
     "itemizer_floor_share_of_agi": 0.005,
     "cash_gift_limit_share_of_agi": 0.6,
     "top_bracket_rate": 0.37,
-    "top_bracket_limit": { "numerator": 2, "denominator": 37 }
+    "top_bracket_limit": { "numerator": 2, "denominator": 37 },
+    "next_dollars": 100
   },
   "uk": {
     "year": 2026,

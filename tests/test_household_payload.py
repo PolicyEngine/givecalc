@@ -40,7 +40,7 @@ os.environ.setdefault("USE_MODAL", "false")
 from policyengine_us import Simulation  # noqa: E402
 from policyengine_us.system import system  # noqa: E402
 
-from api.main import _printable, app  # noqa: E402
+from api.main import NEXT_DOLLARS, _printable, app  # noqa: E402
 from api.simulations import clear_caches  # noqa: E402
 from givecalc import create_situation  # noqa: E402
 from givecalc.calculations.tax import calculate_donation_metrics  # noqa: E402
@@ -145,10 +145,10 @@ def test_both_request_shapes_agree_at_the_endpoint(fixture):
         assert new.json()[key] == pytest.approx(
             old.json()[key], abs=TOLERANCE
         ), key
-    # The curves' grids differ when benefits raise the top, so the rate is
-    # compared loosely: the same bracket, not the same grid point.
+    # The next-dollar rate is the difference of two point runs, the gift
+    # and NEXT_DOLLARS above it, each within TOLERANCE as above.
     assert new.json()["marginal_savings_rate"] == pytest.approx(
-        old.json()["marginal_savings_rate"], abs=0.02
+        old.json()["marginal_savings_rate"], abs=2 * TOLERANCE / NEXT_DOLLARS
     )
 
 

@@ -12,7 +12,8 @@ Invariants:
 - The file records the model versions modal_app.py deploys, which are the
   ones installed here.
 - Each rule the FAQ states equals its PolicyEngine parameter in the year
-  the FAQ names.
+  the FAQ names, and the next-dollar window it states equals the API's,
+  widening from about $500,000 of net tax as it says.
 - The Florida example's reasons hold in the model: no state or local income
   tax, adjusted gross income equal to wages, each $10,000 step saving at the
   rate of the bracket its taxable income stays in, and a deduction that stops
@@ -31,7 +32,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from api.main import app, us_situation
+from api.main import NEXT_DOLLARS, app, next_dollar_window, us_situation
 from api.schemas import SavingsRequest
 from api.simulations import clear_caches
 from givecalc.core.simulation import create_donation_simulation
@@ -116,6 +117,14 @@ def test_us_rules_match_policyengine_us():
         limit["numerator"] / limit["denominator"], abs=1e-7
     )
     assert not before.deductions.itemized.limitation.obbb.applies
+
+
+def test_next_dollar_window_matches_the_api():
+    """The FAQ's $100 window widens for large net taxes or net benefits."""
+    assert RULES["us"]["next_dollars"] == NEXT_DOLLARS
+    assert next_dollar_window(500_000) == NEXT_DOLLARS
+    assert next_dollar_window(550_000) > NEXT_DOLLARS
+    assert next_dollar_window(-550_000) > NEXT_DOLLARS
 
 
 def test_uk_rules_match_policyengine_uk():
