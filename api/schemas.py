@@ -180,6 +180,10 @@ class CalculateResponse(BaseModel):
     net_tax_at_donation: float
     tax_savings: float
     marginal_savings_rate: float
+    marginal_savings_window: float | None = Field(
+        default=None,
+        description="Dollar width above the donation over which marginal_savings_rate is averaged.",
+    )
 
     # Net income metrics
     baseline_net_income: float

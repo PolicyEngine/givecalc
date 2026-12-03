@@ -146,8 +146,9 @@ export const FAQ_ITEMS: FaqItem[] = [
           “Average savings per extra dollar” is the reduction in net taxes per
           dollar over the next {usd(us.next_dollars)} above your gift. The range
           widens when the gap between your taxes and benefits at your gift is
-          about $500,000 or more. A negative rate means giving more increases
-          net taxes.
+          about $500,000 or more. A negative rate means the model estimates
+          that giving more increases net taxes (including at known deduction
+          steps when a gift flips an itemization election).
           {/* 26 U.S.C. 170(b)(1)(G) and (H) define the cash limit and
               contribution base; (b)(1)(I), the floor on gifts otherwise
               allowable. */}

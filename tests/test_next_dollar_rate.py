@@ -217,9 +217,9 @@ def test_the_rate_run_overlaps_the_sweep(monkeypatch):
     try:
         body = wizard_body("TX", gift)
         post("/api/savings", body)
-        assert post("/api/calculate", body)["marginal_savings_rate"] == (
-            pytest.approx(0.0)
-        )
+        res = post("/api/calculate", body)
+        assert res["marginal_savings_rate"] == pytest.approx(0.0)
+        assert res["marginal_savings_window"] == 100
     finally:
         clear_caches()
         pool.shutdown(wait=True)

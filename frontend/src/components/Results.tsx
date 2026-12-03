@@ -200,6 +200,7 @@ export default function Results({
   }
 
   const curve = result?.curve;
+  const hasForwardRate = result?.marginal_savings_window != null;
   const marginalRate = result
     ? formatPercent(result.marginal_savings_rate)
     : isLoadingCurve
@@ -280,9 +281,17 @@ export default function Results({
                 description="Federal, state and local"
               />
               <MetricCard
-                label="Average savings per extra dollar"
+                label={
+                  hasForwardRate
+                    ? "Average savings per extra dollar"
+                    : "Saved on the next $1"
+                }
                 value={marginalRate}
-                description="Reduction in net taxes if you give a little more"
+                description={
+                  hasForwardRate
+                    ? "Reduction in net taxes if you give a little more"
+                    : "Tax saved if you gave a little more"
+                }
               />
             </>
           )}

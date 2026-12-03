@@ -405,7 +405,9 @@ def marginal_rate_at(df, donation_column: str, donation: float) -> float:
 # and a $100 window read a $100 million earner's 35% as 32%. So the window
 # is NEXT_DOLLARS, or SPACINGS_PER_WINDOW float32 spacings of the net tax
 # when that is wider, which keeps each spacing of rounding to 0.05 point.
-# The model's intermediate rounding can still affect the displayed rate.
+# The model's intermediate rounding and the final net_tax endpoint
+# float32 rounding can still move the displayed tenth when an unrounded
+# rate sits near a half-tenth.
 # A gift less than one window below a kink gets a blend of the rates on
 # either side. A step in net tax inside the window counts in full: a step
 # up of $500 over a $100 window reads -500%. policyengine-us 2.156.4 has
@@ -483,6 +485,7 @@ def calculate_donation(request: CalculateRequest):
             marginal_savings_rate=next_dollar_rate(
                 at_donation, after_window, window
             ),
+            marginal_savings_window=window,
             baseline_net_income=baseline.household_net_income,
             net_income_after_donation=at_donation.household_net_income
             - request.donation_amount,
