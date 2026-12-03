@@ -74,16 +74,18 @@ describe("Results - headline before the curve", () => {
     expect(screen.getByTestId("marginal-chart")).toBeInTheDocument();
   });
 
-  it("keeps the legacy label when the API omits the forward window", () => {
+  it("keeps unmarked fallback copy when the API omits the forward window", () => {
     const legacyResult: CalculateResponse = {
       ...HEADLINE,
       marginal_savings_rate: 0.147,
       curve: FULL.curve,
     };
     render(<Results headline={HEADLINE} result={legacyResult} year={2026} />);
-    expect(screen.getByText("Saved on the next $1")).toBeInTheDocument();
+    expect(screen.getByText("Marginal tax savings rate")).toBeInTheDocument();
     expect(
-      screen.getByText("Tax saved if you gave a little more"),
+      screen.getByText(
+        "Estimated tax savings per dollar over a small extra gift",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText("14.7%")).toBeInTheDocument();
   });

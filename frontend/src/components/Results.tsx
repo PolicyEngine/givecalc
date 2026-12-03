@@ -284,13 +284,13 @@ export default function Results({
                 label={
                   hasForwardRate
                     ? "Average savings per extra dollar"
-                    : "Saved on the next $1"
+                    : "Marginal tax savings rate"
                 }
                 value={marginalRate}
                 description={
                   hasForwardRate
                     ? "Reduction in net taxes if you give a little more"
-                    : "Tax saved if you gave a little more"
+                    : "Estimated tax savings per dollar over a small extra gift"
                 }
               />
             </>
