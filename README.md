@@ -71,9 +71,45 @@ The frontend is auto-deployed to Vercel on push to main.
 
 ### Backend (Modal)
 
-`.github/workflows/deploy-modal.yml` deploys `modal_app.py` on every push to main.
-`modal_app.py` pins exact PolicyEngine versions, so a deploy only changes the
-model when a PR changes those pins.
+`.github/workflows/deploy-modal.yml` deploys `modal_app.py` on every push to
+main, whether or not CI passed. The Modal image installs the versions `uv.lock`
+pins (`Image.uv_sync`), so a deploy only changes the model when a PR changes
+`uv.lock`. The image installs the project's dependencies and its `dev` group.
+CI's test job also installs the dev extra, which holds the test tools and
+modal: the container runs the Modal client that Modal mounts at run time.
+
+`.github/dependabot.yml` asks Dependabot to relock `uv.lock` for new
+policyengine-us, policyengine-uk and policyengine-core releases, in one PR.
+It picks only releases that uv can resolve within `pyproject.toml`'s ranges
+(for core, the models' requirements); `lockfile-only` keeps the ranges as
+they are. GitHub's docs say it waits 3 days after a release by default; that
+cooldown applies to the three packages, not to what the relock moves with
+them. On that PR, the FAQ numbers job uploads `faqNumbers.json` at the new
+versions. Commit the artifact from the job's run on the PR's latest commit,
+then merge. Untested here: Dependabot's first run; whether it proposes a
+core release without a model release; what it does to its PR after someone
+pushes that commit, or when a newer release supersedes it; and whether the
+image's uv 0.11.7 reads a lock that Dependabot's uv writes.
+
+Dependabot targets those three packages, but its relock can also move
+packages a new release needs. Nothing else moves the other packages in
+`uv.lock` unless someone relocks them by hand. PR #101 relocked the API's
+dependencies, apart from ten pinned packages, so that the 85 packages
+production's pip layer installed on 2026-11-29 have the same versions in
+`uv.lock`. Apart from platformdirs, the packages only CI's test job installs
+from the lock (black, hypothesis, pytest-cov, modal and what they need) kept
+their versions. Nothing relocks them on a schedule.
+
+Dependabot alerts are on (from 2026-11-29) and flag vulnerable versions in
+`uv.lock`. Dependabot security updates are off: GitHub's options reference
+says the `allow` list applies to security updates too, so they could only
+target the three PolicyEngine packages. To fix an alert on another package, relock just that
+package (`uv lock --upgrade-package <name>`) in its own PR.
+
+If a relock adds an environment marker that `tests/test_modal_pins.py` can't
+evaluate for the image (a Python patch version, the kernel, an extra), the
+test fails and names it. Add the variable to `IMAGE_PLATFORM` only with the
+image's real value; otherwise find out why the lock needs the marker.
 
 Manual deployment (from the repo root):
 ```bash
