@@ -1,8 +1,8 @@
 """PolicyEngine runs behind the API, with in-process caches.
 
 Every figure /api/savings and /api/calculate (and their UK versions) report
-comes from one of two runs (/api/target-donation also makes one direct,
-uncached run, in givecalc.calculations.donations):
+comes from one of two runs. /api/target-donation also makes direct, uncached
+point runs in givecalc.calculations.donations to verify and refine its gift.
 
 - ``point_metrics``: one simulation of the household at one donation.
 - ``donation_curve``: one vectorized simulation of the household across the

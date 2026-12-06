@@ -1,5 +1,4 @@
 import numpy as np
-from scipy.interpolate import interp1d
 
 from givecalc.calculations.tax import calculate_donation_metrics
 
@@ -8,7 +7,11 @@ def calculate_target_donation(
     situation, df, baseline_metrics, target_reduction, is_percentage=False
 ):
     """
-    Calculate the donation required to achieve a target reduction in net income.
+    Find the first gift on the curve that reaches a target net income reduction.
+
+    Interpolate in gift order and refine if the point result differs by
+    more than one cent. The realised reduction can exceed the target at a jump.
+    Within $1 above the sampled maximum, aim for the maximum.
 
     Args:
         df (pandas.DataFrame): DataFrame with donation effects
@@ -19,7 +22,8 @@ def calculate_target_donation(
     Returns:
         tuple: (required_donation, net_income_after, actual_reduction,
         actual_percentage), with the reduction measured at the required
-        donation; or None when the curve never reduces net income that much.
+        donation; or None for nonpositive baseline income, no usable curve,
+        or a target more than $1 above the sampled maximum.
     """
     baseline_net_income = float(
         np.asarray(baseline_metrics["baseline_net_income"]).ravel()[0]
@@ -38,57 +42,60 @@ def calculate_target_donation(
     else:
         target_amount = target_reduction
 
-    # Calculate net income at each donation point
-    df = df.copy()
-    df["tax_savings"] = baseline_tax - df["income_tax_after_donations"]
-    df["net_income"] = (
-        baseline_net_income
-        - df["charitable_cash_donations"]
-        + df["tax_savings"]
-    )
-    df["net_income_reduction"] = baseline_net_income - df["net_income"]
-    df["reduction_percentage"] = (
-        df["net_income_reduction"] / baseline_net_income
-    ) * 100
-
-    # A target past the end of the curve cannot be met. Interpolating would
-    # clamp to the largest gift on the curve and report the target anyway.
-    if target_amount > df["net_income_reduction"].max() + 1:
+    curve = df.sort_values("charitable_cash_donations")
+    gifts = curve["charitable_cash_donations"].to_numpy(dtype=float)
+    taxes = curve["income_tax_after_donations"].to_numpy(dtype=float)
+    reductions = gifts + (taxes - baseline_tax)
+    valid = np.isfinite(gifts) & np.isfinite(reductions)
+    gifts, reductions = gifts[valid], reductions[valid]
+    if not reductions.size:
         return None
+    maximum = float(reductions.max())
+    if target_amount > maximum + 1:
+        return None
+    target_amount = min(target_amount, maximum)
+    if target_amount <= 0:
+        return 0.0, baseline_net_income, 0.0, 0.0
 
-    # Create interpolation functions
-    f_donation = interp1d(
-        df["net_income_reduction"],
-        df["charitable_cash_donations"],
-        kind="linear",
-        bounds_error=False,
-        fill_value=(
-            df["charitable_cash_donations"].min(),
-            df["charitable_cash_donations"].max(),
-        ),
-    )
+    # Use adjacent gifts around the first crossing, even if the curve later
+    # dips, repeats the same reduction, or peaks before the last gift.
+    index = int(np.argmax(reductions >= target_amount))
+    high = float(gifts[index])
+    low = float(gifts[index - 1]) if index else 0.0
+    before = float(reductions[index - 1]) if index else 0.0
+    fraction = (target_amount - before) / (float(reductions[index]) - before)
+    gift = low + fraction * (high - low)
 
-    # Calculate interpolated values (use .item() to avoid numpy deprecation warning)
-    required_donation = float(
-        f_donation(target_amount).item()
-        if hasattr(f_donation(target_amount), "item")
-        else f_donation(target_amount)
-    )
-    required_donation_metrics = calculate_donation_metrics(
-        situation, required_donation
-    )
-    required_donation_net_income = (
-        required_donation_metrics["baseline_net_income"][0] - required_donation
-    )
+    def at(gift):
+        metrics = calculate_donation_metrics(situation, gift)
+        income = float(metrics["baseline_net_income"][0])
+        reduction = (baseline_net_income - income) + gift
+        return (
+            gift,
+            income - gift,
+            reduction,
+            reduction / baseline_net_income * 100,
+        )
 
-    actual_reduction = baseline_net_income - float(
-        required_donation_net_income
-    )
-    actual_percentage = actual_reduction / baseline_net_income * 100
+    result = at(gift)
+    if abs(result[2] - target_amount) <= 0.01:
+        return result
 
-    return (
-        required_donation,
-        required_donation_net_income,
-        actual_reduction,
-        actual_percentage,
-    )
+    # A policy cliff can put the interpolated gift far from the target.
+    # Bisect the same grid interval to find a gift that reaches the target
+    # within a cent of the crossing, even when the target is in the jump.
+    upper = result if gift == high else at(high)
+    if upper[2] < target_amount:
+        return max(result, upper, key=lambda point: point[2])
+    while high - low > 0.01:
+        midpoint = low + (high - low) / 2
+        if midpoint == low or midpoint == high:
+            break
+        candidate = at(midpoint)
+        if candidate[2] < target_amount:
+            low = midpoint
+        else:
+            high = midpoint
+            upper = candidate
+
+    return upper
