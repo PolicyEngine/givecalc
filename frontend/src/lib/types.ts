@@ -15,11 +15,11 @@ export type Country = "us" | "uk";
 // Gifts count in the year they are made, so offer last year (for filing),
 // this year and next year. The API accepts up to two years ahead.
 export const CURRENT_YEAR = new Date().getFullYear();
-export const TAX_YEAR_OPTIONS = [
-  CURRENT_YEAR - 1,
-  CURRENT_YEAR,
-  CURRENT_YEAR + 1,
-];
+function taxYearOptions(year: number): number[] {
+  return [year - 1, year, year + 1];
+}
+
+export const TAX_YEAR_OPTIONS = taxYearOptions(CURRENT_YEAR);
 /** The latest year the form offers (the API accepts one more). */
 export const MAX_TAX_YEAR = CURRENT_YEAR + 1;
 
@@ -226,3 +226,5 @@ export const DEFAULT_UK_FORM_STATE: UKFormState = {
   gift_aid: 0,  // No default donation
   year: ukTaxYear(new Date()),
 };
+
+export const UK_TAX_YEAR_OPTIONS = taxYearOptions(DEFAULT_UK_FORM_STATE.year);

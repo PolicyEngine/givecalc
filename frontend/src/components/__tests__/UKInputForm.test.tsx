@@ -20,6 +20,35 @@ function confirmBothSections() {
 }
 
 describe("UKInputForm", () => {
+  it.each([
+    [0, 1, "2026/27", ["2025/26", "2026/27", "2027/28"]],
+    [3, 5, "2026/27", ["2025/26", "2026/27", "2027/28"]],
+    [3, 6, "2027/28", ["2026/27", "2027/28", "2028/29"]],
+  ])("offers UK tax years at month %i day %i", async (month, day, current, offered) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2027, month, day, 12));
+      vi.resetModules();
+      const { default: DatedUKInputForm } = await import("../UKInputForm");
+      const { DEFAULT_UK_FORM_STATE } = await import("../../lib/types");
+      render(
+        <DatedUKInputForm
+          formState={{ ...DEFAULT_UK_FORM_STATE, gift_aid: 1000 }}
+          setFormState={() => {}}
+          onCalculate={() => {}}
+          isCalculating={false}
+          active
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Enter household info" }));
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`Tax year: ${current}`) }));
+      const choices = screen.getAllByRole("button", { name: /^20\d\d\/\d\d$/ });
+      expect(choices.map((choice) => choice.textContent)).toEqual(offered);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("calculates on Enter anywhere while it is on screen", () => {
     const onCalculate = vi.fn();
     render(

@@ -6,7 +6,6 @@ PolicyEngine-UK for UK Gift Aid calculations.
 """
 
 import math
-from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -21,6 +20,7 @@ from givecalc import (
     calculate_target_donation,
     create_situation,
 )
+from givecalc.constants import current_year
 from givecalc.core.household import (
     curve_top,
     donation_axes,
@@ -28,7 +28,6 @@ from givecalc.core.household import (
 )
 from givecalc.uk import (
     ENGLAND_REGIONS,
-    UK_CURRENT_YEAR,
     UK_REGIONS,
     create_uk_situation,
 )
@@ -238,7 +237,7 @@ async def root():
         "name": "GiveCalc API",
         "version": "1.0.0",
         "description": "Charitable donation tax calculator powered by PolicyEngine",
-        "tax_year": date.today().year,
+        "tax_year": current_year(),
     }
 
 
@@ -624,7 +623,7 @@ async def health_check():
     """
     return {
         "status": "healthy",
-        "tax_year": date.today().year,
+        "tax_year": current_year(),
         "cache": cache_info(),
         "simulation_workers": worker_count(),
     }

@@ -1,11 +1,12 @@
 """Pydantic schemas for GiveCalc API request/response validation."""
 
-from datetime import date
 from typing import Annotated, Any, Optional
 
 from pydantic import AfterValidator, BaseModel, Field, model_validator
 
+from givecalc.constants import current_year
 from givecalc.core.household import MAX_ABS_VALUE, household_errors
+from givecalc.uk.constants import current_uk_tax_year
 
 # Gifts count in the year they are made, so the useful years run to next
 # year. The bound is checked against today's date on each request, so a
@@ -17,7 +18,7 @@ YEARS_AHEAD = 2
 
 def max_year() -> int:
     """The latest tax year a request may ask for."""
-    return date.today().year + YEARS_AHEAD
+    return current_year() + YEARS_AHEAD
 
 
 def _check_year(year: int) -> int:
@@ -128,7 +129,7 @@ class USHouseholdInputs(BaseModel):
         description="Itemized deductions (legacy)",
     )
     year: TaxYear = Field(
-        default_factory=lambda: date.today().year,
+        default_factory=current_year,
         description="Tax year for calculations",
     )
 
@@ -337,8 +338,8 @@ class UKCalculateRequest(BaseModel):
         default=0, ge=0, le=20, description="Number of dependent children"
     )
     year: TaxYear = Field(
-        default_factory=lambda: date.today().year,
-        description="Tax year for calculations",
+        default_factory=current_uk_tax_year,
+        description="Starting year of the UK tax year for calculations",
     )
 
 

@@ -11,7 +11,7 @@
 
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import Faq from "../faq/Faq";
 import { FAQ_ITEMS, exampleHref } from "../faq/questions";
 import { costHeadline } from "../Results";
@@ -211,6 +211,26 @@ describe("FAQ", () => {
     expect(toCalculateRequest(opened)).toEqual(
       numbers.us.floridaLowerBracketMore.request,
     );
+  });
+
+  it("keeps the 2026 answer and calculator link when 2026 becomes last year", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2027, 0, 1, 12));
+      vi.resetModules();
+      const { default: DatedFaq } = await import("../faq/Faq");
+      const { applySearchParams } = await import("../../lib/urlState");
+      const { DEFAULT_FORM_STATE } = await import("../../lib/types");
+      render(<DatedFaq />);
+      expect(answer("What changed for 2026?")).toContain(
+        "Three federal rules took effect in 2026",
+      );
+      const href = screen.getByRole("link", { name: "Open the Texas example" })
+        .getAttribute("href") ?? "";
+      expect(applySearchParams(DEFAULT_FORM_STATE, href).household.year).toBe(2026);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("links to the public code", () => {

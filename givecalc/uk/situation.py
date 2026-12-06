@@ -1,9 +1,9 @@
 """UK situation builder for PolicyEngine-UK simulations."""
 
 from givecalc.uk.constants import (
-    UK_CURRENT_YEAR,
     UK_DEFAULT_AGE,
     UK_DEFAULT_REGION,
+    current_uk_tax_year,
 )
 
 
@@ -24,13 +24,12 @@ def create_uk_situation(
         is_married (bool): Whether the person has a partner
         region (str): UK region (ENGLAND, SCOTLAND, WALES, NORTHERN_IRELAND)
         num_children (int): Number of dependent children
-        year (int): Tax year for calculations (default: UK_CURRENT_YEAR)
+        year (int): Tax year for calculations (defaults to the current UK tax year)
 
     Returns:
         dict: Complete situation dictionary for PolicyEngine-UK
     """
-    # Use provided year or default to UK_CURRENT_YEAR
-    tax_year = year if year is not None else UK_CURRENT_YEAR
+    tax_year = year if year is not None else current_uk_tax_year()
 
     # Calculate total income for donation axes max
     total_income = employment_income + self_employment_income
