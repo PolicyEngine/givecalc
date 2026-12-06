@@ -3,7 +3,13 @@
 from datetime import date
 from typing import Annotated, Any, Optional
 
-from pydantic import AfterValidator, BaseModel, Field, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from givecalc.core.household import MAX_ABS_VALUE, household_errors
 
@@ -38,8 +44,20 @@ class IncomeInput(BaseModel):
         default=0, ge=0, le=10_000_000, description="Wages and salaries"
     )
     tips: float = Field(default=0, ge=0, description="Tips")
+    treasury_tipped_occupation_code: int = Field(
+        default=0,
+        ge=0,
+        description=(
+            "Treasury Tipped Occupation Code for the tips, or 0 (the default)"
+            " if the occupation is not listed. With 0, the federal qualified"
+            " tips deduction, Georgia's tip exclusion and Hawaii's tip"
+            " deduction do not apply."
+        ),
+    )
     dividends: float = Field(
-        default=0, ge=0, description="Dividends (ordinary)"
+        default=0,
+        ge=0,
+        description="Total ordinary dividends, including qualified",
     )
     qualified_dividends: float = Field(
         default=0, ge=0, description="Qualified dividends"
@@ -56,6 +74,21 @@ class IncomeInput(BaseModel):
     self_employment_income: float = Field(
         default=0, ge=0, description="Self-employment income"
     )
+
+    @field_validator("treasury_tipped_occupation_code")
+    @classmethod
+    def _listed_tipped_occupation(cls, code: int) -> int:
+        # Table 1 of 26 CFR 1.224-1(h) numbers each category consecutively.
+        # The counts copy the household wizard's tippedOccupations.ts
+        # (frontend/vendor/policyengine-household-wizard-*.tgz, 71 codes);
+        # update both together.
+        category, occupation = divmod(code, 100)
+        last_occupation = {1: 10, 2: 11, 3: 4, 4: 9, 5: 10, 6: 11, 7: 6, 8: 10}
+        if code and not 1 <= occupation <= last_occupation.get(category, 0):
+            raise ValueError(
+                "Use a listed Treasury Tipped Occupation Code or 0"
+            )
+        return code
 
 
 class DeductionsInput(BaseModel):
