@@ -7,7 +7,9 @@
  *
  * Each request is the one the calculator sends for that household
  * (src/lib/faqCases.ts). The file records the API and the model versions
- * modal_app.py pins, which the production API runs once main deploys.
+ * uv.lock pins, which the production API runs once main deploys. CI's FAQ
+ * numbers job runs this against the API at the locked versions and uploads
+ * the result, so a model update can take the file from there.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -28,15 +30,31 @@ const { calculateSavings, calculateUKSavings, ukApiRequest } = await import(
   "../src/lib/api"
 );
 
-function pinnedVersion(name: string): string {
-  const modalApp = readFileSync(
-    fileURLToPath(new URL("../../modal_app.py", import.meta.url)),
-    "utf8",
+// Bun parses TOML; the frontend's type checker doesn't know Bun's globals.
+declare const Bun: { TOML: { parse(text: string): unknown } };
+
+// The models whose versions decide the FAQ's answers. tests/test_faq_numbers.py
+// requires the file to record exactly these, at the versions uv.lock pins, so
+// any bump of one makes CI ask for a new file.
+const MODELS = ["policyengine-us", "policyengine-uk", "policyengine-core"];
+
+function lockedVersions(): Record<string, string> {
+  const path = fileURLToPath(new URL("../../uv.lock", import.meta.url));
+  const lock = Bun.TOML.parse(readFileSync(path, "utf8")) as {
+    package: { name: string; version: string }[];
+  };
+  const versions = Object.fromEntries(
+    lock.package.map((p) => [p.name, p.version]),
   );
-  const match = new RegExp(`"${name}==([^"]+)"`).exec(modalApp);
-  if (!match) throw new Error(`modal_app.py does not pin ${name}`);
-  return match[1];
+  return Object.fromEntries(
+    MODELS.map((name) => {
+      if (!versions[name]) throw new Error(`uv.lock does not pin ${name}`);
+      return [name, versions[name]];
+    }),
+  );
 }
+
+const models = lockedVersions();
 
 // A cold API container takes about a minute; wake it before timing out.
 await fetch(`${api}/api/health`, { signal: AbortSignal.timeout(300_000) });
@@ -64,10 +82,7 @@ const out = fileURLToPath(new URL("../src/lib/faqNumbers.json", import.meta.url)
 const numbers = {
   api,
   generated: new Date().toISOString().slice(0, 10),
-  models: {
-    "policyengine-us": pinnedVersion("policyengine-us"),
-    "policyengine-uk": pinnedVersion("policyengine-uk"),
-  },
+  models,
   us,
   uk,
 };
