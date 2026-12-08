@@ -62,7 +62,9 @@ from .simulations import (
     donation_curve,
     point_metrics,
     point_metrics_many,
+    point_results,
     start_curve,
+    start_points,
     worker_count,
 )
 
@@ -388,9 +390,47 @@ def sample_curve(df, donation_column: str, point_type) -> list:
 def marginal_rate_at(df, donation_column: str, donation: float) -> float:
     """The sweep's marginal savings rate at the grid point nearest
     ``donation``. It is a central difference over the grid, so at a kink
-    it averages the rates on either side."""
+    it averages the rates on either side. The US rate comes from
+    ``next_dollar_rate`` instead."""
     idx = np.abs(df[donation_column].values - donation).argmin()
     return float(df["marginal_savings"].iloc[idx])
+
+
+# The US card averages net tax savings per dollar over a window of
+# NEXT_DOLLARS or more above the gift. policyengine-us returns
+# taxes as float32, whose spacing grows with the tax (about $0.002 at
+# $17,000, $4 at $40 million), and the two runs' difference carries a
+# spacing or so of rounding, which the window divides. Measured at
+# policyengine-us 2.156.4: a $1 window read a $75,000 earner's 5% as 5.08%,
+# and a $100 window read a $100 million earner's 35% as 32%. So the window
+# is NEXT_DOLLARS, or SPACINGS_PER_WINDOW float32 spacings of the net tax
+# when that is wider, which keeps each spacing of rounding to 0.05 point.
+# The model's intermediate rounding and the final net_tax endpoint
+# float32 rounding can still move the displayed tenth when an unrounded
+# rate sits near a half-tenth.
+# A gift less than one window below a kink gets a blend of the rates on
+# either side. A step in net tax inside the window counts in full: a step
+# up of $500 over a $100 window reads -500%. policyengine-us 2.156.4 has
+# such steps where a gift tips an itemization election that ignores a state
+# subtraction for non-itemizers (PolicyEngine/policyengine-us#11282).
+NEXT_DOLLARS = 100
+SPACINGS_PER_WINDOW = 2_000
+
+
+def next_dollar_window(net_tax: float) -> float:
+    """The window above the gift that the next-dollar rate averages over:
+    ``NEXT_DOLLARS``, or ``SPACINGS_PER_WINDOW`` float32 spacings of
+    ``net_tax`` when that is wider ($125 from $524,288 of net tax, doubling
+    with each doubling of the tax: $8,000 at $40 million)."""
+    spacing = float(np.spacing(np.float32(abs(net_tax))))
+    return max(float(NEXT_DOLLARS), SPACINGS_PER_WINDOW * spacing)
+
+
+def next_dollar_rate(
+    at_donation: PointMetrics, after_window: PointMetrics, window: float
+) -> float:
+    """Average net tax savings per dollar over the window above the gift."""
+    return (at_donation.net_tax - after_window.net_tax) / window
 
 
 @app.post("/api/calculate", response_model=CalculateResponse)
@@ -398,7 +438,11 @@ def calculate_donation(request: CalculateRequest):
     """Calculate tax impact of a charitable donation.
 
     Returns tax savings, marginal rates, and full donation curve data.
-    Runs three simulations: $0, the donation, and the donation sweep.
+    Runs four simulations: $0, the donation, the donation plus
+    ``NEXT_DOLLARS`` (for the average savings per extra dollar), and the
+    donation sweep. When the net tax calls for a wider window
+    (``next_dollar_window``), a fifth runs at the donation plus that
+    window, alongside the sweep.
     """
     try:
         gift = request.donation_amount
@@ -408,13 +452,27 @@ def calculate_donation(request: CalculateRequest):
         curve = None
         if request.household is None:
             curve = start_curve("us", situation)
-        baseline, at_donation = point_metrics_many(
-            "us", [(situation, 0), (situation, gift)]
+        points = start_points(
+            "us",
+            [
+                (situation, 0),
+                (situation, gift),
+                (situation, gift + NEXT_DOLLARS),
+            ],
         )
+        # Wait for the gift + NEXT_DOLLARS run only after the sweep has
+        # started: the site's /api/savings call has usually cached the
+        # first two, so that run then overlaps the sweep.
+        baseline, at_donation = point_results(points[:2])
         if curve is None:
             curve = start_curve(
                 "us", with_curve_top(request, situation, baseline, gift)
             )
+        window = next_dollar_window(at_donation.net_tax)
+        if window > NEXT_DOLLARS:
+            after_window = point_metrics("us", situation, gift + window)
+        else:
+            (after_window,) = point_results(points[2:])
         df = add_net_income_columns(
             curve_result(curve), baseline_metrics_dict(baseline)
         )
@@ -424,9 +482,10 @@ def calculate_donation(request: CalculateRequest):
             baseline_net_tax=baseline.net_tax,
             net_tax_at_donation=at_donation.net_tax,
             tax_savings=baseline.net_tax - at_donation.net_tax,
-            marginal_savings_rate=marginal_rate_at(
-                df, "charitable_cash_donations", request.donation_amount
+            marginal_savings_rate=next_dollar_rate(
+                at_donation, after_window, window
             ),
+            marginal_savings_window=window,
             baseline_net_income=baseline.household_net_income,
             net_income_after_donation=at_donation.household_net_income
             - request.donation_amount,

@@ -57,6 +57,7 @@ export interface CalculateResponse {
   net_tax_at_donation: number;
   tax_savings: number;
   marginal_savings_rate: number;
+  marginal_savings_window?: number;
   baseline_net_income: number;
   net_income_after_donation: number;
   curve: DonationDataPoint[];
