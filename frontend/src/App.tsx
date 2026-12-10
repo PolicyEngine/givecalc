@@ -68,6 +68,15 @@ type CacheEntry = {
 };
 type ResultCache = Map<string, CacheEntry>;
 
+/**
+ * Whether a cached US headline can show on its own: its curve is in, on the
+ * way, or failed. An answer passed over before its headline arrived has no
+ * curve status, since its curve was never asked for; it shows once it is.
+ */
+function showable(entry: CacheEntry | undefined): boolean {
+  return Boolean(entry?.headline && (entry.result || entry.curveStatus));
+}
+
 function ukHeadlineFrom(savings: UKSavingsResponse): Headline {
   return {
     donation_amount: savings.gift_aid,
@@ -103,6 +112,13 @@ function syncUrl(formState: FormState) {
   );
 }
 
+/**
+ * How long an answer changed in the review waits before recalculating, so
+ * a quick run of changes, such as arrow keys moving through the states,
+ * asks for one result.
+ */
+export const EDIT_IN_PLACE_DELAY_MS = 400;
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -131,6 +147,11 @@ function Calculator() {
   const [prefillKey, setPrefillKey] = useState(0);
   const [pendingPrefillCalc, setPendingPrefillCalc] = useState(false);
   const cacheRef = useRef<ResultCache>(new Map());
+  // Set by the first US calculation; from then on an answer changed in the
+  // review recalculates.
+  const calculatedRef = useRef(false);
+  const editTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [editPending, setEditPending] = useState(false);
   // The latest request per cache key, so an earlier request for the same
   // inputs (Calculate clicked twice) cannot overwrite the curve's status.
   const latestRequestRef = useRef(new Map<string, number>());
@@ -183,7 +204,7 @@ function Calculator() {
       formRef.current = newState;
       setFormStateInternal(newState);
       const cached = cacheRef.current.get(getCacheKey(newState));
-      if (cached?.headline) {
+      if (cached?.headline && showable(cached)) {
         publishUS(newState, cached.headline, cached.result ?? null);
       } else {
         setPublished(null);
@@ -210,7 +231,7 @@ function Calculator() {
   }, []);
 
   const handleCalculate = useCallback(
-    async (stateOverride?: FormState) => {
+    async (stateOverride?: FormState, { inPlace = false } = {}) => {
       if (country === "uk") {
         const ukState = ukFormState;
         const cacheKey = getUKCacheKey(ukState);
@@ -275,6 +296,7 @@ function Calculator() {
         return;
       }
 
+      calculatedRef.current = true;
       const state = stateOverride ?? formState;
       const request = toCalculateRequest(state);
       const cacheKey = getCacheKey(state);
@@ -322,6 +344,9 @@ function Calculator() {
           setCurveStatus(status === "failed" && kept() ? null : status);
         },
         isCurrent: isShown,
+        // An answer changed in the review may be passed over within
+        // seconds; its curve waits until the user comes back to it.
+        skipStaleFull: inPlace,
       });
     },
     [
@@ -334,6 +359,41 @@ function Calculator() {
       ukCalculateMutation,
       publishUS,
     ],
+  );
+
+  const cancelEditRecalc = useCallback(() => {
+    if (editTimerRef.current !== null) clearTimeout(editTimerRef.current);
+    editTimerRef.current = null;
+    setEditPending(false);
+  }, []);
+  useEffect(() => cancelEditRecalc, [cancelEditRecalc]);
+
+  // An answer changed in the review. Once a result has been asked for, the
+  // result follows the answers without a walk back through the steps.
+  const editInPlace = useCallback(
+    (change: (form: FormState) => FormState) => {
+      const next = change(formRef.current);
+      setFormState(next);
+      cancelEditRecalc();
+      if (!calculatedRef.current || !isReadyToCalculate(next)) return;
+      // setFormState has shown a cached result; ask again only for what is
+      // missing, and not while its curve is on the way.
+      const cached = cacheRef.current.get(getCacheKey(next));
+      if (cached?.headline && (cached.result || cached.curveStatus === "loading")) {
+        return;
+      }
+      // Results shows its loading state until the headline is shown.
+      if (!showable(cached)) setEditPending(true);
+      editTimerRef.current = setTimeout(() => {
+        editTimerRef.current = null;
+        setEditPending(false);
+        // The latest answers, in case another change came in between.
+        if (isReadyToCalculate(formRef.current)) {
+          handleCalculate(formRef.current, { inPlace: true }).catch(() => undefined);
+        }
+      }, EDIT_IN_PLACE_DELAY_MS);
+    },
+    [setFormState, cancelEditRecalc, handleCalculate],
   );
 
   // Fill the form from a shared link once. A complete link calculates; an
@@ -359,11 +419,22 @@ function Calculator() {
     }
   }, [pendingPrefillCalc, formState, handleCalculate]);
 
-  // Only the headline holds the page; the charts load after it.
+  // Only the headline holds the page; the charts load after it. A US
+  // request counts only while it is for the answers on screen: an answer
+  // changed in the review can leave an earlier request running or failed
+  // behind a result already shown from the cache.
+  const savingsOnScreen =
+    savingsMutation.variables !== undefined &&
+    JSON.stringify({ country: "us", ...savingsMutation.variables }) ===
+      getCacheKey(formState);
   const isCalculating =
-    country === "uk" ? ukSavingsMutation.isPending : savingsMutation.isPending;
+    country === "uk"
+      ? ukSavingsMutation.isPending
+      : savingsMutation.isPending && savingsOnScreen;
   const hasError =
-    country === "uk" ? ukSavingsMutation.isError : savingsMutation.isError;
+    country === "uk"
+      ? ukSavingsMutation.isError
+      : savingsMutation.isError && savingsOnScreen;
   const shownCurveStatus = country === "uk" ? ukCurveStatus : curveStatus;
 
   // Only show loading for US states - UK doesn't need to load regions
@@ -468,8 +539,11 @@ function Calculator() {
                 setFormState={setFormState}
                 states={states}
                 onCalculate={() => {
-                  handleCalculate().catch(() => undefined);
+                  cancelEditRecalc();
+                  handleCalculate(formRef.current).catch(() => undefined);
                 }}
+                onEditInPlace={editInPlace}
+                onLeaveReview={cancelEditRecalc}
                 isCalculating={isCalculating}
                 prefilled={prefillKey > 0}
               />
@@ -508,7 +582,9 @@ function Calculator() {
               result={
                 country === "uk" ? ukResultAsUS : (published?.result ?? null)
               }
-              isCalculating={isCalculating}
+              isCalculating={
+                isCalculating || (country === "us" && editPending)
+              }
               isLoadingCurve={shownCurveStatus === "loading"}
               curveFailed={shownCurveStatus === "failed"}
               currency={country === "uk" ? "GBP" : "USD"}
