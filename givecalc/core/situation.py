@@ -20,6 +20,7 @@ def create_situation(
     casualty_loss: float = 0,
     in_nyc: bool = False,
     year: int = None,
+    treasury_tipped_occupation_code: int = 0,
 ):
     """
     Creates a PolicyEngine situation with charitable donations axis.
@@ -27,7 +28,7 @@ def create_situation(
     Args:
         wages_and_salaries (float): Wages and salaries income
         tips (float): Tips income
-        dividends (float): Ordinary dividends
+        dividends (float): Total ordinary dividends, including qualified dividends
         qualified_dividends (float): Qualified dividends
         short_term_capital_gains (float): Short-term capital gains
         long_term_capital_gains (float): Long-term capital gains
@@ -41,17 +42,19 @@ def create_situation(
         casualty_loss (float): Casualty and theft losses from federally declared disasters
         in_nyc (bool): Whether the person lives in NYC
         year (int): Tax year for calculations (default: CURRENT_YEAR)
+        treasury_tipped_occupation_code (int): Listed occupation code, or 0
     Returns:
         dict: Complete situation dictionary for PolicyEngine
     """
     # Use provided year or default to CURRENT_YEAR
     tax_year = year if year is not None else CURRENT_YEAR
 
-    # Calculate total income for donation axes max
+    # Qualified dividends are part of ordinary dividends. Preserve the
+    # qualified income if a legacy caller supplies it without the full total.
     total_income = (
         wages_and_salaries
         + tips
-        + dividends
+        + max(dividends, qualified_dividends)
         + short_term_capital_gains
         + long_term_capital_gains
         + interest_income
@@ -68,6 +71,10 @@ def create_situation(
             "you": {
                 "age": {tax_year: DEFAULT_AGE},
                 "employment_income": {tax_year: wages_and_salaries + tips},
+                "tip_income": {tax_year: tips},
+                "treasury_tipped_occupation_code": {
+                    tax_year: treasury_tipped_occupation_code
+                },
                 "taxable_interest_income": {tax_year: interest_income},
                 "qualified_dividend_income": {tax_year: qualified_dividends},
                 "non_qualified_dividend_income": {
