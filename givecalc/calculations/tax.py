@@ -2,17 +2,10 @@ import numpy as np
 import pandas as pd
 from policyengine_us import Simulation
 
-from givecalc.constants import CURRENT_YEAR
-from givecalc.core.simulation import create_donation_simulation
-
-
-def get_year_from_situation(situation):
-    """Extract the tax year from a situation dictionary."""
-    # The year is stored in the axes period
-    axes = situation.get("axes", [[]])
-    if axes and axes[0]:
-        return axes[0][0].get("period", CURRENT_YEAR)
-    return CURRENT_YEAR
+from givecalc.core.simulation import (
+    create_donation_simulation,
+    get_year_from_situation,
+)
 
 
 def _premium_tax_credit(simulation, year):
