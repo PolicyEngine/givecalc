@@ -116,6 +116,7 @@ vi.mock("../../lib/api", async (importOriginal) => {
 });
 
 import App from "../../App";
+import { calculateDonation, calculateSavings } from "../../lib/api";
 
 const LOADING = "Loading the chart across donation amounts...";
 const FAILED = "The chart could not load. Calculate again to retry.";
@@ -133,15 +134,28 @@ async function settle(fn: () => void) {
   });
 }
 
+/** Opens the app, which calculates nothing until the test asks. */
+async function mount() {
+  render(<App />);
+  await settle(() => {});
+  expect(calculateSavings).not.toHaveBeenCalled();
+  expect(calculateDonation).not.toHaveBeenCalled();
+}
+
 beforeEach(() => {
   slow.savingsA = false;
   for (const key of Object.keys(pending)) delete pending[key];
+  vi.mocked(calculateSavings).mockClear();
+  vi.mocked(calculateDonation).mockClear();
+  // The last test's answers stay in the URL, which would open the next
+  // test with a calculation.
+  window.history.replaceState(null, "", "/");
 });
 afterEach(cleanup);
 
 describe("curve status per form", () => {
   it("shows form A's failed curve when returning to A, not a spinner", async () => {
-    render(<App />);
+    await mount();
     await click("form A");
     await click("calc");
     await click("form B");
@@ -159,7 +173,7 @@ describe("curve status per form", () => {
 
   it("keeps form B loading while form A's later curve request fails", async () => {
     slow.savingsA = true;
-    render(<App />);
+    await mount();
     await click("form A");
     await click("calc");
     await click("form B");
@@ -180,7 +194,7 @@ describe("curve status per form", () => {
 
   it("asks once when Calculate is clicked twice", async () => {
     slow.savingsA = true;
-    render(<App />);
+    await mount();
     await click("form A");
     await click("calc");
     await click("calc");
@@ -198,7 +212,7 @@ describe("curve status per form", () => {
   });
 
   it("shows a joined request's failed chart, then asks again", async () => {
-    render(<App />);
+    await mount();
     await click("form A");
     await click("calc");
     await click("calc");

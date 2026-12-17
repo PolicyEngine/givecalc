@@ -99,6 +99,8 @@ interface AmountProps {
   labelledBy?: string;
   error?: string;
   hint?: ReactNode;
+  /** The hint while the field holds a number not yet applied. */
+  pendingHint?: ReactNode;
   money?: boolean;
   suffix?: string;
   max?: number;
@@ -130,6 +132,7 @@ function Amount({
   labelledBy,
   error,
   hint,
+  pendingHint,
   money = false,
   suffix,
   max,
@@ -161,7 +164,10 @@ function Amount({
           room: suffix ? "pr-7 pointer-fine:pr-28" : "pr-2.5 pointer-fine:pr-24",
         }
       : null;
-  const { describedBy, notes } = useNotes(error, hint);
+  const { describedBy, notes } = useNotes(
+    error,
+    pending && pendingHint !== undefined ? pendingHint : hint,
+  );
   const commit = (input: HTMLInputElement) => {
     const unreadableText = input.validity.badInput;
     setUnreadable(false);
@@ -297,6 +303,14 @@ function GiftControl({ form, onChange, labelId, errors }: ControlProps) {
             ? `${formatCurrency(giftAmount(form))} on the income you entered`
             : undefined
         }
+        // The figure is for the saved share until the typed one is applied.
+        // Shorter than the hint, so it never adds a line that would move
+        // Calculate when the field is left.
+        pendingHint={
+          hasIncome
+            ? `${formatCurrency(giftAmount(form))} for the saved ${form.pledge_percent}%`
+            : undefined
+        }
       />
     );
   }
@@ -418,9 +432,9 @@ function MaritalControl({ form, onChange, labelId, errors }: ControlProps) {
   const spouseAgePath = spouse
     ? `people[${draft.people.findIndex((person) => person.id === spouse.id)}].age`
     : "";
-  // The spouse's age shows while it is missing or wrong, and, once shown,
-  // until the review closes, so it does not vanish, with focus in it, as
-  // soon as it is fixed.
+  // The spouse's age shows while it is missing or wrong, or once Married
+  // is chosen here, and then until the review closes, so it does not
+  // vanish, with focus in it, as soon as it is fixed.
   const [askedSpouseAge, setAskedSpouseAge] = useState(false);
   const showSpouseAge =
     spouse !== undefined &&
@@ -435,6 +449,9 @@ function MaritalControl({ form, onChange, labelId, errors }: ControlProps) {
         onChange={(event) => {
           const status = event.target.value;
           if (status !== "single" && status !== "married") return;
+          // Married brings back a spouse's saved answers: ask their age
+          // here too, so it can be changed without the household step.
+          if (status === "married") setAskedSpouseAge(true);
           onChange((latest) => ({
             ...latest,
             household: changeMaritalStatus(latest.household, status),

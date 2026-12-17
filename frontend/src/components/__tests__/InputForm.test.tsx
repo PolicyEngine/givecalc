@@ -583,6 +583,35 @@ describe("InputForm", () => {
       expect(screen.queryByText("Press Enter")).not.toBeInTheDocument();
     });
 
+    it("names the share its dollar figure is for while a new one is typed", () => {
+      const form = applySearchParams(
+        blankForm(2026),
+        "?pledge=10&income=75000&state=TX&year=2026",
+      );
+      render(<Harness initial={form} prefilled />);
+      const share = screen.getByRole("spinbutton", { name: "Gift %" });
+      expect(screen.getByText("$7,500 on the income you entered")).toBeInTheDocument();
+      fireEvent.change(share, { target: { value: "20" } });
+      expect(screen.queryByText("$7,500 on the income you entered")).not.toBeInTheDocument();
+      expect(share).toHaveAccessibleDescription(
+        "$7,500 for the saved 10% Press Enter or leave the field to apply this number.",
+      );
+      // Unreadable text keeps the figure for the saved share too.
+      Object.defineProperty(share, "validity", {
+        configurable: true,
+        value: { badInput: true },
+      });
+      fireEvent.change(share, { target: { value: "" } });
+      expect(screen.getByText("$7,500 for the saved 10%")).toBeInTheDocument();
+      Object.defineProperty(share, "validity", {
+        configurable: true,
+        value: { badInput: false },
+      });
+      fireEvent.change(share, { target: { value: "20" } });
+      fireEvent.blur(share);
+      expect(screen.getByText("$15,000 on the income you entered")).toBeInTheDocument();
+    });
+
     it("says when the text typed is not a number", () => {
       renderReview();
       const wages = screen.getByLabelText("Wages and salaries, not counting tips");
@@ -797,6 +826,33 @@ describe("InputForm", () => {
       expect(screen.getByLabelText("Your spouse's wages, not counting tips")).toBeInTheDocument();
       expect(screen.getByLabelText("Your wages, not counting tips")).toHaveValue(75_000);
     });
+
+    it.each(["review", "household step"])(
+      "asks a returning spouse's age in place after Married on the review (Single on the %s)",
+      (where) => {
+        const form = applySearchParams(
+          blankForm(2026),
+          "?amount=1000&income=75000&state=TX&married=1&spouse_age=38&spouse_income=20000&year=2026",
+        );
+        render(<Harness initial={form} prefilled />);
+        const status = () => screen.getByRole("combobox", { name: "Marital status" });
+        // A valid saved age stays in the Ages summary until asked for.
+        expect(screen.queryByLabelText("Your spouse's age")).not.toBeInTheDocument();
+        if (where === "review") {
+          fireEvent.change(status(), { target: { value: "single" } });
+        } else {
+          fireEvent.click(screen.getByRole("button", { name: "Edit Marital status" }));
+          choose("Single");
+          while (!screen.queryByRole("heading", { name: "Review and calculate" })) next();
+        }
+        expect(screen.queryByLabelText("Your spouse's age")).not.toBeInTheDocument();
+        fireEvent.change(status(), { target: { value: "married" } });
+        expect(screen.getByLabelText("Your spouse's age")).toHaveValue(38);
+        expect(screen.getByLabelText("Your spouse's wages, not counting tips")).toHaveValue(
+          20_000,
+        );
+      },
+    );
 
     it.each([
       ["Gift", "Your gift"],
