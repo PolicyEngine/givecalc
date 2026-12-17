@@ -29,7 +29,6 @@ dependencies = [
     "policyengine-uk>=2.134.6",
     "fastapi>=0.124.2",
     "uvicorn[standard]>=0.38.0",
-    "modal>=0.68.0",
 ]
 
 [project.optional-dependencies]
@@ -40,6 +39,9 @@ dev = [
     "isort>=5.10.0",
     "hypothesis>=6.100.0",
     "httpx>=0.28.1",
+    # modal_app.py imports it (tests/test_giving_season.py). The deployed
+    # client comes from deploy-modal.yml, and the image leaves it out.
+    "modal>=1.1",
 ]
 
 [project.urls]

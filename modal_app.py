@@ -3,10 +3,24 @@
 Deploy with: modal deploy modal_app.py
 This serves the full API on Modal, no GCP needed.
 
-The PolicyEngine versions are pinned to the ones in uv.lock. Modal caches
-the pip layer, so an unpinned requirement silently keeps whatever version
-was newest when the layer was first built. Bump these pins (and uv.lock)
-in a PR to move the deployed model.
+The image installs uv.lock's versions of the project's dependencies and its
+default ``dev`` group (``Image.uv_sync`` runs ``uv sync --frozen``). modal is
+in the dev extra, which the image skips: the container runs the client Modal
+mounts at run time, which the deploy job installs and which can differ from
+the one uv.lock pins. To move the deployed model, change uv.lock in a PR
+(.github/dependabot.yml proposes model bumps).
+
+Before the sync, the image upgrades Debian's ca-certificates, so that it
+stops trusting "emSign ECC Root CA - G3": the private keys of intermediate
+certificates under that root are recoverable (issue #96). The base's
+package, 20230311+deb12u1, trusts the root; Debian LTS's 20250419~deb12u2
+(DLA-4845-1) doesn't. ``apt_install`` installs the newest version the
+image's APT sources offer, which upgrades the package only if they carry the
+fixed one; if they don't, the step still succeeds and the root stays, so
+check the built image's store after a deploy. uv is pinned to a release
+whose bundled roots (webpki-root-certs 1.0.10 and later) leave it out;
+0.11.7 bundled 1.0.6, which included it. certifi follows uv.lock and dropped
+the root in 2026.10.18.
 
 Simulations run in SIMULATION_WORKERS processes (api.simulations), so a
 request's simulations run at once and concurrent requests do not queue on
@@ -42,20 +56,11 @@ def warm_containers(day: date) -> int:
 # Create Modal image with all dependencies
 image = (
     modal.Image.debian_slim(python_version="3.13")
-    .pip_install(
-        "policyengine-us==2.156.4",
-        "policyengine-uk==2.134.6",
-        "policyengine-core==3.38.0",
-        # policyengine-us imports it when it loads; pin it so a fresh build
-        # cannot resolve another patch release than CI tested.
-        "spm-calculator==1.1.0",
-        "numpy==2.1.3",
-        "pandas==3.0.6",
-        "scipy==1.16.2",
-        "fastapi==0.124.2",
-        "pydantic==2.12.5",
-        "pyyaml==6.0.3",
-    )
+    # Distrust the compromised emSign root in the system store (see above).
+    .apt_install("ca-certificates")
+    # The project's locked dependencies, not the project itself
+    # (``--no-install-workspace``); the code is added below.
+    .uv_sync(uv_version="0.13.12")
     .env(
         {
             "NUMEXPR_MAX_THREADS": "4",

@@ -1,0 +1,30 @@
+# Relock uv.lock for new PolicyEngine model releases, in one PR. The Modal
+# image installs uv.lock (modal_app.py), so merging the PR deploys the new
+# model. Before merging, commit the faqNumbers.json artifact from the PR's
+# FAQ numbers job. README.md, "Backend (Modal)", says more.
+version: 2
+updates:
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    # Change uv.lock only, never pyproject.toml's ranges.
+    versioning-strategy: "lockfile-only"
+    allow:
+      - dependency-name: "policyengine-us"
+      - dependency-name: "policyengine-uk"
+      # Only the models depend on core. A comment in dependabot-core's
+      # Job#allowed_update? says GitHub's service defaults a rule's type to
+      # "direct", which skips indirect dependencies; "all" covers core
+      # whether or not pyproject.toml names it. Untested here.
+      - dependency-name: "policyengine-core"
+        dependency-type: "all"
+    # One PR for all three, so one faqNumbers.json records them.
+    groups:
+      policyengine:
+        patterns:
+          - "policyengine-us"
+          - "policyengine-uk"
+          - "policyengine-core"
+    open-pull-requests-limit: 1

@@ -28,6 +28,7 @@ const HEADLINE: Headline = {
 const FULL: CalculateResponse = {
   ...HEADLINE,
   marginal_savings_rate: 0.2842,
+  marginal_savings_window: 100,
   curve: [
     { donation: 0, net_tax: 44_942.11, marginal_savings: 0.2, net_income: 105_057.89 },
     { donation: 15_000, net_tax: 43_353.21, marginal_savings: 0.28, net_income: 91_646.8 },
@@ -62,9 +63,31 @@ describe("Results - headline before the curve", () => {
   it("fills in the marginal rate and charts when the curve arrives", () => {
     render(<Results headline={HEADLINE} result={FULL} year={2026} />);
     expect(screen.getByText("$1,589")).toBeInTheDocument();
+    expect(screen.getByText("Average savings per extra dollar")).toBeInTheDocument();
+    // A positive rate is a cut in net taxes, so the description names a
+    // reduction, as the FAQ does, not a signed change.
+    expect(
+      screen.getByText("Reduction in net taxes if you give a little more"),
+    ).toBeInTheDocument();
     expect(screen.getByText("28.4%")).toBeInTheDocument();
     expect(screen.getByTestId("tax-chart")).toBeInTheDocument();
     expect(screen.getByTestId("marginal-chart")).toBeInTheDocument();
+  });
+
+  it("keeps unmarked fallback copy when the API omits the forward window", () => {
+    const legacyResult: CalculateResponse = {
+      ...HEADLINE,
+      marginal_savings_rate: 0.147,
+      curve: FULL.curve,
+    };
+    render(<Results headline={HEADLINE} result={legacyResult} year={2026} />);
+    expect(screen.getByText("Marginal tax savings rate")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Estimated tax savings per dollar over a small extra gift",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("14.7%")).toBeInTheDocument();
   });
 
   it("keeps the headline and says so when the curve fails", () => {

@@ -9,10 +9,12 @@ rules the FAQ states.
 Invariants:
 - Differential: the API code here, at the versions uv.lock pins, gives the
   answer faqNumbers.json records for every FAQ request.
-- The file records the model versions modal_app.py deploys, which are the
-  ones installed here.
+- The file records the versions of policyengine-us, policyengine-uk and
+  policyengine-core that uv.lock pins, which modal_app.py deploys and which
+  are the ones installed here.
 - Each rule the FAQ states equals its PolicyEngine parameter in the year
-  the FAQ names.
+  the FAQ names, and the next-dollar window it states equals the API's,
+  widening from about $500,000 of net tax as it says.
 - The Florida example's reasons hold in the model: no state or local income
   tax, adjusted gross income equal to wages, each $10,000 step saving at the
   rate of the bracket its taxable income stays in, and a deduction that stops
@@ -24,14 +26,14 @@ until the update deploys) and reread the FAQ's words.
 """
 
 import json
-import re
+import tomllib
 from importlib.metadata import version
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from api.main import app, us_situation
+from api.main import NEXT_DOLLARS, app, next_dollar_window, us_situation
 from api.schemas import SavingsRequest
 from api.simulations import clear_caches
 from givecalc.core.simulation import create_donation_simulation
@@ -74,12 +76,22 @@ def test_api_gives_the_recorded_answer(path, name, case):
 
 
 def test_numbers_record_the_deployed_models():
-    modal_app = (ROOT / "modal_app.py").read_text()
+    lock = tomllib.loads((ROOT / "uv.lock").read_text())
+    locked = {
+        package["name"]: package["version"] for package in lock["package"]
+    }
+    # policyengine-core too: a core release alone can move an answer.
+    assert set(NUMBERS["models"]) == {
+        "policyengine-us",
+        "policyengine-uk",
+        "policyengine-core",
+    }, NUMBERS["models"]
     for package, recorded in NUMBERS["models"].items():
-        pinned = re.search(rf'"{package}==([^"]+)"', modal_app).group(1)
+        pinned = locked[package]
         assert recorded == pinned, (
-            f"faqNumbers.json records {package} {recorded}; modal_app.py "
-            f"deploys {pinned}. Rerun `bun run faq-numbers`."
+            f"faqNumbers.json records {package} {recorded}; uv.lock pins "
+            f"{pinned}. Rerun `bun run faq-numbers`, or take the file from "
+            f"the FAQ numbers job's artifact."
         )
         assert version(package) == pinned
 
@@ -116,6 +128,14 @@ def test_us_rules_match_policyengine_us():
         limit["numerator"] / limit["denominator"], abs=1e-7
     )
     assert not before.deductions.itemized.limitation.obbb.applies
+
+
+def test_next_dollar_window_matches_the_api():
+    """The FAQ's $100 window widens for large net taxes or net benefits."""
+    assert RULES["us"]["next_dollars"] == NEXT_DOLLARS
+    assert next_dollar_window(500_000) == NEXT_DOLLARS
+    assert next_dollar_window(550_000) > NEXT_DOLLARS
+    assert next_dollar_window(-550_000) > NEXT_DOLLARS
 
 
 def test_uk_rules_match_policyengine_uk():
