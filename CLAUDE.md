@@ -196,8 +196,8 @@ kink, such as the $1,000 non-itemizer cap.
 The US form uses `policyengine-household-wizard`'s primitives and US draft, and
 sends the draft as `toV1HouseholdSituation` builds it (`lib/household.ts`). The
 wizard owns the mapping from answers to PolicyEngine US variables; do not map
-fields to variables in GiveCalc. Until the wizard's npm releases publish, the
-dependency is a vendored build in `frontend/vendor/` (see its README).
+fields to variables in GiveCalc. `frontend/package.json` pins an exact npm
+version, so a wizard release changes the form only through a pull request here.
 `bun run fixtures` rewrites `tests/fixtures/wizard_households.json`, which the
 Python tests run; a Vitest check fails when it is out of date.
 
