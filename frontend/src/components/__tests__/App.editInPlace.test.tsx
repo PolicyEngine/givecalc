@@ -28,8 +28,9 @@ const calls: {
   resolve: (r: SavingsResponse) => void;
   reject: (error: Error) => void;
 }[] = [];
-// The curve follows the headline; these tests leave it loading.
+// The curve follows the headline; it stays loading unless a test settles it.
 const curves: SavingsRequest[] = [];
+const curveCalls: { resolve: (r: unknown) => void; reject: (error: Error) => void }[] = [];
 
 vi.mock("../../lib/api", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
@@ -43,7 +44,9 @@ vi.mock("../../lib/api", async (importOriginal) => {
     ),
     calculateDonation: vi.fn((request: SavingsRequest) => {
       curves.push(request);
-      return new Promise(() => {});
+      return new Promise((resolve, reject) => {
+        curveCalls.push({ resolve, reject });
+      });
     }),
   };
 });
@@ -101,11 +104,33 @@ async function openTexas() {
 const location = () => screen.getByRole("combobox", { name: "Where you live" });
 const calculate = () => screen.getByRole("button", { name: "Calculate tax impact" });
 const BANNER = /The calculation didn.t finish/;
+const CALCULATING = "Calculating...";
+const LOADING = "Loading the chart across donation amounts...";
+const FAILED = "The chart could not load. Calculate again to retry.";
+/** Sooner than a waiting recalculation would start, so a request seen by
+ * then was asked for at once. */
+const AT_ONCE = { timeout: 300 };
+
+/** The curve for a headline of `savings` on the request's gift. */
+function curveFor(request: SavingsRequest, savings: number) {
+  return {
+    year: request.year,
+    donation_amount: request.donation_amount,
+    baseline_net_tax: 0,
+    net_tax_at_donation: -savings,
+    tax_savings: savings,
+    marginal_savings_rate: 0.05,
+    baseline_net_income: 0,
+    net_income_after_donation: 0,
+    curve: [{ donation: 0, net_tax: 0, marginal_savings: 0.05, net_income: 0 }],
+  };
+}
 
 describe("changing an answer in the review", () => {
   beforeEach(() => {
     calls.length = 0;
     curves.length = 0;
+    curveCalls.length = 0;
     vi.resetModules();
   });
 
@@ -149,7 +174,7 @@ describe("changing an answer in the review", () => {
     await settle();
     expect(main().length).toBe(1);
     fireEvent.keyDown(gift, { key: "Enter" });
-    await waitFor(() => expect(main().length).toBe(2));
+    await waitFor(() => expect(main().length).toBe(2), AT_ONCE);
     expect(main()[1].request.donation_amount).toBe(2_000);
     fireEvent.blur(gift);
     await settle();
@@ -293,7 +318,7 @@ describe("changing an answer in the review", () => {
     await openTexas();
     fireEvent.change(location(), { target: { value: "MA" } });
     fireEvent.click(calculate());
-    await waitFor(() => expect(main().length).toBe(2));
+    await waitFor(() => expect(main().length).toBe(2), AT_ONCE);
     await settle();
     expect(main().length).toBe(2);
     expect(stateOf(main()[1].request)).toBe("MA");
@@ -327,8 +352,129 @@ describe("changing an answer in the review", () => {
     await act(async () => main()[1].reject(new Error("busy")));
     expect(screen.getByText("Your $1,000 gift costs you $1,000 in 2026.")).toBeInTheDocument();
     expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
-    // Massachusetts, the answer that failed, shows its error.
+    // Massachusetts, the answer that failed, is asked again, and its error
+    // shows if it fails again.
     fireEvent.change(location(), { target: { value: "MA" } });
+    expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+    expect(screen.getByText(CALCULATING)).toBeInTheDocument();
+    await waitFor(() => expect(main().length).toBe(3));
+    await act(async () => main()[2].reject(new Error("busy")));
     expect(screen.getByText(BANNER)).toBeInTheDocument();
+    expect(screen.queryByText(CALCULATING)).not.toBeInTheDocument();
+  });
+
+  // Coming back to answers whose request is still out, at either stage,
+  // joins that request: one request, and nothing left loading once it ends.
+  it.each([
+    ["headline", "fails"],
+    ["headline", "succeeds, then its chart fails"],
+    ["chart", "fails"],
+    ["chart", "succeeds"],
+  ])("joins the request out for answers come back to (%s %s)", async (stage, outcome) => {
+    await openTexas();
+    const isMA = (request: SavingsRequest) => stateOf(request) === "MA";
+    fireEvent.change(location(), { target: { value: "MA" } });
+    await waitFor(() => expect(main().length).toBe(2));
+    if (stage === "chart") {
+      await resolve(1, 50);
+      await waitFor(() => expect(curves.filter(isMA)).toHaveLength(1));
+    }
+    fireEvent.change(location(), { target: { value: "TX" } });
+    fireEvent.change(location(), { target: { value: "MA" } });
+    expect(
+      screen.queryByText(stage === "headline" ? CALCULATING : "Your $1,000 gift costs you $950 in 2026."),
+    ).toBeInTheDocument();
+    await settle();
+    expect(main().filter((call) => isMA(call.request))).toHaveLength(1);
+
+    const maCurve = () => curveCalls[curves.findIndex(isMA)];
+    if (stage === "headline" && outcome === "fails") {
+      await act(async () => main()[1].reject(new Error("busy")));
+      expect(screen.getByText(BANNER)).toBeInTheDocument();
+    } else {
+      if (stage === "headline") await resolve(1, 50);
+      await waitFor(() => expect(curves.filter(isMA)).toHaveLength(1));
+      if (outcome === "succeeds") {
+        await act(async () => maCurve().resolve(curveFor(curves.find(isMA)!, 50)));
+      } else {
+        await act(async () => maCurve().reject(new Error("busy")));
+        expect(screen.getAllByText(FAILED).length).toBeGreaterThan(0);
+      }
+      expect(screen.getByText("Your $1,000 gift costs you $950 in 2026.")).toBeInTheDocument();
+    }
+    expect(screen.queryByText(CALCULATING)).not.toBeInTheDocument();
+    expect(screen.queryAllByText(LOADING)).toHaveLength(0);
+    expect(curves.filter(isMA).length).toBeLessThanOrEqual(1);
+  });
+
+  it("shows the loading state and failure of the answers on screen", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    await waitFor(() => expect(main().length).toBe(2));
+    fireEvent.change(location(), { target: { value: "NY" } });
+    await waitFor(() => expect(main().length).toBe(3));
+    await act(async () => main()[2].reject(new Error("busy")));
+    expect(screen.getByText(BANNER)).toBeInTheDocument();
+    // Back to Massachusetts, still out, from the household step: New York's
+    // failure goes, and Massachusetts's wait shows.
+    fireEvent.click(screen.getByRole("button", { name: "Edit Where you live" }));
+    fireEvent.change(screen.getByLabelText("State"), { target: { value: "MA" } });
+    expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+    expect(screen.getByText(CALCULATING)).toBeInTheDocument();
+    await act(async () => main()[1].reject(new Error("busy")));
+    expect(screen.getByText(BANNER)).toBeInTheDocument();
+    expect(screen.queryByText(CALCULATING)).not.toBeInTheDocument();
+  });
+
+  it("joins the request out for an equal gift, with no wait shown over it", async () => {
+    window.history.replaceState(null, "", "/?pledge=10&income=75000&state=TX&year=2026");
+    const App = (await import("../../App")).default;
+    render(<App />);
+    await waitFor(() => expect(main().length).toBe(1));
+    // 10.0001% of $75,000 still asks about a $7,500 gift.
+    const share = screen.getByRole("spinbutton", { name: "Gift %" });
+    fireEvent.change(share, { target: { value: "10.0001" } });
+    fireEvent.blur(share);
+    await resolve(0, 750);
+    // The result is labelled with the answer on screen.
+    expect(
+      screen.getByText("Giving 10.0001% of your income ($7,500) costs you $6,750 in 2026."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(CALCULATING)).not.toBeInTheDocument();
+    await settle();
+    expect(main().length).toBe(1);
+    expect(curves).toHaveLength(1);
+  });
+
+  it("holds a waiting recalculation while the UK calculator shows", async () => {
+    await openTexas();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    fireEvent.click(screen.getByRole("button", { name: "United Kingdom" }));
+    await settle();
+    expect(main().length).toBe(1);
+    expect(window.location.search).toContain("state=TX");
+
+    fireEvent.click(screen.getByRole("button", { name: "United States" }));
+    await waitFor(() => expect(main().length).toBe(2));
+    expect(stateOf(main()[1].request)).toBe("MA");
+    await resolve(1, 50);
+    await waitFor(() => expect(window.location.search).toContain("state=MA"));
+  });
+
+  it("keeps saved wages when left holding text that is not a number", async () => {
+    await openTexas();
+    const wages = screen.getByLabelText("Wages and salaries, not counting tips");
+    // A browser reads 75000e as empty, flagged as bad input; jsdom cannot
+    // type it, so the flag is set by hand.
+    Object.defineProperty(wages, "validity", { value: { badInput: true } });
+    fireEvent.change(wages, { target: { value: "" } });
+    fireEvent.keyDown(wages, { key: "Enter" });
+    await settle();
+    expect(main().length).toBe(1);
+    fireEvent.blur(wages);
+    expect(wages).toHaveValue(75_000);
+    await settle();
+    expect(main().length).toBe(1);
+    expect(screen.getByText("Your $1,000 gift costs you $1,000 in 2026.")).toBeInTheDocument();
   });
 });

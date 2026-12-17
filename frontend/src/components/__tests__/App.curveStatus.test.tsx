@@ -162,60 +162,38 @@ describe("curve status per form", () => {
     expect(screen.queryAllByText(LOADING)).toHaveLength(0);
   });
 
-  it("ignores an earlier request's failure when Calculate is clicked twice", async () => {
+  it("asks once when Calculate is clicked twice", async () => {
     slow.savingsA = true;
     render(<App />);
     await click("form A");
     await click("calc");
     await click("calc");
-    await settle(() => {
-      pending["savings 1000"].resolve(headline(1000));
-      pending["savings 1000 again"].resolve(headline(1000));
-    });
+    expect(pending["savings 1000 again"]).toBeUndefined();
+    await settle(() => pending["savings 1000"].resolve(headline(1000)));
     expect(pending["full 1000"]).toBeDefined();
-    expect(pending["full 1000 again"]).toBeDefined();
 
-    await settle(() => pending["full 1000"].reject(new Error("first failed")));
+    // Once more while the chart loads: the request out for it is joined.
+    await click("calc");
+    expect(pending["full 1000 again"]).toBeUndefined();
     expect(screen.getAllByText(LOADING)).toHaveLength(2);
-    expect(screen.queryAllByText(FAILED)).toHaveLength(0);
+    await settle(() => pending["full 1000"].resolve(full(1000)));
+    expect(screen.getByTestId("tax-chart")).toBeInTheDocument();
+    expect(screen.queryAllByText(LOADING)).toHaveLength(0);
+  });
 
+  it("shows a joined request's failed chart, then asks again", async () => {
+    render(<App />);
+    await click("form A");
+    await click("calc");
+    await click("calc");
+    expect(pending["full 1000 again"]).toBeUndefined();
+    await settle(() => pending["full 1000"].reject(new Error("busy")));
+    expect(screen.queryAllByText(LOADING)).toHaveLength(0);
+    expect(screen.getAllByText(FAILED)).toHaveLength(2);
+
+    await click("calc");
+    expect(pending["full 1000 again"]).toBeDefined();
     await settle(() => pending["full 1000 again"].resolve(full(1000)));
-    expect(screen.getByTestId("tax-chart")).toBeInTheDocument();
-  });
-
-  it("shows an earlier request's chart when the later one fails", async () => {
-    slow.savingsA = true;
-    render(<App />);
-    await click("form A");
-    await click("calc");
-    await click("calc");
-    await settle(() => {
-      pending["savings 1000"].resolve(headline(1000));
-      pending["savings 1000 again"].resolve(headline(1000));
-    });
-    await settle(() => pending["full 1000"].resolve(full(1000)));
-    await settle(() =>
-      pending["full 1000 again"].reject(new Error("second failed")),
-    );
-    expect(screen.getByTestId("tax-chart")).toBeInTheDocument();
-    expect(screen.queryAllByText(FAILED)).toHaveLength(0);
-  });
-
-  it("shows an earlier request's chart that arrives after a later one failed", async () => {
-    slow.savingsA = true;
-    render(<App />);
-    await click("form A");
-    await click("calc");
-    await click("calc");
-    await settle(() => {
-      pending["savings 1000"].resolve(headline(1000));
-      pending["savings 1000 again"].resolve(headline(1000));
-    });
-    // The later request fails first; then the earlier one answers.
-    await settle(() =>
-      pending["full 1000 again"].reject(new Error("second failed")),
-    );
-    await settle(() => pending["full 1000"].resolve(full(1000)));
     expect(screen.getByTestId("tax-chart")).toBeInTheDocument();
     expect(screen.queryAllByText(FAILED)).toHaveLength(0);
   });

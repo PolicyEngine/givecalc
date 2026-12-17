@@ -57,9 +57,11 @@ interface UKPublished {
   form: UKFormState;
 }
 
-// Cache for calculation results, with where each form's curve stands.
+// Cache for calculation results, with where each form's headline and curve
+// stand.
 type CacheEntry = {
   headline?: Headline;
+  headlineStatus?: FullStatus;
   result?: CalculateResponse;
   curveStatus?: FullStatus;
   ukHeadline?: Headline;
@@ -136,7 +138,8 @@ function Calculator() {
     useState<UKFormState>(DEFAULT_UK_FORM_STATE);
   const [published, setPublished] = useState<USPublished | null>(null);
   const [ukPublished, setUKPublished] = useState<UKPublished | null>(null);
-  // Where the curve of the form on screen stands.
+  // Where the headline and curve of the form on screen stand.
+  const [headlineStatus, setHeadlineStatus] = useState<FullStatus>(null);
   const [curveStatus, setCurveStatus] = useState<FullStatus>(null);
   const [ukCurveStatus, setUKCurveStatus] = useState<FullStatus>(null);
   // The latest inputs, read after an await so that a slow response never
@@ -152,7 +155,13 @@ function Calculator() {
   const calculatedRef = useRef(false);
   const editTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [editPending, setEditPending] = useState(false);
-  // The latest request per cache key, so an earlier request for the same
+  // Set when switching to the UK stops a waiting recalculation, which runs
+  // on coming back.
+  const editOwedRef = useRef(false);
+  // The US request out for each set of answers. Asking again while one is
+  // out joins it, so each answer's loading and failure have one owner.
+  const usInFlightRef = useRef(new Map<string, Promise<void>>());
+  // The latest UK request per cache key, so an earlier request for the same
   // inputs (Calculate clicked twice) cannot overwrite the curve's status.
   const latestRequestRef = useRef(new Map<string, number>());
   const startRequest = (key: string) => {
@@ -209,6 +218,7 @@ function Calculator() {
       } else {
         setPublished(null);
       }
+      setHeadlineStatus(cached?.headlineStatus ?? null);
       setCurveStatus(cached?.curveStatus ?? null);
     },
     [publishUS],
@@ -306,48 +316,66 @@ function Calculator() {
         setCurveStatus(null);
         return;
       }
+      const running = usInFlightRef.current.get(cacheKey);
+      if (running) return running;
       // Publish only while the inputs still match what was calculated. An
       // equivalent edit (10% of $160,000 rewritten as $16,000) keeps the
       // same request, so label the result with the current inputs.
       const isShown = () => getCacheKey(formRef.current) === cacheKey;
-      const isLatest = startRequest(cacheKey);
       const kept = () => cacheRef.current.get(cacheKey)?.result;
+      const headlineFor = (status: FullStatus) => {
+        cacheUpdate(cacheKey, { headlineStatus: status });
+        if (isShown()) setHeadlineStatus(status);
+      };
 
       if (!cached?.headline) setPublished(null);
       setCurveStatus(null);
       // The headline first, from two simulations; then the curve, from the
       // donation sweep, and the next-dollar rate, from a run above the gift.
-      await fetchHeadlineFirst({
+      const run = fetchHeadlineFirst({
         cachedHeadline: cached?.headline,
-        fetchHeadline: () => savingsMutation.mutateAsync(request),
+        fetchHeadline: async () => {
+          headlineFor("loading");
+          try {
+            return await savingsMutation.mutateAsync(request);
+          } catch (error) {
+            headlineFor("failed");
+            throw error;
+          }
+        },
         fetchFull: () => calculateMutation.mutateAsync(request),
-        storeHeadline: (headline) => cacheUpdate(cacheKey, { headline }),
+        storeHeadline: (headline) => {
+          cacheUpdate(cacheKey, { headline });
+          headlineFor(null);
+        },
         storeFull: (result) =>
           cacheUpdate(cacheKey, { result, curveStatus: null }),
-        storeFullStatus: (status) => {
-          if (!isLatest()) return;
+        storeFullStatus: (status) =>
           cacheUpdate(cacheKey, {
             curveStatus: status === "failed" && kept() ? null : status,
-          });
-        },
+          }),
         showHeadline: (headline) =>
           publishUS(formRef.current, headline, kept() ?? null),
-        // Any curve for these inputs shows, even one from an earlier
-        // request that finished after a later one failed.
         showFull: (result) => {
           const headline = cacheRef.current.get(cacheKey)?.headline;
           if (headline) publishUS(formRef.current, headline, result);
           setCurveStatus(null);
         },
-        showFullStatus: (status) => {
-          if (!isLatest()) return;
-          setCurveStatus(status === "failed" && kept() ? null : status);
-        },
+        showFullStatus: (status) =>
+          setCurveStatus(status === "failed" && kept() ? null : status),
         isCurrent: isShown,
         // An answer changed in the review may be passed over within
         // seconds; its curve waits until the user comes back to it.
         skipStaleFull: inPlace,
       });
+      usInFlightRef.current.set(cacheKey, run);
+      try {
+        await run;
+      } finally {
+        if (usInFlightRef.current.get(cacheKey) === run) {
+          usInFlightRef.current.delete(cacheKey);
+        }
+      }
     },
     [
       country,
@@ -364,6 +392,7 @@ function Calculator() {
   const cancelEditRecalc = useCallback(() => {
     if (editTimerRef.current !== null) clearTimeout(editTimerRef.current);
     editTimerRef.current = null;
+    editOwedRef.current = false;
     setEditPending(false);
   }, []);
   useEffect(() => cancelEditRecalc, [cancelEditRecalc]);
@@ -376,10 +405,11 @@ function Calculator() {
       setFormState(next);
       cancelEditRecalc();
       if (!calculatedRef.current || !isReadyToCalculate(next)) return;
-      // setFormState has shown a cached result; ask again only for what is
-      // missing, and not while its curve is on the way.
-      const cached = cacheRef.current.get(getCacheKey(next));
-      if (cached?.headline && (cached.result || cached.curveStatus === "loading")) {
+      // setFormState has shown a cached result, or the loading state of a
+      // request already out for these answers; ask only for what is missing.
+      const key = getCacheKey(next);
+      const cached = cacheRef.current.get(key);
+      if ((cached?.headline && cached.result) || usInFlightRef.current.has(key)) {
         return;
       }
       // Results shows its loading state until the headline is shown.
@@ -387,7 +417,8 @@ function Calculator() {
       editTimerRef.current = setTimeout(() => {
         editTimerRef.current = null;
         setEditPending(false);
-        // The latest answers, in case another change came in between.
+        // The latest answers, in case another change came in between;
+        // handleCalculate joins a request already out for them.
         if (isReadyToCalculate(formRef.current)) {
           handleCalculate(formRef.current, { inPlace: true }).catch(() => undefined);
         }
@@ -395,6 +426,21 @@ function Calculator() {
     },
     [setFormState, cancelEditRecalc, handleCalculate],
   );
+
+  // The US form stays on its review while the UK one shows, so a
+  // recalculation waiting to start would run out of sight; it runs on
+  // coming back instead.
+  useEffect(() => {
+    if (country !== "us") {
+      if (editTimerRef.current !== null) {
+        cancelEditRecalc();
+        editOwedRef.current = true;
+      }
+    } else if (editOwedRef.current) {
+      editOwedRef.current = false;
+      editInPlace((form) => form);
+    }
+  }, [country, cancelEditRecalc, editInPlace]);
 
   // Fill the form from a shared link once. A complete link calculates; an
   // incomplete one opens on the first question it leaves unanswered.
@@ -419,22 +465,18 @@ function Calculator() {
     }
   }, [pendingPrefillCalc, formState, handleCalculate]);
 
-  // Only the headline holds the page; the charts load after it. A US
-  // request counts only while it is for the answers on screen: an answer
-  // changed in the review can leave an earlier request running or failed
-  // behind a result already shown from the cache.
-  const savingsOnScreen =
-    savingsMutation.variables !== undefined &&
-    JSON.stringify({ country: "us", ...savingsMutation.variables }) ===
-      getCacheKey(formState);
+  // Only the headline holds the page; the charts load after it. The US
+  // status is that of the answers on screen: an answer changed in the review
+  // can leave another answer's request running or failed. A failed answer
+  // waiting to be asked again shows the wait, not the failure.
   const isCalculating =
     country === "uk"
       ? ukSavingsMutation.isPending
-      : savingsMutation.isPending && savingsOnScreen;
+      : headlineStatus === "loading";
   const hasError =
     country === "uk"
       ? ukSavingsMutation.isError
-      : savingsMutation.isError && savingsOnScreen;
+      : headlineStatus === "failed" && !editPending;
   const shownCurveStatus = country === "uk" ? ukCurveStatus : curveStatus;
 
   // Only show loading for US states - UK doesn't need to load regions

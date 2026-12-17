@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TIPPED_OCCUPATIONS } from "policyengine-household-wizard/us-household";
 import InputForm from "../InputForm";
@@ -606,6 +606,54 @@ describe("InputForm", () => {
       fireEvent.change(county, { target: { value: "" } });
       expect((onChange.mock.calls.at(-1)?.[0] as FormState).household.county).toBeNull();
       expect(screen.getByLabelText("County (optional)")).toHaveValue("");
+    });
+
+    it("keeps each state's cleared county field", () => {
+      const form = applySearchParams(
+        blankForm(2026),
+        "?amount=1000&income=75000&state=CA&county=LOS_ANGELES_COUNTY_CA&year=2026",
+      );
+      render(<Harness initial={form} prefilled />);
+      const location = screen.getByRole("combobox", { name: "Where you live" });
+      fireEvent.change(screen.getByLabelText("County (optional)"), { target: { value: "" } });
+      fireEvent.change(location, { target: { value: "NY" } });
+      fireEvent.change(screen.getByLabelText("County (optional)"), {
+        target: { value: "KINGS_COUNTY_NY" },
+      });
+      fireEvent.change(location, { target: { value: "CA" } });
+      expect(screen.getByLabelText("County (optional)")).toHaveValue("");
+    });
+
+    it("drops a field's Enter once the review has gone", async () => {
+      const { onCalculate } = renderReview();
+      const gift = screen.getByRole("spinbutton", { name: "Gift" });
+      fireEvent.change(gift, { target: { value: "2000" } });
+      fireEvent.keyDown(gift, { key: "Enter" });
+      fireEvent.click(screen.getByRole("button", { name: /Edit Gift/ }));
+      await act(() => new Promise((r) => setTimeout(r, 20)));
+      expect(onCalculate).not.toHaveBeenCalled();
+      expect(screen.getByRole("heading", { name: "Your gift" })).toBeInTheDocument();
+    });
+
+    it("drops a field's Enter once the review is hidden", async () => {
+      // The US form stays mounted, hidden, while the UK calculator shows.
+      const form = applySearchParams(
+        blankForm(2026),
+        "?amount=1000&income=75000&state=TX&year=2026",
+      );
+      const onCalculate = vi.fn();
+      const view = (hidden: boolean) => (
+        <div hidden={hidden}>
+          <Harness initial={form} prefilled onCalculate={onCalculate} />
+        </div>
+      );
+      const { rerender } = render(view(false));
+      const gift = screen.getByRole("spinbutton", { name: "Gift" });
+      fireEvent.change(gift, { target: { value: "2000" } });
+      fireEvent.keyDown(gift, { key: "Enter" });
+      rerender(view(true));
+      await act(() => new Promise((r) => setTimeout(r, 20)));
+      expect(onCalculate).not.toHaveBeenCalled();
     });
 
     it("changes a share of income in place, within 0% to 100%", () => {

@@ -115,7 +115,8 @@ function parseAmount(text: string): number | undefined {
  * A number that changes the form when the user leaves the field or presses
  * Enter, so a result is never recalculated for half-typed digits. Enter
  * also submits the form, as in the steps' fields, which calculates. Escape
- * puts back the saved answer.
+ * puts back the saved answer, as does leaving text the browser cannot read
+ * as a number (75000e), which it reports as empty.
  */
 function Amount({
   value,
@@ -139,19 +140,26 @@ function Amount({
     error,
     changed ? "Press Enter or leave the field to update the result." : hint,
   );
-  const commit = () => {
+  const commit = (input: HTMLInputElement) => {
     if (text === null) return;
     setText(null);
-    if (changed) onCommit(parseAmount(text));
+    if (changed && !input.validity.badInput) onCommit(parseAmount(text));
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
-      // Submitting now would calculate the saved answer: apply the typed
-      // one first, then submit once it has rendered.
       event.preventDefault();
-      commit();
-      const form = event.currentTarget.form;
-      setTimeout(() => form?.requestSubmit());
+      const input = event.currentTarget;
+      // Unreadable text stays for the user to fix.
+      if (input.validity.badInput) return;
+      // Submitting now would calculate the saved answer: apply the typed
+      // one first, then submit once it has rendered, unless the review has
+      // gone by then (Back, Edit, or the other country).
+      commit(input);
+      setTimeout(() => {
+        if (input.isConnected && !input.closest("[hidden]")) {
+          input.form?.requestSubmit();
+        }
+      });
     } else if (event.key === "Escape") {
       setText(null);
     }
@@ -171,7 +179,7 @@ function Amount({
           inputMode={money || suffix ? "decimal" : "numeric"}
           value={text ?? (saved === undefined ? "" : String(saved))}
           onChange={(event) => setText(event.target.value)}
-          onBlur={commit}
+          onBlur={(event) => commit(event.currentTarget)}
           onKeyDown={onKeyDown}
           min={0}
           max={max}
@@ -266,15 +274,17 @@ function LocationControl({
   const countyByState = useRef<Record<string, string | null>>(
     draft.state && draft.county ? { [draft.state]: draft.county } : {},
   );
-  // The state whose county was last changed here, so the county stays, with
+  // The states whose county was changed here, so the county stays, with
   // focus in it, once it is set back to "Not specified".
-  const [countyChangedIn, setCountyChangedIn] = useState<string | null>(null);
+  const [countyChangedIn, setCountyChangedIn] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   // The county shows where it changes the tax, or where one was chosen.
   const showCounty =
     counties.length > 0 &&
     (COUNTY_HINTS[state] !== undefined ||
       Boolean(draft.county) ||
-      (countyChangedIn !== null && countyChangedIn === draft.state));
+      countyChangedIn.has(state));
   const stateNotes = useNotes(errors.state);
   const countyNotes = useNotes(errors.county, COUNTY_HINTS[state]);
   return (
@@ -318,8 +328,11 @@ function LocationControl({
             value={draft.county ?? ""}
             onChange={(event) => {
               const county = event.target.value || null;
-              if (draft.state) countyByState.current[draft.state] = county;
-              setCountyChangedIn(draft.state);
+              const changedState = draft.state;
+              if (changedState) {
+                countyByState.current[changedState] = county;
+                setCountyChangedIn((states) => new Set(states).add(changedState));
+              }
               onChange((latest) => ({
                 ...latest,
                 household: { ...latest.household, county },
