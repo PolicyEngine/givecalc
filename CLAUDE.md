@@ -68,7 +68,8 @@ givecalc/                       # Repository root
 │   │   │   ├── InputForm.tsx  # US form on policyengine-household-wizard (gift, household, income, home, review)
 │   │   │   ├── household/     # One component per InputForm step
 │   │   │   ├── UKInputForm.tsx # UK input form (Gift Aid, region, income)
-│   │   │   ├── Results.tsx    # Metric cards, charts, methodology explainer
+│   │   │   ├── Results.tsx    # Cost headline, metric cards, charts, breakdown
+│   │   │   ├── faq/           # Questions below the results; figures from faqNumbers.json
 │   │   │   ├── TaxChart.tsx   # Net taxes vs donation (Recharts LineChart)
 │   │   │   ├── MarginalChart.tsx # Marginal savings rate (Recharts ComposedChart)
 │   │   │   └── TaxInfo.tsx    # Federal/state tax program information
@@ -127,7 +128,7 @@ givecalc/                       # Repository root
 2. **User enters donation info** (InputForm wizard step 1)
 3. **User enters household details** (InputForm wizard step 2)
 4. **Click "Calculate tax impact"** triggers API call via React Query mutation
-5. **Results render**: Metric cards + TaxChart + MarginalChart + methodology explainer
+5. **Results render**: Metric cards + TaxChart + MarginalChart, with the Questions (FAQ) below
 6. **Caching**: Client-side cache keyed on form state prevents redundant API calls
 
 ### Backend architecture
@@ -172,15 +173,23 @@ All entities must have consistent member lists.
 
 - `household_tax`: Total taxes (federal + state + local)
 - `household_benefits`: Total benefits (EITC, CTC, SNAP, etc.)
-- Net taxes = `household_tax - household_benefits`
+- Net taxes = `household_tax - household_benefits + premium_tax_credit_in_force`
+  (GiveCalc leaves the premium tax credit out; see `givecalc/calculations/tax.py`)
 
 ### Marginal tax savings
 
-Calculated using numpy's gradient on the backend:
+The curve's rate, which the marginal chart plots, uses numpy's gradient:
 ```python
 df["marginal_savings"] = -np.gradient(df.income_tax_after_donations) / \
                          np.gradient(df[donation_column])
 ```
+
+The "Average savings per extra dollar" card shows `/api/calculate`'s
+`marginal_savings_rate`, which for the US is `next_dollar_rate` in
+`api/main.py`. This averages net tax savings per dollar over a window
+above the gift ($100, wider for large absolute net taxes to reduce float32
+rounding). A central difference averages the rates on either side of a
+kink, such as the $1,000 non-itemizer cap.
 
 ## Household wizard
 

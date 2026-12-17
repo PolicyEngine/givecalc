@@ -1,8 +1,9 @@
 /**
  * The cost headline and bunching sentence.
  *
- * Figures in these examples come from policyengine-us 2.49.2 and
- * policyengine-uk 2.134.6 runs (2026-10-16 GiveCalc review).
+ * Figures in these examples come from policyengine-us 2.154.3 and
+ * policyengine-uk 2.134.6 runs of the 2026-10-16 GiveCalc review's
+ * households.
  */
 
 import { describe, it, expect } from "vitest";
@@ -23,6 +24,29 @@ function response(gift: number, savings: number): CalculateResponse {
 }
 
 describe("costHeadline", () => {
+  it("states the Iowa gain when savings exceed the gift", () => {
+    expect(costHeadline(response(10, 182.580078125), "USD", 2026)).toEqual({
+      headline: "Your $10 gift leaves you $173 better off in 2026.",
+      detail: "Lower taxes cover $183, or 1826% of the gift.",
+    });
+  });
+
+  it("states the Kansas tax increase", () => {
+    expect(costHeadline(response(100, -5), "USD", 2026)).toEqual({
+      headline: "Your $100 gift costs you $105 in 2026.",
+      detail: "Your taxes increase by $5 at this gift size.",
+    });
+  });
+
+  it("keeps small nonzero changes visible", () => {
+    expect(costHeadline(response(1, -0.05), "USD", 2026).detail).toBe(
+      "Your taxes increase by less than $1 at this gift size.",
+    );
+    expect(costHeadline(response(10, 10.05), "USD", 2026).headline).toBe(
+      "Your $10 gift leaves you less than $1 better off in 2026.",
+    );
+  });
+
   it("states the cost of giving a share of income", () => {
     const { headline, detail } = costHeadline(
       response(15_000, 1_589),
@@ -73,12 +97,12 @@ describe("bunchingSentence", () => {
   it("states the gain when bunching pays", () => {
     expect(
       bunchingSentence(
-        { everyYearSavings: 3_033, bunchedSavings: 5_853, gain: 2_820 },
+        { everyYearSavings: 3_021, bunchedSavings: 5_853, gain: 2_832 },
         15_000,
         2026,
       ),
     ).toBe(
-      "Giving $30,000 in 2026 and nothing in 2027 saves $2,820 more in tax than giving $15,000 in each year.",
+      "Giving $30,000 in 2026 and nothing in 2027 saves $2,832 more in tax than giving $15,000 in each year.",
     );
   });
 

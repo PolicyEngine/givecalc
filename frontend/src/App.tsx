@@ -293,8 +293,8 @@ function Calculator() {
 
       if (!cached?.headline) setPublished(null);
       setCurveStatus(null);
-      // The headline first, from two simulations; then the curve and the
-      // marginal rate, from the donation sweep.
+      // The headline first, from two simulations; then the curve, from the
+      // donation sweep, and the next-dollar rate, from a run above the gift.
       await fetchHeadlineFirst({
         cachedHeadline: cached?.headline,
         fetchHeadline: () => savingsMutation.mutateAsync(request),

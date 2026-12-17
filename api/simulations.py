@@ -145,7 +145,8 @@ def _run_now(compute: Callable[[], T]) -> Future:
 class PointMetrics:
     """One simulation of a household at one donation."""
 
-    # household_tax minus household_benefits.
+    # household_tax minus household_benefits. In the US, plus the premium
+    # tax credit, which GiveCalc leaves out (see givecalc.calculations.tax).
     net_tax: float
     household_net_income: float
     # US only: household_market_income plus household_benefits, where a
@@ -441,6 +442,38 @@ def _results(runs: Sequence[Started]) -> list:
     return results
 
 
+def start_points(
+    country: Country, runs: Sequence[tuple[dict, float]]
+) -> list[Started]:
+    """Start one simulation per (situation, donation), or share a cached or
+    running one.
+
+    Wait for them with ``point_results``, all together or a few at a time.
+    """
+    return [
+        _started(
+            lambda inline=False, situation=situation, donation=donation: (
+                POINT_CACHE.get_or_submit(
+                    point_key(country, situation, donation),
+                    lambda: _submit(
+                        _run_point,
+                        country,
+                        situation,
+                        donation,
+                        inline=inline,
+                    ),
+                )
+            )
+        )
+        for situation, donation in runs
+    ]
+
+
+def point_results(started: Sequence[Started]) -> list[PointMetrics]:
+    """Net tax and net income from started point runs, in order."""
+    return _results(started)
+
+
 def point_metrics_many(
     country: Country, runs: Sequence[tuple[dict, float]]
 ) -> list[PointMetrics]:
@@ -449,25 +482,7 @@ def point_metrics_many(
     Every missing run starts before any is waited on, so with workers they
     run at the same time.
     """
-    return _results(
-        [
-            _started(
-                lambda inline=False, situation=situation, donation=donation: (
-                    POINT_CACHE.get_or_submit(
-                        point_key(country, situation, donation),
-                        lambda: _submit(
-                            _run_point,
-                            country,
-                            situation,
-                            donation,
-                            inline=inline,
-                        ),
-                    )
-                )
-            )
-            for situation, donation in runs
-        ]
-    )
+    return point_results(start_points(country, runs))
 
 
 def point_metrics(
