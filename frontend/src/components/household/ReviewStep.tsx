@@ -51,13 +51,14 @@ function controlBorder(error?: string) {
 }
 
 /** Error and hint lines under a control, and the ids that describe it. */
-function useNotes(error?: string, hint?: ReactNode) {
+function useNotes(error?: string, hint?: ReactNode, hideHint = false) {
   const id = useId();
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
   const describedBy =
-    [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ") ||
-    undefined;
+    [error ? errorId : null, hint && !hideHint ? hintId : null]
+      .filter(Boolean)
+      .join(" ") || undefined;
   const notes = (
     <>
       {error && (
@@ -66,7 +67,12 @@ function useNotes(error?: string, hint?: ReactNode) {
         </span>
       )}
       {hint && (
-        <span id={hintId} className="block text-xs font-normal text-gray-500 mt-1">
+        <span
+          id={hintId}
+          className="block text-xs font-normal text-gray-500 mt-1"
+          // Hidden, not removed, so nothing below it moves.
+          style={hideHint ? { visibility: "hidden" } : undefined}
+        >
           {hint}
         </span>
       )}
@@ -98,9 +104,11 @@ interface AmountProps {
   label?: string;
   labelledBy?: string;
   error?: string;
+  /**
+   * A note about the saved answer, such as its dollar figure. It is hidden,
+   * keeping its space, while another answer is being typed.
+   */
   hint?: ReactNode;
-  /** The hint while the field holds a number not yet applied. */
-  pendingHint?: ReactNode;
   money?: boolean;
   suffix?: string;
   max?: number;
@@ -132,7 +140,6 @@ function Amount({
   labelledBy,
   error,
   hint,
-  pendingHint,
   money = false,
   suffix,
   max,
@@ -164,10 +171,7 @@ function Amount({
           room: suffix ? "pr-7 pointer-fine:pr-28" : "pr-2.5 pointer-fine:pr-24",
         }
       : null;
-  const { describedBy, notes } = useNotes(
-    error,
-    pending && pendingHint !== undefined ? pendingHint : hint,
-  );
+  const { describedBy, notes } = useNotes(error, hint, pending !== null);
   const commit = (input: HTMLInputElement) => {
     const unreadableText = input.validity.badInput;
     setUnreadable(false);
@@ -301,14 +305,6 @@ function GiftControl({ form, onChange, labelId, errors }: ControlProps) {
         hint={
           hasIncome
             ? `${formatCurrency(giftAmount(form))} on the income you entered`
-            : undefined
-        }
-        // The figure is for the saved share until the typed one is applied.
-        // Shorter than the hint, so it never adds a line that would move
-        // Calculate when the field is left.
-        pendingHint={
-          hasIncome
-            ? `${formatCurrency(giftAmount(form))} for the saved ${form.pledge_percent}%`
             : undefined
         }
       />

@@ -583,33 +583,43 @@ describe("InputForm", () => {
       expect(screen.queryByText("Press Enter")).not.toBeInTheDocument();
     });
 
-    it("names the share its dollar figure is for while a new one is typed", () => {
+    it("hides the saved share's dollar figure, keeping its space, while a new one is typed", () => {
       const form = applySearchParams(
         blankForm(2026),
         "?pledge=10&income=75000&state=TX&year=2026",
       );
       render(<Harness initial={form} prefilled />);
       const share = screen.getByRole("spinbutton", { name: "Gift %" });
-      expect(screen.getByText("$7,500 on the income you entered")).toBeInTheDocument();
+      const figure = screen.getByText("$7,500 on the income you entered");
+      expect(share).toHaveAccessibleDescription("$7,500 on the income you entered");
       fireEvent.change(share, { target: { value: "20" } });
-      expect(screen.queryByText("$7,500 on the income you entered")).not.toBeInTheDocument();
+      // The same line stays, unseen, so nothing below it moves.
+      expect(figure).toBeInTheDocument();
+      expect(figure).toHaveTextContent("$7,500 on the income you entered");
+      expect(figure).not.toBeVisible();
       expect(share).toHaveAccessibleDescription(
-        "$7,500 for the saved 10% Press Enter or leave the field to apply this number.",
+        "Press Enter or leave the field to apply this number.",
       );
-      // Unreadable text keeps the figure for the saved share too.
+      fireEvent.keyDown(share, { key: "Escape" });
+      expect(figure).toBeVisible();
+      // Unreadable text hides it too.
       Object.defineProperty(share, "validity", {
         configurable: true,
         value: { badInput: true },
       });
       fireEvent.change(share, { target: { value: "" } });
-      expect(screen.getByText("$7,500 for the saved 10%")).toBeInTheDocument();
+      expect(figure).not.toBeVisible();
+      expect(share).toHaveAccessibleDescription(
+        "Not a number. Leaving the field puts back the last answer.",
+      );
       Object.defineProperty(share, "validity", {
         configurable: true,
         value: { badInput: false },
       });
       fireEvent.change(share, { target: { value: "20" } });
       fireEvent.blur(share);
-      expect(screen.getByText("$15,000 on the income you entered")).toBeInTheDocument();
+      expect(screen.getByText("$15,000 on the income you entered")).toBeVisible();
+      expect(share).toHaveAccessibleDescription("$15,000 on the income you entered");
     });
 
     it("says when the text typed is not a number", () => {
@@ -843,8 +853,17 @@ describe("InputForm", () => {
         } else {
           fireEvent.click(screen.getByRole("button", { name: "Edit Marital status" }));
           choose("Single");
-          while (!screen.queryByRole("heading", { name: "Review and calculate" })) next();
+          next(); // to income
+          next(); // to home costs
+          next(); // to the review
+          expect(
+            screen.getByRole("heading", { name: "Review and calculate" }),
+          ).toBeInTheDocument();
         }
+        expect(status()).toHaveValue("single");
+        expect(
+          screen.queryByLabelText("Your spouse's wages, not counting tips"),
+        ).not.toBeInTheDocument();
         expect(screen.queryByLabelText("Your spouse's age")).not.toBeInTheDocument();
         fireEvent.change(status(), { target: { value: "married" } });
         expect(screen.getByLabelText("Your spouse's age")).toHaveValue(38);
