@@ -599,6 +599,33 @@ describe("InputForm", () => {
       expect(screen.queryByText("Not a number")).not.toBeInTheDocument();
     });
 
+    it("says so when a field that was empty gets text that is not a number", () => {
+      renderReview();
+      fireEvent.change(screen.getByRole("combobox", { name: "Marital status" }), {
+        target: { value: "married" },
+      });
+      const age = screen.getByLabelText("Your spouse's age");
+      // A browser reads "e" as empty, so the value stays "" and React sends
+      // no change event: only the input event carries it.
+      Object.defineProperty(age, "validity", { value: { badInput: true } });
+      fireEvent.input(age, { target: { value: "" } });
+      expect(screen.getByText("Not a number")).toBeInTheDocument();
+      fireEvent.blur(age);
+      expect(screen.queryByText("Not a number")).not.toBeInTheDocument();
+    });
+
+    it("says a cleared field's unreadable text is not a number, not to press Enter", () => {
+      renderReview();
+      const gift = screen.getByRole("spinbutton", { name: "Gift" });
+      fireEvent.change(gift, { target: { value: "" } });
+      expect(screen.getByText("Press Enter")).toBeInTheDocument();
+      // Then "-", which the browser also reads as empty.
+      Object.defineProperty(gift, "validity", { value: { badInput: true } });
+      fireEvent.input(gift, { target: { value: "" } });
+      expect(screen.getByText("Not a number")).toBeInTheDocument();
+      expect(screen.queryByText("Press Enter")).not.toBeInTheDocument();
+    });
+
     it.each([
       ["38", "Enter"],
       ["13", "blur"],

@@ -163,10 +163,14 @@ function Amount({
       : null;
   const { describedBy, notes } = useNotes(error, hint);
   const commit = (input: HTMLInputElement) => {
+    const unreadableText = input.validity.badInput;
+    setUnreadable(false);
+    // The browser keeps unreadable text on screen while reporting the field
+    // as empty, so clear it: the saved answer shows instead.
+    if (unreadableText) input.value = "";
     if (text === null) return;
     setText(null);
-    setUnreadable(false);
-    if (changed && !input.validity.badInput) onCommit(parseAmount(text));
+    if (changed && !unreadableText) onCommit(parseAmount(text));
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
@@ -187,6 +191,7 @@ function Amount({
         }
       });
     } else if (event.key === "Escape") {
+      if (event.currentTarget.validity.badInput) event.currentTarget.value = "";
       setText(null);
       setUnreadable(false);
     }
@@ -209,6 +214,9 @@ function Amount({
             setText(event.target.value);
             setUnreadable(event.target.validity.badInput);
           }}
+          // Text the browser reads as empty in a field that was already
+          // empty (e, or -) changes no value, so React sends no onChange.
+          onInput={(event) => setUnreadable(event.currentTarget.validity.badInput)}
           onBlur={(event) => commit(event.currentTarget)}
           onKeyDown={onKeyDown}
           min={0}
