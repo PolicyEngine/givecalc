@@ -30,7 +30,7 @@ from givecalc.core.household import (
     donation_axes,
 )
 
-# Every variable the vendored wizard's V1 adapter can emit, and its entity.
+# Every variable the pinned wizard's V1 adapter can emit, and its entity.
 WIZARD_VARIABLES = {
     "age": "person",
     "is_tax_unit_dependent": "person",

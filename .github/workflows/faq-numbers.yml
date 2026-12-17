@@ -17,9 +17,8 @@ on:
       - "api/**"
       - "givecalc/**"
       # The script builds its requests from these (household.ts, api.ts,
-      # faqCases.ts and the vendored wizard).
+      # faqCases.ts and the wizard package).
       - "frontend/src/lib/**"
-      - "frontend/vendor/**"
       - frontend/package.json
       - frontend/bun.lock
       - frontend/scripts/write-faq-numbers.ts
