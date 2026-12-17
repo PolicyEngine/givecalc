@@ -11,7 +11,11 @@ import {
   fireEvent,
   act,
 } from "@testing-library/react";
-import type { FormState } from "../../lib/types";
+import { blankForm, type FormState } from "../../lib/types";
+import { applySearchParams } from "../../lib/urlState";
+
+/** A Texan on $75,000: with a gift, answers that can be calculated. */
+const TEXAN = applySearchParams(blankForm(2026), "?income=75000&state=TX&year=2026");
 
 vi.mock("../Header", () => ({ default: () => <div /> }));
 vi.mock("../TaxInfo", () => ({ default: () => <div /> }));
@@ -34,14 +38,26 @@ vi.mock("../InputForm", () => ({
     <div>
       <button
         onClick={() =>
-          setFormState({ ...formState, mode: "amount", donation_amount: 1000 })
+          setFormState({
+            ...formState,
+            household: TEXAN.household,
+            hasHomeCosts: TEXAN.hasHomeCosts,
+            mode: "amount",
+            donation_amount: 1000,
+          })
         }
       >
         form A
       </button>
       <button
         onClick={() =>
-          setFormState({ ...formState, mode: "amount", donation_amount: 2000 })
+          setFormState({
+            ...formState,
+            household: TEXAN.household,
+            hasHomeCosts: TEXAN.hasHomeCosts,
+            mode: "amount",
+            donation_amount: 2000,
+          })
         }
       >
         form B
@@ -100,6 +116,7 @@ vi.mock("../../lib/api", async (importOriginal) => {
 });
 
 import App from "../../App";
+import { calculateDonation, calculateSavings } from "../../lib/api";
 
 const LOADING = "Loading the chart across donation amounts...";
 const FAILED = "The chart could not load. Calculate again to retry.";
@@ -117,15 +134,28 @@ async function settle(fn: () => void) {
   });
 }
 
+/** Opens the app, which calculates nothing until the test asks. */
+async function mount() {
+  render(<App />);
+  await settle(() => {});
+  expect(calculateSavings).not.toHaveBeenCalled();
+  expect(calculateDonation).not.toHaveBeenCalled();
+}
+
 beforeEach(() => {
   slow.savingsA = false;
   for (const key of Object.keys(pending)) delete pending[key];
+  vi.mocked(calculateSavings).mockClear();
+  vi.mocked(calculateDonation).mockClear();
+  // The last test's answers stay in the URL, which would open the next
+  // test with a calculation.
+  window.history.replaceState(null, "", "/");
 });
 afterEach(cleanup);
 
 describe("curve status per form", () => {
   it("shows form A's failed curve when returning to A, not a spinner", async () => {
-    render(<App />);
+    await mount();
     await click("form A");
     await click("calc");
     await click("form B");
@@ -143,7 +173,7 @@ describe("curve status per form", () => {
 
   it("keeps form B loading while form A's later curve request fails", async () => {
     slow.savingsA = true;
-    render(<App />);
+    await mount();
     await click("form A");
     await click("calc");
     await click("form B");
@@ -162,60 +192,38 @@ describe("curve status per form", () => {
     expect(screen.queryAllByText(LOADING)).toHaveLength(0);
   });
 
-  it("ignores an earlier request's failure when Calculate is clicked twice", async () => {
+  it("asks once when Calculate is clicked twice", async () => {
     slow.savingsA = true;
-    render(<App />);
+    await mount();
     await click("form A");
     await click("calc");
     await click("calc");
-    await settle(() => {
-      pending["savings 1000"].resolve(headline(1000));
-      pending["savings 1000 again"].resolve(headline(1000));
-    });
+    expect(pending["savings 1000 again"]).toBeUndefined();
+    await settle(() => pending["savings 1000"].resolve(headline(1000)));
     expect(pending["full 1000"]).toBeDefined();
-    expect(pending["full 1000 again"]).toBeDefined();
 
-    await settle(() => pending["full 1000"].reject(new Error("first failed")));
+    // Once more while the chart loads: the request out for it is joined.
+    await click("calc");
+    expect(pending["full 1000 again"]).toBeUndefined();
     expect(screen.getAllByText(LOADING)).toHaveLength(2);
-    expect(screen.queryAllByText(FAILED)).toHaveLength(0);
+    await settle(() => pending["full 1000"].resolve(full(1000)));
+    expect(screen.getByTestId("tax-chart")).toBeInTheDocument();
+    expect(screen.queryAllByText(LOADING)).toHaveLength(0);
+  });
 
+  it("shows a joined request's failed chart, then asks again", async () => {
+    await mount();
+    await click("form A");
+    await click("calc");
+    await click("calc");
+    expect(pending["full 1000 again"]).toBeUndefined();
+    await settle(() => pending["full 1000"].reject(new Error("busy")));
+    expect(screen.queryAllByText(LOADING)).toHaveLength(0);
+    expect(screen.getAllByText(FAILED)).toHaveLength(2);
+
+    await click("calc");
+    expect(pending["full 1000 again"]).toBeDefined();
     await settle(() => pending["full 1000 again"].resolve(full(1000)));
-    expect(screen.getByTestId("tax-chart")).toBeInTheDocument();
-  });
-
-  it("shows an earlier request's chart when the later one fails", async () => {
-    slow.savingsA = true;
-    render(<App />);
-    await click("form A");
-    await click("calc");
-    await click("calc");
-    await settle(() => {
-      pending["savings 1000"].resolve(headline(1000));
-      pending["savings 1000 again"].resolve(headline(1000));
-    });
-    await settle(() => pending["full 1000"].resolve(full(1000)));
-    await settle(() =>
-      pending["full 1000 again"].reject(new Error("second failed")),
-    );
-    expect(screen.getByTestId("tax-chart")).toBeInTheDocument();
-    expect(screen.queryAllByText(FAILED)).toHaveLength(0);
-  });
-
-  it("shows an earlier request's chart that arrives after a later one failed", async () => {
-    slow.savingsA = true;
-    render(<App />);
-    await click("form A");
-    await click("calc");
-    await click("calc");
-    await settle(() => {
-      pending["savings 1000"].resolve(headline(1000));
-      pending["savings 1000 again"].resolve(headline(1000));
-    });
-    // The later request fails first; then the earlier one answers.
-    await settle(() =>
-      pending["full 1000 again"].reject(new Error("second failed")),
-    );
-    await settle(() => pending["full 1000"].resolve(full(1000)));
     expect(screen.getByTestId("tax-chart")).toBeInTheDocument();
     expect(screen.queryAllByText(FAILED)).toHaveLength(0);
   });

@@ -31,6 +31,8 @@ interface Props {
   /** The gift's share of income, when the gift was given as one. */
   pledgePercent?: number | null;
   bunching?: BunchingState | null;
+  /** Which answers the wait is for: a new one starts the clock again. */
+  progressKey?: string;
 }
 
 /** The answer in one sentence: what the gift costs after tax. */
@@ -160,10 +162,11 @@ export default function Results({
   year,
   pledgePercent = null,
   bunching = null,
+  progressKey,
 }: Props) {
   const fmt = (value: number) => formatCurrency(value, currency);
   if (isCalculating) {
-    return <CalculatingProgress isUK={currency === "GBP"} />;
+    return <CalculatingProgress key={progressKey} isUK={currency === "GBP"} />;
   }
 
   // The headline figures come from /api/savings when it has answered, and

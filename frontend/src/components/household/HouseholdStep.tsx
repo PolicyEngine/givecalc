@@ -1,62 +1,25 @@
 import {
   addPerson,
-  applyMaritalStatusChange,
   getAdults,
   getCountiesByState,
   getDependents,
   removePerson,
   updatePerson,
   type USHouseholdDraft,
-  type USPersonDraft,
 } from "policyengine-household-wizard/us-household";
-import { COUNTY_REQUIRED_STATES, orderPeople } from "../../lib/household";
+import {
+  COUNTY_HINTS,
+  COUNTY_REQUIRED_STATES,
+  DEFAULT_COUNTY_HINT,
+  changeMaritalStatus,
+  changeState,
+  orderPeople,
+} from "../../lib/household";
 import type { FormState, StateInfo } from "../../lib/types";
 import type { FieldErrors } from "../InputForm";
 import { Choice, NumberField, SelectField } from "./fields";
 
 const MAX_DEPENDENTS = 10;
-
-// Where PolicyEngine US taxes income by county. Elsewhere a blank county
-// adds no local income tax.
-const COUNTY_HINTS: Record<string, string> = {
-  NY: "New York City residents: pick your borough's county. Manhattan is New York County, Brooklyn is Kings County and Staten Island is Richmond County.",
-  MD: "Maryland's local income tax rate depends on your county.",
-  IN: "Indiana's county income tax rate depends on your county.",
-  OR: "Multnomah County residents pay its Preschool for All income tax.",
-  KY: "Jefferson County (Louisville) and Fayette County (Lexington) charge occupational license taxes on earnings.",
-};
-const DEFAULT_COUNTY_HINT = "Leave blank unless your county has its own income tax.";
-
-const SET_ASIDE = "givecalcFormerSpouse";
-
-/**
- * Marital status, keeping a removed spouse's answers. Choosing "Single" sets
- * the spouse aside in the draft's `extras`, which the wizard's adapters
- * ignore, so choosing "Married" again (or an arrow key passing over
- * "Single") restores their age and income.
- */
-function changeMaritalStatus(
-  draft: USHouseholdDraft,
-  status: "single" | "married",
-): USHouseholdDraft {
-  const { [SET_ASIDE]: setAside, ...extras } = draft.extras ?? {};
-  const spouse = getAdults(draft)[1];
-  if (status === "single" && spouse) {
-    return {
-      ...applyMaritalStatusChange(draft, status),
-      extras: { ...extras, [SET_ASIDE]: spouse },
-    };
-  }
-  if (status === "married" && setAside && getAdults(draft).length === 1) {
-    return {
-      ...draft,
-      maritalStatus: "married",
-      people: [...draft.people, setAside as USPersonDraft],
-      extras,
-    };
-  }
-  return applyMaritalStatusChange(draft, status);
-}
 
 interface Props {
   form: FormState;
@@ -84,14 +47,7 @@ export default function HouseholdStep({ form, setForm, states, errors }: Props) 
         label="State"
         value={state}
         error={errors.state}
-        onChange={(next) =>
-          setDraft({
-            ...draft,
-            state: next || null,
-            // A county belongs to one state.
-            county: next === draft.state ? draft.county : null,
-          })
-        }
+        onChange={(next) => setDraft(changeState(draft, next || null))}
       >
         <option value="">Select a state...</option>
         {states.map((option) => (

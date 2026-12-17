@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TIPPED_OCCUPATIONS } from "policyengine-household-wizard/us-household";
 import InputForm from "../InputForm";
@@ -263,10 +263,13 @@ describe("InputForm", () => {
     render(<Harness onCalculate={onCalculate} />);
     fillSingleNewYorker();
     expect(screen.getByRole("heading", { name: "Review and calculate" })).toBeInTheDocument();
-    expect(screen.getByText("10% of income ($15,000)")).toBeInTheDocument();
-    expect(screen.getByText("New York")).toBeInTheDocument();
-    expect(screen.getByText("Single")).toBeInTheDocument();
-    expect(screen.getByText("$150,000")).toBeInTheDocument();
+    // The gift, location, marital status and wages show in their controls.
+    expect(screen.getByRole("spinbutton", { name: "Gift %" })).toHaveValue(10);
+    expect(screen.getByText("$15,000 on the income you entered")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Where you live" })).toHaveValue("NY");
+    expect(screen.getByRole("combobox", { name: "Marital status" })).toHaveValue("single");
+    expect(screen.getByLabelText("Wages and salaries, not counting tips")).toHaveValue(150_000);
+    expect(screen.getByRole("button", { name: "Edit Age" })).toHaveTextContent("40");
     fireEvent.click(screen.getByRole("button", { name: "Calculate tax impact" }));
     expect(onCalculate).toHaveBeenCalledTimes(1);
   });
@@ -484,5 +487,424 @@ describe("InputForm", () => {
     const person = (onChange.mock.calls.at(-1)?.[0] as FormState).household.people[0];
     expect(person.tipIncome).toBeUndefined();
     expect(person.tippedOccupationCode).toBeUndefined();
+  });
+
+  describe("changing an answer in the review", () => {
+    /** A single Texan giving $1,000 on $75,000, opened on the review. */
+    function renderReview(onCalculate = vi.fn(), onChange = vi.fn()) {
+      const form = applySearchParams(
+        blankForm(2026),
+        "?amount=1000&income=75000&state=TX&year=2026",
+      );
+      render(
+        <Harness initial={form} prefilled onCalculate={onCalculate} onChange={onChange} />,
+      );
+      expect(screen.getByRole("heading", { name: "Review and calculate" })).toBeInTheDocument();
+      const last = () => onChange.mock.calls.at(-1)?.[0] as FormState;
+      return { onCalculate, onChange, last };
+    }
+
+    it("changes the state in place and stays on the review", () => {
+      const { last } = renderReview();
+      fireEvent.change(screen.getByRole("combobox", { name: "Where you live" }), {
+        target: { value: "MA" },
+      });
+      expect(last().household.state).toBe("MA");
+      expect(screen.getByRole("heading", { name: "Review and calculate" })).toBeInTheDocument();
+    });
+
+    it("asks for a county in place where one changes the tax", () => {
+      const { last } = renderReview();
+      expect(screen.queryByLabelText(/^County/)).not.toBeInTheDocument();
+      fireEvent.change(screen.getByRole("combobox", { name: "Where you live" }), {
+        target: { value: "MD" },
+      });
+      expect(screen.getByText("Choose your county.")).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText("County"), {
+        target: { value: "MONTGOMERY_COUNTY_MD" },
+      });
+      expect(last().household.county).toBe("MONTGOMERY_COUNTY_MD");
+      expect(screen.queryByText("Choose your county.")).not.toBeInTheDocument();
+    });
+
+    it("changes the gift when the field is left, not on each keystroke", () => {
+      const { onChange, last } = renderReview();
+      const gift = screen.getByRole("spinbutton", { name: "Gift" });
+      fireEvent.change(gift, { target: { value: "2500" } });
+      expect(onChange).not.toHaveBeenCalled();
+      fireEvent.blur(gift);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(last().donation_amount).toBe(2500);
+      // Leaving the field again, unchanged, changes nothing.
+      fireEvent.blur(gift);
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
+    it("puts the saved gift back on Escape", () => {
+      const { onChange } = renderReview();
+      const gift = screen.getByRole("spinbutton", { name: "Gift" });
+      fireEvent.change(gift, { target: { value: "2500" } });
+      fireEvent.keyDown(gift, { key: "Escape" });
+      expect(gift).toHaveValue(1000);
+      fireEvent.blur(gift);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("changes the gift on Enter, then calculates the new answer", async () => {
+      const user = userEvent.setup();
+      const { onCalculate, onChange, last } = renderReview();
+      const gift = screen.getByRole("spinbutton", { name: "Gift" });
+      await user.clear(gift);
+      await user.type(gift, "3000{Enter}");
+      expect(last().donation_amount).toBe(3000);
+      await waitFor(() => expect(onCalculate).toHaveBeenCalledTimes(1));
+      // The new answer was in the form before the calculation was asked for.
+      expect(onChange.mock.invocationCallOrder.at(-1)).toBeLessThan(
+        onCalculate.mock.invocationCallOrder[0],
+      );
+      expect(screen.getByRole("heading", { name: "Review and calculate" })).toBeInTheDocument();
+    });
+
+    it("says how to apply a number being typed, inside the field", () => {
+      const { onChange } = renderReview();
+      const gift = screen.getByRole("spinbutton", { name: "Gift" });
+      const hint = "Press Enter or leave the field to apply this number.";
+      fireEvent.change(gift, { target: { value: "1000.0" } });
+      // The same amount, written differently, is not a change.
+      expect(screen.queryByText("Press Enter")).not.toBeInTheDocument();
+      fireEvent.change(gift, { target: { value: "2000" } });
+      expect(gift).toHaveAccessibleDescription(hint);
+      // The note sits in the field's box, so nothing below it moves when
+      // it goes, as it does when a click elsewhere leaves the field.
+      expect(gift.parentElement).toContainElement(screen.getByText("Press Enter"));
+      fireEvent.change(gift, { target: { value: "1000.0" } });
+      fireEvent.blur(gift);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(screen.queryByText("Press Enter")).not.toBeInTheDocument();
+    });
+
+    it("hides the saved share's dollar figure, keeping its space, while a new one is typed", () => {
+      const form = applySearchParams(
+        blankForm(2026),
+        "?pledge=10&income=75000&state=TX&year=2026",
+      );
+      render(<Harness initial={form} prefilled />);
+      const share = screen.getByRole("spinbutton", { name: "Gift %" });
+      const figure = screen.getByText("$7,500 on the income you entered");
+      expect(share).toHaveAccessibleDescription("$7,500 on the income you entered");
+      // The same line stays in its place, so nothing below it moves. Without a
+      // layout here, the style stands for that: `display: none` would give up
+      // the space, and `opacity: 0` would leave the figure to screen readers.
+      const expectHiddenInPlace = () => {
+        expect(figure).toBeInTheDocument();
+        expect(figure).toHaveTextContent("$7,500 on the income you entered");
+        expect(figure).toHaveStyle({ visibility: "hidden" });
+        expect(figure).not.toHaveStyle({ display: "none" });
+      };
+      fireEvent.change(share, { target: { value: "20" } });
+      expectHiddenInPlace();
+      expect(share).toHaveAccessibleDescription(
+        "Press Enter or leave the field to apply this number.",
+      );
+      fireEvent.keyDown(share, { key: "Escape" });
+      expect(figure).toBeVisible();
+      // Unreadable text hides it too.
+      Object.defineProperty(share, "validity", {
+        configurable: true,
+        value: { badInput: true },
+      });
+      fireEvent.change(share, { target: { value: "" } });
+      expectHiddenInPlace();
+      expect(share).toHaveAccessibleDescription(
+        "Not a number. Leaving the field puts back the last answer.",
+      );
+      Object.defineProperty(share, "validity", {
+        configurable: true,
+        value: { badInput: false },
+      });
+      fireEvent.change(share, { target: { value: "20" } });
+      fireEvent.blur(share);
+      expect(screen.getByText("$15,000 on the income you entered")).toBeVisible();
+      expect(share).toHaveAccessibleDescription("$15,000 on the income you entered");
+    });
+
+    it("says when the text typed is not a number", () => {
+      renderReview();
+      const wages = screen.getByLabelText("Wages and salaries, not counting tips");
+      // A browser reads 75000e as empty, flagged as bad input.
+      Object.defineProperty(wages, "validity", { value: { badInput: true } });
+      fireEvent.change(wages, { target: { value: "" } });
+      expect(wages).toHaveAccessibleDescription(
+        "Not a number. Leaving the field puts back the last answer.",
+      );
+      expect(wages.parentElement).toContainElement(screen.getByText("Not a number"));
+      expect(screen.queryByText("Press Enter")).not.toBeInTheDocument();
+      fireEvent.blur(wages);
+      expect(wages).toHaveValue(75_000);
+      expect(screen.queryByText("Not a number")).not.toBeInTheDocument();
+    });
+
+    // As a browser does: the field reads as empty while it shows unreadable
+    // text, and writing its value replaces that text.
+    const typeUnreadable = (input: HTMLInputElement) => {
+      let unreadable = true;
+      const value = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!;
+      Object.defineProperty(input, "validity", {
+        configurable: true,
+        get: () => ({ badInput: unreadable }),
+      });
+      Object.defineProperty(input, "value", {
+        configurable: true,
+        get: () => value.get!.call(input),
+        set: (next: string) => {
+          unreadable = false;
+          value.set!.call(input, next);
+        },
+      });
+      // The value stays "", so React sends no change event: only the input
+      // event carries it.
+      fireEvent.input(input);
+    };
+
+    it.each(["blur", "Escape"])(
+      "says so when a field that was empty gets text that is not a number, and clears it on %s",
+      (leave) => {
+        renderReview();
+        fireEvent.change(screen.getByRole("combobox", { name: "Marital status" }), {
+          target: { value: "married" },
+        });
+        const age = screen.getByLabelText<HTMLInputElement>("Your spouse's age");
+        typeUnreadable(age);
+        expect(screen.getByText("Not a number")).toBeInTheDocument();
+        if (leave === "blur") fireEvent.blur(age);
+        else fireEvent.keyDown(age, { key: "Escape" });
+        expect(screen.queryByText("Not a number")).not.toBeInTheDocument();
+        // The saved answer is empty, so React leaves the field alone: the
+        // unreadable text goes only if the review clears it.
+        expect(age.validity.badInput).toBe(false);
+      },
+    );
+
+    it("says a cleared field's unreadable text is not a number, not to press Enter", () => {
+      renderReview();
+      const gift = screen.getByRole("spinbutton", { name: "Gift" });
+      fireEvent.change(gift, { target: { value: "" } });
+      expect(screen.getByText("Press Enter")).toBeInTheDocument();
+      // Then "-", which the browser also reads as empty.
+      typeUnreadable(gift as HTMLInputElement);
+      expect(screen.getByText("Not a number")).toBeInTheDocument();
+      expect(screen.queryByText("Press Enter")).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["38", "Enter"],
+      ["13", "blur"],
+    ])(
+      "keeps the spouse's age field on a return to the review (%s, %s)",
+      async (age, how) => {
+        const { onCalculate } = renderReview();
+        fireEvent.change(screen.getByRole("combobox", { name: "Marital status" }), {
+          target: { value: "married" },
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Back" }));
+        next();
+        expect(
+          screen.getByRole("heading", { name: "Review and calculate" }),
+        ).toBeInTheDocument();
+        const field = screen.getByLabelText("Your spouse's age");
+        fireEvent.change(field, { target: { value: age } });
+        if (how === "Enter") {
+          fireEvent.keyDown(field, { key: "Enter" });
+          await waitFor(() => expect(onCalculate).toHaveBeenCalledTimes(1));
+        } else {
+          fireEvent.blur(field);
+          expect(
+            screen.getByText("Your spouse's age must be at least 14."),
+          ).toBeInTheDocument();
+          // And on the next return, the age saved wrong still shows.
+          fireEvent.click(screen.getByRole("button", { name: "Back" }));
+          next();
+          expect(
+            screen.getByText("Your spouse's age must be at least 14."),
+          ).toBeInTheDocument();
+        }
+        expect(screen.getByLabelText("Your spouse's age")).toHaveValue(Number(age));
+      },
+    );
+
+    it("keeps a county while moving through the states and back", () => {
+      const { last } = renderReview();
+      const location = screen.getByRole("combobox", { name: "Where you live" });
+      fireEvent.change(location, { target: { value: "NY" } });
+      fireEvent.change(screen.getByLabelText("County (optional)"), {
+        target: { value: "KINGS_COUNTY_NY" },
+      });
+      fireEvent.change(location, { target: { value: "NJ" } });
+      expect(last().household.county).toBeNull();
+      expect(screen.queryByLabelText(/^County/)).not.toBeInTheDocument();
+      fireEvent.change(location, { target: { value: "NY" } });
+      expect(last().household.county).toBe("KINGS_COUNTY_NY");
+      expect(screen.getByLabelText("County (optional)")).toHaveValue("KINGS_COUNTY_NY");
+    });
+
+    it("keeps the county field once its county is cleared", () => {
+      const form = applySearchParams(
+        blankForm(2026),
+        "?amount=1000&income=75000&state=CA&county=LOS_ANGELES_COUNTY_CA&year=2026",
+      );
+      const onChange = vi.fn();
+      render(<Harness initial={form} prefilled onChange={onChange} />);
+      const county = screen.getByLabelText("County (optional)");
+      fireEvent.change(county, { target: { value: "" } });
+      expect((onChange.mock.calls.at(-1)?.[0] as FormState).household.county).toBeNull();
+      expect(screen.getByLabelText("County (optional)")).toHaveValue("");
+    });
+
+    it("keeps each state's cleared county field", () => {
+      const form = applySearchParams(
+        blankForm(2026),
+        "?amount=1000&income=75000&state=CA&county=LOS_ANGELES_COUNTY_CA&year=2026",
+      );
+      render(<Harness initial={form} prefilled />);
+      const location = screen.getByRole("combobox", { name: "Where you live" });
+      fireEvent.change(screen.getByLabelText("County (optional)"), { target: { value: "" } });
+      fireEvent.change(location, { target: { value: "NY" } });
+      fireEvent.change(screen.getByLabelText("County (optional)"), {
+        target: { value: "KINGS_COUNTY_NY" },
+      });
+      fireEvent.change(location, { target: { value: "CA" } });
+      expect(screen.getByLabelText("County (optional)")).toHaveValue("");
+    });
+
+    it("drops a field's Enter once the review has gone", async () => {
+      const { onCalculate } = renderReview();
+      const gift = screen.getByRole("spinbutton", { name: "Gift" });
+      fireEvent.change(gift, { target: { value: "2000" } });
+      fireEvent.keyDown(gift, { key: "Enter" });
+      fireEvent.click(screen.getByRole("button", { name: /Edit Gift/ }));
+      await act(() => new Promise((r) => setTimeout(r, 20)));
+      expect(onCalculate).not.toHaveBeenCalled();
+      expect(screen.getByRole("heading", { name: "Your gift" })).toBeInTheDocument();
+    });
+
+    it("drops a field's Enter once the review is hidden", async () => {
+      // The US form stays mounted, hidden, while the UK calculator shows.
+      const form = applySearchParams(
+        blankForm(2026),
+        "?amount=1000&income=75000&state=TX&year=2026",
+      );
+      const onCalculate = vi.fn();
+      const view = (hidden: boolean) => (
+        <div hidden={hidden}>
+          <Harness initial={form} prefilled onCalculate={onCalculate} />
+        </div>
+      );
+      const { rerender } = render(view(false));
+      const gift = screen.getByRole("spinbutton", { name: "Gift" });
+      fireEvent.change(gift, { target: { value: "2000" } });
+      fireEvent.keyDown(gift, { key: "Enter" });
+      rerender(view(true));
+      await act(() => new Promise((r) => setTimeout(r, 20)));
+      expect(onCalculate).not.toHaveBeenCalled();
+    });
+
+    it("keeps a field's Enter when only the field has gone", async () => {
+      const form = applySearchParams(
+        blankForm(2026),
+        "?amount=1000&income=75000&state=TX&married=1&spouse_age=38&spouse_income=20000&year=2026",
+      );
+      const onCalculate = vi.fn();
+      render(<Harness initial={form} prefilled onCalculate={onCalculate} />);
+      const wages = screen.getByLabelText("Your spouse's wages, not counting tips");
+      fireEvent.change(wages, { target: { value: "30000" } });
+      fireEvent.keyDown(wages, { key: "Enter" });
+      fireEvent.change(screen.getByRole("combobox", { name: "Marital status" }), {
+        target: { value: "single" },
+      });
+      expect(wages).not.toBeInTheDocument();
+      await waitFor(() => expect(onCalculate).toHaveBeenCalledTimes(1));
+    });
+
+    it("changes a share of income in place, within 0% to 100%", () => {
+      const form = applySearchParams(blankForm(2026), "?pledge=10&income=150000&state=NY");
+      const onChange = vi.fn();
+      render(<Harness initial={form} prefilled onChange={onChange} />);
+      const share = screen.getByRole("spinbutton", { name: "Gift %" });
+      fireEvent.change(share, { target: { value: "150" } });
+      fireEvent.blur(share);
+      expect((onChange.mock.calls.at(-1)?.[0] as FormState).pledge_percent).toBe(100);
+    });
+
+    it("changes wages in place", () => {
+      const { last } = renderReview();
+      const wages = screen.getByLabelText("Wages and salaries, not counting tips");
+      fireEvent.change(wages, { target: { value: "90000" } });
+      fireEvent.blur(wages);
+      expect(last().household.people[0].employmentIncome).toBe(90_000);
+    });
+
+    it("asks a new spouse's age in place, and their wages", () => {
+      const { last } = renderReview();
+      fireEvent.change(screen.getByRole("combobox", { name: "Marital status" }), {
+        target: { value: "married" },
+      });
+      expect(last().household.maritalStatus).toBe("married");
+      expect(screen.getByText("Enter your spouse's age.")).toBeInTheDocument();
+      const age = screen.getByLabelText("Your spouse's age");
+      fireEvent.change(age, { target: { value: "38" } });
+      fireEvent.blur(age);
+      expect(last().household.people[1]).toMatchObject({ kind: "adult", age: 38 });
+      // The age stays to be changed again once it is valid.
+      expect(screen.getByLabelText("Your spouse's age")).toHaveValue(38);
+      expect(screen.getByLabelText("Your spouse's wages, not counting tips")).toBeInTheDocument();
+      expect(screen.getByLabelText("Your wages, not counting tips")).toHaveValue(75_000);
+    });
+
+    it.each(["review", "household step"])(
+      "asks a returning spouse's age in place after Married on the review (Single on the %s)",
+      (where) => {
+        const form = applySearchParams(
+          blankForm(2026),
+          "?amount=1000&income=75000&state=TX&married=1&spouse_age=38&spouse_income=20000&year=2026",
+        );
+        render(<Harness initial={form} prefilled />);
+        const status = () => screen.getByRole("combobox", { name: "Marital status" });
+        // A valid saved age stays in the Ages summary until asked for.
+        expect(screen.queryByLabelText("Your spouse's age")).not.toBeInTheDocument();
+        if (where === "review") {
+          fireEvent.change(status(), { target: { value: "single" } });
+        } else {
+          fireEvent.click(screen.getByRole("button", { name: "Edit Marital status" }));
+          choose("Single");
+          next(); // to income
+          next(); // to home costs
+          next(); // to the review
+          expect(
+            screen.getByRole("heading", { name: "Review and calculate" }),
+          ).toBeInTheDocument();
+        }
+        expect(status()).toHaveValue("single");
+        expect(
+          screen.queryByLabelText("Your spouse's wages, not counting tips"),
+        ).not.toBeInTheDocument();
+        expect(screen.queryByLabelText("Your spouse's age")).not.toBeInTheDocument();
+        fireEvent.change(status(), { target: { value: "married" } });
+        expect(screen.getByLabelText("Your spouse's age")).toHaveValue(38);
+        expect(screen.getByLabelText("Your spouse's wages, not counting tips")).toHaveValue(
+          20_000,
+        );
+      },
+    );
+
+    it.each([
+      ["Gift", "Your gift"],
+      ["Where you live", "Your household"],
+      ["Marital status", "Your household"],
+      ["Household income", "Your income"],
+    ])("still opens the step behind %s for the options not shown", (card, heading) => {
+      renderReview();
+      fireEvent.click(screen.getByRole("button", { name: `Edit ${card}` }));
+      expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+    });
   });
 });

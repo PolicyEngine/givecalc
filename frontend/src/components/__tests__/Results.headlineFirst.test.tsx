@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, act } from "@testing-library/react";
 import Results from "../Results";
 import type { CalculateResponse, Headline } from "../../lib/types";
 
@@ -152,4 +152,27 @@ describe("Results - explanations", () => {
       ).not.toBeInTheDocument();
     },
   );
+});
+
+describe("the wait for a headline", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    cleanup();
+  });
+
+  it("starts its clock again for a new answer, and keeps it for the same one", () => {
+    vi.useFakeTimers();
+    const props = { result: null, isCalculating: true, year: 2026 };
+    const { rerender } = render(<Results {...props} progressKey="massachusetts" />);
+    act(() => vi.advanceTimersByTime(31_000));
+    expect(screen.getByText("31s")).toBeInTheDocument();
+    expect(screen.getByText(/^Almost done/)).toBeInTheDocument();
+
+    rerender(<Results {...props} progressKey="massachusetts" />);
+    expect(screen.getByText("31s")).toBeInTheDocument();
+
+    rerender(<Results {...props} progressKey="new-york" />);
+    expect(screen.getByText("0s")).toBeInTheDocument();
+    expect(screen.queryByText(/^Almost done/)).not.toBeInTheDocument();
+  });
 });

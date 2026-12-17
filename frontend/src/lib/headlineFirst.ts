@@ -25,6 +25,12 @@ export interface HeadlineFirst<H, F> {
   showFullStatus: (status: FullStatus) => void;
   /** Whether the form still shows the request this call was made for. */
   isCurrent: () => boolean;
+  /**
+   * Skip the curve if the form has moved on by the time the headline
+   * arrives. The headline stays stored, so the curve is asked for when the
+   * form comes back to this request.
+   */
+  skipStaleFull?: boolean;
 }
 
 export async function fetchHeadlineFirst<H, F>(
@@ -36,6 +42,7 @@ export async function fetchHeadlineFirst<H, F>(
     steps.storeHeadline(headline);
   }
   if (steps.isCurrent()) steps.showHeadline(headline);
+  else if (steps.skipStaleFull) return;
 
   // The status belongs to this request, so a form shows its own curve's
   // status, not that of whichever request was made last.

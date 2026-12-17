@@ -9,6 +9,7 @@
  */
 
 import {
+  applyMaritalStatusChange,
   getAdults,
   getDependents,
   toV1HouseholdSituation,
@@ -122,6 +123,63 @@ export type StepId = (typeof STEP_IDS)[number];
  * would mean a particular one (the state's first), not "none".
  */
 export const COUNTY_REQUIRED_STATES: ReadonlySet<string> = new Set(["MD", "IN"]);
+
+/**
+ * Where PolicyEngine US taxes income by county, with what the county
+ * changes. Elsewhere a blank county adds no local income tax.
+ */
+export const COUNTY_HINTS: Readonly<Record<string, string>> = {
+  NY: "New York City residents: pick your borough's county. Manhattan is New York County, Brooklyn is Kings County and Staten Island is Richmond County.",
+  MD: "Maryland's local income tax rate depends on your county.",
+  IN: "Indiana's county income tax rate depends on your county.",
+  OR: "Multnomah County residents pay its Preschool for All income tax.",
+  KY: "Jefferson County (Louisville) and Fayette County (Lexington) charge occupational license taxes on earnings.",
+};
+export const DEFAULT_COUNTY_HINT =
+  "Leave blank unless your county has its own income tax.";
+
+/** A new state; a county belongs to one state, so it goes with a change. */
+export function changeState(
+  draft: USHouseholdDraft,
+  state: string | null,
+): USHouseholdDraft {
+  return {
+    ...draft,
+    state,
+    county: state === draft.state ? draft.county : null,
+  };
+}
+
+const SET_ASIDE = "givecalcFormerSpouse";
+
+/**
+ * Marital status, keeping a removed spouse's answers. Choosing "Single" sets
+ * the spouse aside in the draft's `extras`, which the wizard's adapters
+ * ignore, so choosing "Married" again (or an arrow key passing over
+ * "Single") restores their age and income. Adults stay before dependents.
+ */
+export function changeMaritalStatus(
+  draft: USHouseholdDraft,
+  status: "single" | "married",
+): USHouseholdDraft {
+  const { [SET_ASIDE]: setAside, ...extras } = draft.extras ?? {};
+  const spouse = getAdults(draft)[1];
+  if (status === "single" && spouse) {
+    return orderPeople({
+      ...applyMaritalStatusChange(draft, status),
+      extras: { ...extras, [SET_ASIDE]: spouse },
+    });
+  }
+  if (status === "married" && setAside && getAdults(draft).length === 1) {
+    return orderPeople({
+      ...draft,
+      maritalStatus: "married",
+      people: [...draft.people, setAside as USPersonDraft],
+      extras,
+    });
+  }
+  return orderPeople(applyMaritalStatusChange(draft, status));
+}
 
 /**
  * Wizard validation codes that only ask the user to confirm. A dependent
