@@ -599,20 +599,46 @@ describe("InputForm", () => {
       expect(screen.queryByText("Not a number")).not.toBeInTheDocument();
     });
 
-    it("says so when a field that was empty gets text that is not a number", () => {
-      renderReview();
-      fireEvent.change(screen.getByRole("combobox", { name: "Marital status" }), {
-        target: { value: "married" },
+    // As a browser does: the field reads as empty while it shows unreadable
+    // text, and writing its value replaces that text.
+    const typeUnreadable = (input: HTMLInputElement) => {
+      let unreadable = true;
+      const value = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!;
+      Object.defineProperty(input, "validity", {
+        configurable: true,
+        get: () => ({ badInput: unreadable }),
       });
-      const age = screen.getByLabelText("Your spouse's age");
-      // A browser reads "e" as empty, so the value stays "" and React sends
-      // no change event: only the input event carries it.
-      Object.defineProperty(age, "validity", { value: { badInput: true } });
-      fireEvent.input(age, { target: { value: "" } });
-      expect(screen.getByText("Not a number")).toBeInTheDocument();
-      fireEvent.blur(age);
-      expect(screen.queryByText("Not a number")).not.toBeInTheDocument();
-    });
+      Object.defineProperty(input, "value", {
+        configurable: true,
+        get: () => value.get!.call(input),
+        set: (next: string) => {
+          unreadable = false;
+          value.set!.call(input, next);
+        },
+      });
+      // The value stays "", so React sends no change event: only the input
+      // event carries it.
+      fireEvent.input(input);
+    };
+
+    it.each(["blur", "Escape"])(
+      "says so when a field that was empty gets text that is not a number, and clears it on %s",
+      (leave) => {
+        renderReview();
+        fireEvent.change(screen.getByRole("combobox", { name: "Marital status" }), {
+          target: { value: "married" },
+        });
+        const age = screen.getByLabelText<HTMLInputElement>("Your spouse's age");
+        typeUnreadable(age);
+        expect(screen.getByText("Not a number")).toBeInTheDocument();
+        if (leave === "blur") fireEvent.blur(age);
+        else fireEvent.keyDown(age, { key: "Escape" });
+        expect(screen.queryByText("Not a number")).not.toBeInTheDocument();
+        // The saved answer is empty, so React leaves the field alone: the
+        // unreadable text goes only if the review clears it.
+        expect(age.validity.badInput).toBe(false);
+      },
+    );
 
     it("says a cleared field's unreadable text is not a number, not to press Enter", () => {
       renderReview();
@@ -620,8 +646,7 @@ describe("InputForm", () => {
       fireEvent.change(gift, { target: { value: "" } });
       expect(screen.getByText("Press Enter")).toBeInTheDocument();
       // Then "-", which the browser also reads as empty.
-      Object.defineProperty(gift, "validity", { value: { badInput: true } });
-      fireEvent.input(gift, { target: { value: "" } });
+      typeUnreadable(gift as HTMLInputElement);
       expect(screen.getByText("Not a number")).toBeInTheDocument();
       expect(screen.queryByText("Press Enter")).not.toBeInTheDocument();
     });
