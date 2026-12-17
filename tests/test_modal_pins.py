@@ -4,7 +4,8 @@ CI tests the locked environment (``uv sync --locked``), and Modal caches its
 image layers, so an image that resolves its own versions deploys an untested
 one. modal_app.py therefore builds the API's image with ``Image.uv_sync``,
 which runs ``uv sync --frozen`` on this repository's pyproject.toml and
-uv.lock, and installs nothing else.
+uv.lock. Its only other install is Debian's ca-certificates package, which
+the first step asks APT to upgrade.
 
 These checks catch mistakes, such as a pasted ``pip_install`` or a second
 image; they do not try to stop code written to get around them.
@@ -17,7 +18,8 @@ Invariants:
   sync the lock, set the environment and add local files.
 - The chain's first step, and modal_app.py's only ``apt_install``, is
   ``apt_install("ca-certificates")``, which upgrades the system CA store
-  before anything downloads (see modal_app.py's docstring).
+  before ``uv_sync`` downloads the dependencies; APT itself fetches its
+  indexes and the package first (see modal_app.py's docstring).
 - That chain has exactly one ``uv_sync``, on the repository root, frozen
   (the default), with no extras or groups and with uv pinned to a release
   (``N.N.N``) at or after ``UV_WITHOUT_EMSIGN``, the first release whose
@@ -304,7 +306,7 @@ def test_api_image_is_debian_slim_plus_the_lock():
     )
     assert steps and is_ca_store_upgrade(steps[0]), (
         'the API image must start with apt_install("ca-certificates"), '
-        "so the CA store is upgraded before anything downloads"
+        "so the CA store is upgraded before uv_sync downloads dependencies"
     )
     for step in steps:
         if step.func.attr != "env":

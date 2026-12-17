@@ -89,7 +89,8 @@ versions. Commit the artifact from the job's run on the PR's latest commit,
 then merge. Untested here: Dependabot's first run; whether it proposes a
 core release without a model release; what it does to its PR after someone
 pushes that commit, or when a newer release supersedes it; and whether the
-image's uv 0.11.7 reads a lock that Dependabot's uv writes.
+image's uv (the `uv_version` pin in `modal_app.py`) reads a lock that
+Dependabot's uv writes.
 
 Dependabot targets those three packages, but its relock can also move
 packages a new release needs. Nothing else moves the other packages in

@@ -14,10 +14,13 @@ Before the sync, the image upgrades Debian's ca-certificates, so that it
 stops trusting "emSign ECC Root CA - G3": the private keys of intermediate
 certificates under that root are recoverable (issue #96). The base's
 package, 20230311+deb12u1, trusts the root; Debian LTS's 20250419~deb12u2
-(DLA-4845-1) doesn't, and ``apt_install`` upgrades an installed package. uv
-is pinned to a release whose bundled roots (webpki-root-certs 1.0.10 and
-later) leave it out; 0.11.7 bundled 1.0.6, which included it. certifi
-follows uv.lock and dropped the root in 2026.10.18.
+(DLA-4845-1) doesn't. ``apt_install`` installs the newest version the
+image's APT sources offer, which upgrades the package only if they carry the
+fixed one; if they don't, the step still succeeds and the root stays, so
+check the built image's store after a deploy. uv is pinned to a release
+whose bundled roots (webpki-root-certs 1.0.10 and later) leave it out;
+0.11.7 bundled 1.0.6, which included it. certifi follows uv.lock and dropped
+the root in 2026.10.18.
 
 Simulations run in SIMULATION_WORKERS processes (api.simulations), so a
 request's simulations run at once and concurrent requests do not queue on
