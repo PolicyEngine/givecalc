@@ -592,11 +592,17 @@ describe("InputForm", () => {
       const share = screen.getByRole("spinbutton", { name: "Gift %" });
       const figure = screen.getByText("$7,500 on the income you entered");
       expect(share).toHaveAccessibleDescription("$7,500 on the income you entered");
+      // The same line stays in its place, so nothing below it moves. Without a
+      // layout here, the style stands for that: `display: none` would give up
+      // the space, and `opacity: 0` would leave the figure to screen readers.
+      const expectHiddenInPlace = () => {
+        expect(figure).toBeInTheDocument();
+        expect(figure).toHaveTextContent("$7,500 on the income you entered");
+        expect(figure).toHaveStyle({ visibility: "hidden" });
+        expect(figure).not.toHaveStyle({ display: "none" });
+      };
       fireEvent.change(share, { target: { value: "20" } });
-      // The same line stays, unseen, so nothing below it moves.
-      expect(figure).toBeInTheDocument();
-      expect(figure).toHaveTextContent("$7,500 on the income you entered");
-      expect(figure).not.toBeVisible();
+      expectHiddenInPlace();
       expect(share).toHaveAccessibleDescription(
         "Press Enter or leave the field to apply this number.",
       );
@@ -608,7 +614,7 @@ describe("InputForm", () => {
         value: { badInput: true },
       });
       fireEvent.change(share, { target: { value: "" } });
-      expect(figure).not.toBeVisible();
+      expectHiddenInPlace();
       expect(share).toHaveAccessibleDescription(
         "Not a number. Leaving the field puts back the last answer.",
       );
@@ -800,6 +806,23 @@ describe("InputForm", () => {
       rerender(view(true));
       await act(() => new Promise((r) => setTimeout(r, 20)));
       expect(onCalculate).not.toHaveBeenCalled();
+    });
+
+    it("keeps a field's Enter when only the field has gone", async () => {
+      const form = applySearchParams(
+        blankForm(2026),
+        "?amount=1000&income=75000&state=TX&married=1&spouse_age=38&spouse_income=20000&year=2026",
+      );
+      const onCalculate = vi.fn();
+      render(<Harness initial={form} prefilled onCalculate={onCalculate} />);
+      const wages = screen.getByLabelText("Your spouse's wages, not counting tips");
+      fireEvent.change(wages, { target: { value: "30000" } });
+      fireEvent.keyDown(wages, { key: "Enter" });
+      fireEvent.change(screen.getByRole("combobox", { name: "Marital status" }), {
+        target: { value: "single" },
+      });
+      expect(wages).not.toBeInTheDocument();
+      await waitFor(() => expect(onCalculate).toHaveBeenCalledTimes(1));
     });
 
     it("changes a share of income in place, within 0% to 100%", () => {
