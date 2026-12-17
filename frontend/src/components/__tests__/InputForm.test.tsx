@@ -565,20 +565,75 @@ describe("InputForm", () => {
       expect(screen.getByRole("heading", { name: "Review and calculate" })).toBeInTheDocument();
     });
 
-    it("says how to apply a number being typed", () => {
+    it("says how to apply a number being typed, inside the field", () => {
       const { onChange } = renderReview();
       const gift = screen.getByRole("spinbutton", { name: "Gift" });
-      const hint = "Press Enter or leave the field to update the result.";
+      const hint = "Press Enter or leave the field to apply this number.";
       fireEvent.change(gift, { target: { value: "1000.0" } });
       // The same amount, written differently, is not a change.
-      expect(screen.queryByText(hint)).not.toBeInTheDocument();
+      expect(screen.queryByText("Press Enter")).not.toBeInTheDocument();
       fireEvent.change(gift, { target: { value: "2000" } });
       expect(gift).toHaveAccessibleDescription(hint);
+      // The note sits in the field's box, so nothing below it moves when
+      // it goes, as it does when a click elsewhere leaves the field.
+      expect(gift.parentElement).toContainElement(screen.getByText("Press Enter"));
       fireEvent.change(gift, { target: { value: "1000.0" } });
       fireEvent.blur(gift);
       expect(onChange).not.toHaveBeenCalled();
-      expect(screen.queryByText(hint)).not.toBeInTheDocument();
+      expect(screen.queryByText("Press Enter")).not.toBeInTheDocument();
     });
+
+    it("says when the text typed is not a number", () => {
+      renderReview();
+      const wages = screen.getByLabelText("Wages and salaries, not counting tips");
+      // A browser reads 75000e as empty, flagged as bad input.
+      Object.defineProperty(wages, "validity", { value: { badInput: true } });
+      fireEvent.change(wages, { target: { value: "" } });
+      expect(wages).toHaveAccessibleDescription(
+        "Not a number. Leaving the field puts back the last answer.",
+      );
+      expect(wages.parentElement).toContainElement(screen.getByText("Not a number"));
+      expect(screen.queryByText("Press Enter")).not.toBeInTheDocument();
+      fireEvent.blur(wages);
+      expect(wages).toHaveValue(75_000);
+      expect(screen.queryByText("Not a number")).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["38", "Enter"],
+      ["13", "blur"],
+    ])(
+      "keeps the spouse's age field on a return to the review (%s, %s)",
+      async (age, how) => {
+        const { onCalculate } = renderReview();
+        fireEvent.change(screen.getByRole("combobox", { name: "Marital status" }), {
+          target: { value: "married" },
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Back" }));
+        next();
+        expect(
+          screen.getByRole("heading", { name: "Review and calculate" }),
+        ).toBeInTheDocument();
+        const field = screen.getByLabelText("Your spouse's age");
+        fireEvent.change(field, { target: { value: age } });
+        if (how === "Enter") {
+          fireEvent.keyDown(field, { key: "Enter" });
+          await waitFor(() => expect(onCalculate).toHaveBeenCalledTimes(1));
+        } else {
+          fireEvent.blur(field);
+          expect(
+            screen.getByText("Your spouse's age must be at least 14."),
+          ).toBeInTheDocument();
+          // And on the next return, the age saved wrong still shows.
+          fireEvent.click(screen.getByRole("button", { name: "Back" }));
+          next();
+          expect(
+            screen.getByText("Your spouse's age must be at least 14."),
+          ).toBeInTheDocument();
+        }
+        expect(screen.getByLabelText("Your spouse's age")).toHaveValue(Number(age));
+      },
+    );
 
     it("keeps a county while moving through the states and back", () => {
       const { last } = renderReview();
@@ -691,10 +746,15 @@ describe("InputForm", () => {
       expect(screen.getByLabelText("Your wages, not counting tips")).toHaveValue(75_000);
     });
 
-    it("still opens each question's step for the options not shown", () => {
+    it.each([
+      ["Gift", "Your gift"],
+      ["Where you live", "Your household"],
+      ["Marital status", "Your household"],
+      ["Household income", "Your income"],
+    ])("still opens the step behind %s for the options not shown", (card, heading) => {
       renderReview();
-      fireEvent.click(screen.getByRole("button", { name: "Edit Where you live" }));
-      expect(screen.getByRole("heading", { name: "Your household" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: `Edit ${card}` }));
+      expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
     });
   });
 });

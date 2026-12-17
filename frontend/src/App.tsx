@@ -212,7 +212,11 @@ function Calculator() {
     (newState: FormState) => {
       formRef.current = newState;
       setFormStateInternal(newState);
-      const cached = cacheRef.current.get(getCacheKey(newState));
+      // Answers that cannot be calculated show no result, not even one for
+      // an equal request (0% and 1% of $40 both ask about a $0 gift).
+      const cached = isReadyToCalculate(newState)
+        ? cacheRef.current.get(getCacheKey(newState))
+        : undefined;
       if (cached?.headline && showable(cached)) {
         publishUS(newState, cached.headline, cached.result ?? null);
       } else {
@@ -318,10 +322,13 @@ function Calculator() {
       }
       const running = usInFlightRef.current.get(cacheKey);
       if (running) return running;
-      // Publish only while the inputs still match what was calculated. An
-      // equivalent edit (10% of $160,000 rewritten as $16,000) keeps the
-      // same request, so label the result with the current inputs.
-      const isShown = () => getCacheKey(formRef.current) === cacheKey;
+      // Publish only while the inputs still match what was calculated, and
+      // can be calculated. An equivalent edit (10% of $160,000 rewritten as
+      // $16,000) keeps the same request, so label the result with the
+      // current inputs.
+      const isShown = () =>
+        getCacheKey(formRef.current) === cacheKey &&
+        isReadyToCalculate(formRef.current);
       const kept = () => cacheRef.current.get(cacheKey)?.result;
       const headlineFor = (status: FullStatus) => {
         cacheUpdate(cacheKey, { headlineStatus: status });
@@ -627,6 +634,7 @@ function Calculator() {
               isCalculating={
                 isCalculating || (country === "us" && editPending)
               }
+              progressKey={country === "uk" ? "uk" : getCacheKey(formState)}
               isLoadingCurve={shownCurveStatus === "loading"}
               curveFailed={shownCurveStatus === "failed"}
               currency={country === "uk" ? "GBP" : "USD"}

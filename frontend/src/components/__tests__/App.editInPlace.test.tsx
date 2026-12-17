@@ -85,13 +85,12 @@ async function settle() {
   await act(() => new Promise((r) => setTimeout(r, EDIT_IN_PLACE_DELAY_MS + 100)));
 }
 
+const TEXAS = "/?amount=1000&income=75000&state=TX&year=2026";
+const MARRIED = "/?amount=1000&income=75000&state=TX&married=1&spouse_age=38&spouse_income=20000&year=2026";
+
 /** Opens a Texan giving $1,000 on $75,000 and shows its result. */
-async function openTexas() {
-  window.history.replaceState(
-    null,
-    "",
-    "/?amount=1000&income=75000&state=TX&year=2026",
-  );
+async function openTexas(link = TEXAS) {
+  window.history.replaceState(null, "", link);
   const App = (await import("../../App")).default;
   render(<App />);
   await waitFor(() => expect(main().length).toBe(1));
@@ -107,9 +106,9 @@ const BANNER = /The calculation didn.t finish/;
 const CALCULATING = "Calculating...";
 const LOADING = "Loading the chart across donation amounts...";
 const FAILED = "The chart could not load. Calculate again to retry.";
-/** Sooner than a waiting recalculation would start, so a request seen by
- * then was asked for at once. */
-const AT_ONCE = { timeout: 300 };
+/** Waits a moment, far short of the in-place recalculation delay, so a
+ * request seen by then was asked for at once. */
+const soon = () => act(() => new Promise((r) => setTimeout(r, 50)));
 
 /** The curve for a headline of `savings` on the request's gift. */
 function curveFor(request: SavingsRequest, savings: number) {
@@ -174,7 +173,8 @@ describe("changing an answer in the review", () => {
     await settle();
     expect(main().length).toBe(1);
     fireEvent.keyDown(gift, { key: "Enter" });
-    await waitFor(() => expect(main().length).toBe(2), AT_ONCE);
+    await soon();
+    expect(main().length).toBe(2);
     expect(main()[1].request.donation_amount).toBe(2_000);
     fireEvent.blur(gift);
     await settle();
@@ -318,7 +318,8 @@ describe("changing an answer in the review", () => {
     await openTexas();
     fireEvent.change(location(), { target: { value: "MA" } });
     fireEvent.click(calculate());
-    await waitFor(() => expect(main().length).toBe(2), AT_ONCE);
+    await soon();
+    expect(main().length).toBe(2);
     await settle();
     expect(main().length).toBe(2);
     expect(stateOf(main()[1].request)).toBe("MA");
@@ -461,20 +462,122 @@ describe("changing an answer in the review", () => {
     await waitFor(() => expect(window.location.search).toContain("state=MA"));
   });
 
-  it("keeps saved wages when left holding text that is not a number", async () => {
+  it.each([
+    ["the gift", TEXAS, () => screen.getByRole("spinbutton", { name: "Gift" }), 1_000],
+    [
+      "wages",
+      TEXAS,
+      () => screen.getByLabelText("Wages and salaries, not counting tips"),
+      75_000,
+    ],
+    [
+      "a spouse's wages",
+      MARRIED,
+      () => screen.getByLabelText("Your spouse's wages, not counting tips"),
+      20_000,
+    ],
+  ])("keeps %s when left holding text that is not a number", async (_, link, field, saved) => {
+    await openTexas(link);
+    const submit = vi.spyOn(HTMLFormElement.prototype, "requestSubmit");
+    try {
+      const input = field();
+      // A browser reads 75000e as empty, flagged as bad input; jsdom cannot
+      // type it, so the flag is set by hand.
+      Object.defineProperty(input, "validity", { value: { badInput: true } });
+      fireEvent.change(input, { target: { value: "" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      await settle();
+      // Enter neither calculates nor puts the saved answer back: the text
+      // stays for the user to fix.
+      expect(submit).not.toHaveBeenCalled();
+      expect(input).toHaveValue(null);
+      expect(main().length).toBe(1);
+      fireEvent.blur(input);
+      expect(input).toHaveValue(saved);
+      await settle();
+      expect(main().length).toBe(1);
+      expect(
+        screen.getByText("Your $1,000 gift costs you $1,000 in 2026."),
+      ).toBeInTheDocument();
+    } finally {
+      submit.mockRestore();
+    }
+  });
+  it.each(["Enter", "Calculate"])(
+    "asks once on %s, and not again when that request fails",
+    async (how) => {
+      await openTexas();
+      const gift = screen.getByRole("spinbutton", { name: "Gift" });
+      fireEvent.change(gift, { target: { value: "2000" } });
+      if (how === "Enter") {
+        fireEvent.keyDown(gift, { key: "Enter" });
+      } else {
+        fireEvent.blur(gift);
+        fireEvent.click(calculate());
+      }
+      await soon();
+      expect(main().length).toBe(2);
+      // Fails before the in-place wait would have run out: had the wait
+      // been left running, it would ask again.
+      await act(async () => main()[1].reject(new Error("busy")));
+      await settle();
+      expect(main().length).toBe(2);
+      expect(screen.getByText(BANNER)).toBeInTheDocument();
+    },
+  );
+
+  it("shows no result for a share of income that cannot be calculated", async () => {
+    // 1% of $40 rounds to a $0 gift, the same request as 0%, which is no
+    // answer at all.
+    window.history.replaceState(null, "", "/?pledge=1&income=40&state=TX&year=2026");
+    const App = (await import("../../App")).default;
+    render(<App />);
+    await waitFor(() => expect(main().length).toBe(1));
+    expect(main()[0].request.donation_amount).toBe(0);
+    await resolve(0, 0);
+    await waitFor(() => expect(screen.getByText(/^Giving 1% of your income/)).toBeInTheDocument());
+
+    const share = screen.getByRole("spinbutton", { name: "Gift %" });
+    fireEvent.change(share, { target: { value: "" } });
+    fireEvent.blur(share);
+    expect(screen.queryByText(/^Giving/)).not.toBeInTheDocument();
+    expect(window.location.search).toContain("pledge=1");
+    await settle();
+    expect(main().length).toBe(1);
+
+    // Back to 1%: the result comes from the cache.
+    fireEvent.change(share, { target: { value: "1" } });
+    fireEvent.blur(share);
+    expect(screen.getByText(/^Giving 1% of your income/)).toBeInTheDocument();
+    await settle();
+    expect(main().length).toBe(1);
+  });
+
+  it("gives a share of income that cannot be calculated no request's wait or result", async () => {
+    window.history.replaceState(null, "", "/?pledge=1&income=40&state=TX&year=2026");
+    const App = (await import("../../App")).default;
+    render(<App />);
+    await waitFor(() => expect(main().length).toBe(1));
+    expect(screen.getByRole("heading", { name: CALCULATING })).toBeInTheDocument();
+
+    const share = screen.getByRole("spinbutton", { name: "Gift %" });
+    fireEvent.change(share, { target: { value: "" } });
+    fireEvent.blur(share);
+    expect(screen.queryByText(CALCULATING)).not.toBeInTheDocument();
+    await act(async () => main()[0].reject(new Error("busy")));
+    expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Giving/)).not.toBeInTheDocument();
+    expect(window.location.search).not.toContain("pledge=0");
+  });
+
+  it("starts the clock again for a new answer", async () => {
     await openTexas();
-    const wages = screen.getByLabelText("Wages and salaries, not counting tips");
-    // A browser reads 75000e as empty, flagged as bad input; jsdom cannot
-    // type it, so the flag is set by hand.
-    Object.defineProperty(wages, "validity", { value: { badInput: true } });
-    fireEvent.change(wages, { target: { value: "" } });
-    fireEvent.keyDown(wages, { key: "Enter" });
-    await settle();
-    expect(main().length).toBe(1);
-    fireEvent.blur(wages);
-    expect(wages).toHaveValue(75_000);
-    await settle();
-    expect(main().length).toBe(1);
-    expect(screen.getByText("Your $1,000 gift costs you $1,000 in 2026.")).toBeInTheDocument();
+    fireEvent.change(location(), { target: { value: "MA" } });
+    await waitFor(() => expect(main().length).toBe(2));
+    await waitFor(() => expect(screen.getByText("1s")).toBeInTheDocument(), {
+      timeout: 3_000,
+    });
+    fireEvent.change(location(), { target: { value: "NY" } });
+    expect(screen.getByText("0s")).toBeInTheDocument();
   });
 });

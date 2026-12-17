@@ -117,6 +117,11 @@ function parseAmount(text: string): number | undefined {
  * also submits the form, as in the steps' fields, which calculates. Escape
  * puts back the saved answer, as does leaving text the browser cannot read
  * as a number (75000e), which it reports as empty.
+ *
+ * While text is typed, a note inside the field's box says what to do with
+ * it. Inside the box, the note takes no line of its own, so nothing below
+ * moves when it goes: a click elsewhere leaves the field, and a button that
+ * moved from under the pointer would miss that click.
  */
 function Amount({
   value,
@@ -132,17 +137,35 @@ function Amount({
 }: AmountProps) {
   const id = useId();
   const suffixId = `${id}-suffix`;
+  const pendingId = `${id}-pending`;
   // What the user is typing; null shows the saved answer.
   const [text, setText] = useState<string | null>(null);
+  // Whether the browser cannot read the typed text as a number.
+  const [unreadable, setUnreadable] = useState(false);
   const saved = value ?? undefined;
   const changed = text !== null && parseAmount(text) !== saved;
-  const { describedBy, notes } = useNotes(
-    error,
-    changed ? "Press Enter or leave the field to update the result." : hint,
-  );
+  // Phone number pads have no Enter key, so "Press Enter" shows only with
+  // a mouse; leaving the field applies the number on a phone.
+  const pending = unreadable
+    ? {
+        label: "Not a number",
+        description: "Not a number. Leaving the field puts back the last answer.",
+        shown: "inline text-red-700",
+        room: suffix ? "pr-28" : "pr-24",
+      }
+    : changed
+      ? {
+          label: "Press Enter",
+          description: "Press Enter or leave the field to apply this number.",
+          shown: "hidden pointer-fine:inline text-gray-500",
+          room: suffix ? "pr-7 pointer-fine:pr-28" : "pr-2.5 pointer-fine:pr-24",
+        }
+      : null;
+  const { describedBy, notes } = useNotes(error, hint);
   const commit = (input: HTMLInputElement) => {
     if (text === null) return;
     setText(null);
+    setUnreadable(false);
     if (changed && !input.validity.badInput) onCommit(parseAmount(text));
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -153,15 +176,19 @@ function Amount({
       if (input.validity.badInput) return;
       // Submitting now would calculate the saved answer: apply the typed
       // one first, then submit once it has rendered, unless the review has
-      // gone by then (Back, Edit, or the other country).
+      // gone by then (Back, Edit, or the other country). The review, not
+      // the field, decides, as a field may change with its own answer.
+      const form = input.form;
+      const review = input.closest(".givecalc-review");
       commit(input);
       setTimeout(() => {
-        if (input.isConnected && !input.closest("[hidden]")) {
-          input.form?.requestSubmit();
+        if (review?.isConnected && !review.closest("[hidden]")) {
+          form?.requestSubmit();
         }
       });
     } else if (event.key === "Escape") {
       setText(null);
+      setUnreadable(false);
     }
   };
   return (
@@ -178,7 +205,10 @@ function Amount({
           type="number"
           inputMode={money || suffix ? "decimal" : "numeric"}
           value={text ?? (saved === undefined ? "" : String(saved))}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setText(event.target.value);
+            setUnreadable(event.target.validity.badInput);
+          }}
           onBlur={(event) => commit(event.currentTarget)}
           onKeyDown={onKeyDown}
           min={0}
@@ -191,11 +221,29 @@ function Amount({
                 undefined
           }
           aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
+          aria-describedby={
+            [describedBy, pending ? pendingId : null].filter(Boolean).join(" ") ||
+            undefined
+          }
           className={`${CONTROL_CLASS} ${controlBorder(error)} ${
             money ? "pl-6" : "pl-2.5"
-          } ${suffix ? "pr-7" : "pr-2.5"}`}
+          } ${pending?.room ?? (suffix ? "pr-7" : "pr-2.5")}`}
         />
+        {pending && (
+          <>
+            <span id={pendingId} className="sr-only">
+              {pending.description}
+            </span>
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute ${
+                suffix ? "right-7" : "right-2.5"
+              } top-1/2 -translate-y-1/2 text-xs font-normal ${pending.shown}`}
+            >
+              {pending.label}
+            </span>
+          </>
+        )}
         {suffix && (
           <span
             id={suffixId}
@@ -359,12 +407,17 @@ function LocationControl({
 function MaritalControl({ form, onChange, labelId, errors }: ControlProps) {
   const draft = form.household;
   const spouse = getAdults(draft)[1];
-  // A spouse added here keeps their age field until the review closes, so
-  // it does not vanish, with focus in it, once the age is filled in.
-  const [askedSpouseAge, setAskedSpouseAge] = useState(false);
   const spouseAgePath = spouse
     ? `people[${draft.people.findIndex((person) => person.id === spouse.id)}].age`
     : "";
+  // The spouse's age shows while it is missing or wrong, and, once shown,
+  // until the review closes, so it does not vanish, with focus in it, as
+  // soon as it is fixed.
+  const [askedSpouseAge, setAskedSpouseAge] = useState(false);
+  const showSpouseAge =
+    spouse !== undefined &&
+    (askedSpouseAge || spouse.age === null || errors[spouseAgePath] !== undefined);
+  if (showSpouseAge && !askedSpouseAge) setAskedSpouseAge(true);
   const { describedBy, notes } = useNotes(errors.maritalStatus);
   return (
     <>
@@ -374,7 +427,6 @@ function MaritalControl({ form, onChange, labelId, errors }: ControlProps) {
         onChange={(event) => {
           const status = event.target.value;
           if (status !== "single" && status !== "married") return;
-          if (status === "married") setAskedSpouseAge(true);
           onChange((latest) => ({
             ...latest,
             household: changeMaritalStatus(latest.household, status),
@@ -389,7 +441,7 @@ function MaritalControl({ form, onChange, labelId, errors }: ControlProps) {
         <option value="married">Married</option>
       </select>
       {notes}
-      {spouse && (askedSpouseAge || spouse.age === null) && (
+      {spouse && showSpouseAge && (
         <Amount
           label="Your spouse's age"
           value={spouse.age}

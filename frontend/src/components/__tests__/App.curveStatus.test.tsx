@@ -11,7 +11,11 @@ import {
   fireEvent,
   act,
 } from "@testing-library/react";
-import type { FormState } from "../../lib/types";
+import { blankForm, type FormState } from "../../lib/types";
+import { applySearchParams } from "../../lib/urlState";
+
+/** A Texan on $75,000: with a gift, answers that can be calculated. */
+const TEXAN = applySearchParams(blankForm(2026), "?income=75000&state=TX&year=2026");
 
 vi.mock("../Header", () => ({ default: () => <div /> }));
 vi.mock("../TaxInfo", () => ({ default: () => <div /> }));
@@ -34,14 +38,26 @@ vi.mock("../InputForm", () => ({
     <div>
       <button
         onClick={() =>
-          setFormState({ ...formState, mode: "amount", donation_amount: 1000 })
+          setFormState({
+            ...formState,
+            household: TEXAN.household,
+            hasHomeCosts: TEXAN.hasHomeCosts,
+            mode: "amount",
+            donation_amount: 1000,
+          })
         }
       >
         form A
       </button>
       <button
         onClick={() =>
-          setFormState({ ...formState, mode: "amount", donation_amount: 2000 })
+          setFormState({
+            ...formState,
+            household: TEXAN.household,
+            hasHomeCosts: TEXAN.hasHomeCosts,
+            mode: "amount",
+            donation_amount: 2000,
+          })
         }
       >
         form B
