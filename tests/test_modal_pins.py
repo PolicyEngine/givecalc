@@ -13,13 +13,17 @@ Invariants:
 - ``fastapi_app`` is defined once. The image it is decorated with is one
   module-level name, bound once (in the module's scope, or by a function
   that declares it ``global``), built from ``modal.Image.debian_slim`` for
-  the image's Python by a chain of calls that only sync the lock, set the
-  environment and add local files.
+  the image's Python by a chain of calls that only upgrade the CA store,
+  sync the lock, set the environment and add local files.
+- The chain's first step, and modal_app.py's only ``apt_install``, is
+  ``apt_install("ca-certificates")``, which upgrades the system CA store
+  before anything downloads (see modal_app.py's docstring).
 - That chain has exactly one ``uv_sync``, on the repository root, frozen
   (the default), with no extras or groups and with uv pinned to a release
-  (``N.N.N``). No ``env`` step sets ``PATH``, ``VIRTUAL_ENV``,
-  ``PYTHONHOME`` or a ``UV_`` variable, which could change what the sync
-  installs or which interpreter runs.
+  (``N.N.N``) at or after ``UV_WITHOUT_EMSIGN``, the first release whose
+  bundled roots leave out "emSign ECC Root CA - G3". No ``env`` step sets
+  ``PATH``, ``VIRTUAL_ENV``, ``PYTHONHOME`` or a ``UV_`` variable, which
+  could change what the sync installs or which interpreter runs.
 - Every ``.function`` or ``.cls`` call that the module's scope evaluates,
   or that is made on a ``modal.App`` or a name for one, is at the top
   level, and if it names an image it names that one. None takes ``**``
@@ -71,7 +75,6 @@ INSTALLERS = {
     "micromamba_install",
     "conda_install",
     "run_commands",
-    "apt_install",
     "dockerfile_commands",
     "run_function",
 }
@@ -80,8 +83,26 @@ INSTALLERS = {
 # interpreter runs, besides any ``UV_`` variable.
 ENVIRONMENT = {"PATH", "VIRTUAL_ENV", "PYTHONHOME"}
 
+# The first uv release whose bundled roots leave out "emSign ECC Root CA -
+# G3": uv's Cargo.lock locks webpki-root-certs 1.0.9 at 0.13.3 and 1.0.10,
+# which dropped the root, at 0.13.4.
+UV_WITHOUT_EMSIGN = (0, 13, 4)
+
+
+def is_ca_store_upgrade(call: ast.Call) -> bool:
+    """Whether ``call`` is ``.apt_install("ca-certificates")`` and nothing
+    more: the API image's first step, and modal_app.py's only apt_install."""
+    arguments = [ast.unparse(argument) for argument in call.args]
+    return (
+        call.func.attr == "apt_install"
+        and arguments == ["'ca-certificates'"]
+        and not call.keywords
+    )
+
+
 # The only steps the API's image may take after ``debian_slim``.
 IMAGE_STEPS = {
+    "apt_install",
     "uv_sync",
     "env",
     "workdir",
@@ -276,6 +297,15 @@ def test_api_image_is_debian_slim_plus_the_lock():
     assert isinstance(uv_version, ast.Constant) and re.fullmatch(
         r"\d+\.\d+\.\d+", str(uv_version.value)
     ), f"uv_version must name a release: {ast.unparse(uv_version)}"
+    release = tuple(int(part) for part in uv_version.value.split("."))
+    assert release >= UV_WITHOUT_EMSIGN, (
+        f"uv {uv_version.value} bundles roots that trust the compromised "
+        "emSign ECC Root CA - G3"
+    )
+    assert steps and is_ca_store_upgrade(steps[0]), (
+        'the API image must start with apt_install("ca-certificates"), '
+        "so the CA store is upgraded before anything downloads"
+    )
     for step in steps:
         if step.func.attr != "env":
             continue
@@ -387,6 +417,12 @@ def test_every_function_with_an_image_uses_the_api_image():
 def test_nothing_else_installs_packages():
     others = [c.func.attr for c in image_calls() if c.func.attr in INSTALLERS]
     assert not others, others
+    apt = [c for c in image_calls() if c.func.attr == "apt_install"]
+    assert len(apt) == 1 and is_ca_store_upgrade(apt[0]), (
+        "modal_app.py's only apt_install must be the API image's "
+        "ca-certificates upgrade: "
+        f"{[ast.unparse(c.func) + '(...)' for c in apt]}"
+    )
 
 
 # The image's platform, for the lock's environment markers: Modal's
