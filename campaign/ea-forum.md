@@ -1,4 +1,4 @@
-> Snapshot from GiveCalc's Giving Tuesday 2025 launch (written in late 2025). GiveCalc computed these figures then, before it fixed how it handles mortgage interest (#85, October 2026), and the files don't record the model version. GiveCalc's current answers differ, so don't reuse these figures.
+> As of Giving Tuesday, December 2, 2025: GiveCalc computed these figures then with policyengine-us; model version not recorded. They predate GiveCalc's mortgage-interest fix (#85, October 2026), and GiveCalc's current answers differ, so don't reuse them.
 
 > We corrected PolicyEngine's charity status, the donation line and the 2026 limit on itemized deductions here on 2026-11-17. We correct the live EA Forum and LessWrong posts made from this draft separately.
 
