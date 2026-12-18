@@ -1,3 +1,5 @@
+> This folder holds GiveCalc's Giving Tuesday 2025 campaign as written in late 2025. Its figures are a snapshot; each file with figures says so at the top.
+
 # GiveCalc v2 Launch Campaign
 
 **Launch Date:** Giving Tuesday 2025 (December 2, 2025)

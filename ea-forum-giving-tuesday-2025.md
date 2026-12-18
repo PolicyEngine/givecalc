@@ -1,3 +1,5 @@
+> Snapshot from GiveCalc's Giving Tuesday 2025 launch (written in late 2025). GiveCalc computed these figures then, before it fixed how it handles mortgage interest (#85, October 2026), and the files don't record the model version. GiveCalc's current answers differ, so don't reuse these figures.
+
 # GiveCalc 2.0: Calculate Your True Cost of Giving This Giving Tuesday
 
 ![GiveCalc cover](https://raw.githubusercontent.com/PolicyEngine/givecalc/main/docs/images/cover.png)
