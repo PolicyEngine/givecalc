@@ -10,8 +10,9 @@ GiveCalc helps donors understand the true cost of their charitable contributions
 - Calculate tax savings for any donation amount
 - Find the donation needed to achieve a target net income reduction
 - Support for all 50 states + DC (including NYC local taxes)
-- State-specific charitable tax credit programs (AZ, MS, VT, CO, NH)
 - Interactive charts showing tax impact across donation levels
+
+GiveCalc leaves out state tax credits that depend on which charity you give to, such as Arizona's and Mississippi's. The site's FAQ lists everything it leaves out.
 
 ## Architecture
 
