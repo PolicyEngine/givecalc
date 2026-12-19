@@ -148,7 +148,6 @@ def test_washington_capital_gains_charitable_deduction():
     text = SITE_STATES["WA"]["description"]
     p = system.parameters("2026-01-01").gov.states.wa.tax.income.capital_gains
     charity = p.deductions.charitable
-    assert re.findall(r"\$[\d,]+", text) == [
-        f"${charity.exemption:,.0f}",
-        f"${charity.cap:,.0f}",
-    ]
+    assert (
+        f"above ${charity.exemption:,.0f}, up to ${charity.cap:,.0f}" in text
+    )
