@@ -7,22 +7,22 @@ Invariants:
   states and childless households. They are not universal: childcare-credit
   interactions can make savings negative or larger than the gift (see
   test_savings_wizard.py).
-- Monotonicity allows one rise on a Colorado or Minnesota curve, and only
-  between two curve points where policyengine-us switches the state's
-  itemization choice to itemizing, a choice that ignores the state's
-  subtraction for non-itemizers (see ITEMIZATION_CHOICE). The rise can be
-  no larger than the state income tax increase across those two points.
-  test_known_itemization_cliffs fails once policyengine-us fixes that, so
-  the allowance can go.
+- Before policyengine-us 2.187.1, a Colorado or Minnesota curve can rise
+  once where the model switches to itemizing without considering a state
+  subtraction. The rise can be no larger than the state income tax increase
+  across those two points. Newer versions must avoid both jumps.
 - Differential: the vectorized curve and a single-point simulation agree at
   every grid point, since both evaluate the same household.
 """
+
+from importlib.metadata import version
 
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
+from packaging.version import Version
 from policyengine_us import Simulation
 
 from api.main import app, us_situation
@@ -35,7 +35,7 @@ client = TestClient(app)
 # Float32 simulation outputs carry cents of noise at these magnitudes.
 TOLERANCE = 1.0
 
-# Net tax jumps up where policyengine-us switches an itemization choice to
+# Before 2.187.1, net tax jumps up when the model switches a choice to
 # itemizing, because the choice ignores a state subtraction for
 # non-itemizers. A taxpayer would elect the cheaper treatment, so the law
 # sets no such cliff. A curve in these states may rise once, where its
@@ -49,6 +49,7 @@ TOLERANCE = 1.0
 #   (Minn. Stat. 290.0132, subd. 7 and subd. 19(b)).
 # Upstream: PolicyEngine/policyengine-us#11282.
 ITEMIZATION_CHOICE = {"CO": "tax_unit_itemizes", "MN": "mn_itemizing"}
+LEGACY_ELECTION = Version(version("policyengine-us")) < Version("2.187.1")
 
 # Federal itemizing saves $0.04 and costs $388 of Colorado tax at a $9,320
 # gift.
@@ -140,13 +141,12 @@ def itemization_switch(body, curve):
 
 
 def check_net_tax_monotone(body, curve):
-    """Net tax may rise once, in a state in ITEMIZATION_CHOICE, between two
-    curve points where that choice switches to itemizing, and by no more
-    than the state income tax rises there. Returns the rises found."""
+    """Allow only the documented jumps on older models."""
     found = rises(curve)
     if not found:
         return found
     state = body["state_code"]
+    assert LEGACY_ELECTION, f"net tax rises in {state}: {found}"
     assert state in ITEMIZATION_CHOICE, f"net tax rises in {state}: {found}"
     assert len(found) == 1, f"net tax rises more than once: {found}"
     [(i, size)] = found
@@ -183,7 +183,7 @@ def test_calculate_invariants(h):
     )
     # Bounds.
     assert -TOLERANCE <= r["tax_savings"] <= gift + TOLERANCE
-    # Monotonicity along the curve, but for one itemization cliff.
+    # Only older models may have an itemization cliff.
     check_net_tax_monotone(body, r["curve"])
 
 
@@ -203,10 +203,11 @@ def test_known_itemization_cliffs(h, rise):
     response = client.post("/api/calculate", json=body)
     assert response.status_code == 200, response.text
     curve = response.json()["curve"]
+    if not LEGACY_ELECTION:
+        # The same gifts must no longer cause either net tax jump.
+        assert not rises(curve)
+        return
     found = check_net_tax_monotone(body, curve)
-    # Fails once policyengine-us counts the state subtraction in its
-    # itemization choice: then drop ITEMIZATION_CHOICE.
-    assert found, "cliff gone; drop ITEMIZATION_CHOICE"
     [(i, size)] = found
     # The rise spans the fixture's gift, just past the switch.
     gift = body["donation_amount"]
