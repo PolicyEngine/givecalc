@@ -28,7 +28,7 @@ def test_uk_request_reaches_the_right_nation(region, nation):
         year=2026,
     )
     simulation = create_uk_donation_simulation(uk_situation(request), 0)
-    assert simulation.calculate("country", 2026).decode_to_str()[0] == nation
+    assert simulation.calculate("country", 2026)[0] == nation
 
 
 @pytest.mark.skipif(
