@@ -2,10 +2,68 @@
 
 import pytest
 from fastapi.testclient import TestClient
+from policyengine_uk.system import system
 
-from api.main import app
+from api.main import app, uk_situation
+from api.schemas import UKCalculateRequest
+from givecalc.uk.tax import create_uk_donation_simulation
 
 client = TestClient(app)
+
+
+@pytest.mark.parametrize(
+    "region,nation",
+    [
+        ("LONDON", "ENGLAND"),
+        ("SCOTLAND", "SCOTLAND"),
+        ("WALES", "WALES"),
+        ("NORTHERN_IRELAND", "NORTHERN_IRELAND"),
+    ],
+)
+def test_uk_request_reaches_the_right_nation(region, nation):
+    request = UKCalculateRequest(
+        income={"employment_income": 70_000},
+        region=region,
+        gift_aid=1_000,
+        year=2026,
+    )
+    simulation = create_uk_donation_simulation(uk_situation(request), 0)
+    assert simulation.calculate("country", 2026).decode_to_str()[0] == nation
+
+
+@pytest.mark.skipif(
+    "household_energy_payment" not in system.variables,
+    reason="Household Energy Payment introduced in policyengine-uk 2.170.0",
+)
+def test_net_amounts_exclude_the_assumed_band_d_payment():
+    request = UKCalculateRequest(
+        income={"employment_income": 70_000},
+        region="LONDON",
+        gift_aid=1_000,
+        year=2026,
+    )
+    # Compare against the model left to assume Band D.
+    situation = uk_situation(request)
+    del situation["households"]["your household"]["household_energy_payment"]
+    model = create_uk_donation_simulation(situation, 0)
+    payment = model.calculate("household_energy_payment", 2026)[0]
+    assert payment == 100
+    net_tax = (
+        model.calculate("household_tax", 2026)[0]
+        - model.calculate("household_benefits", 2026)[0]
+        + payment
+    )
+    net_income = model.calculate("household_net_income", 2026)[0] - payment
+
+    response = client.post("/api/uk/calculate", json=request.model_dump())
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["baseline_net_tax"] == pytest.approx(net_tax, abs=0.01)
+    assert result["baseline_net_income"] == pytest.approx(net_income, abs=0.01)
+    assert result["curve"][0]["net_tax"] == pytest.approx(net_tax, abs=0.01)
+    assert result["curve"][0]["net_income"] == pytest.approx(
+        net_income, abs=0.01
+    )
 
 
 class TestUKRegionsEndpoint:

@@ -1,5 +1,7 @@
 """UK situation builder for PolicyEngine-UK simulations."""
 
+from policyengine_uk.system import system
+
 from givecalc.uk.constants import (
     UK_CURRENT_YEAR,
     UK_DEFAULT_AGE,
@@ -22,7 +24,7 @@ def create_uk_situation(
         employment_income (float): Employment income (wages/salary)
         self_employment_income (float): Self-employment income
         is_married (bool): Whether the person has a partner
-        region (str): UK region (ENGLAND, SCOTLAND, WALES, NORTHERN_IRELAND)
+        region (str): PolicyEngine region (e.g. LONDON, WALES)
         num_children (int): Number of dependent children
         year (int): Tax year for calculations (default: UK_CURRENT_YEAR)
 
@@ -92,5 +94,12 @@ def create_uk_situation(
             ],
         }
     )
+
+    # GiveCalc doesn't collect council tax band or reduction status. The
+    # model's default Band D would award the payment in England and Wales.
+    # Override it before both the point and curve simulations sum benefits.
+    if "household_energy_payment" in system.variables:
+        household = situation["households"]["your household"]
+        household["household_energy_payment"] = {tax_year: 0}
 
     return situation
