@@ -8,6 +8,7 @@ silently.
 
 import copy
 import re
+from operator import attrgetter
 
 import pytest
 from policyengine_us import Simulation
@@ -136,7 +137,8 @@ PERSON_AT_2_49_2 = {"de_additions", "ky_additions", "oh_other_add_backs"}
 def test_a_replaced_input_names_an_input_in_its_place(old, new):
     """The API refuses ``old`` and tells the caller to send ``new``: an
     input on the entity ``old`` was on. Where ``old`` remains, it is a total
-    that adds ``new`` and nothing else a caller can send."""
+    that adds ``new``. Any other input the caller can send must be named
+    separately in the hint."""
     replacement = system.variables[new]
     assert replacement.is_input_variable()
     assert _period_error(replacement, "2026") is None
@@ -146,9 +148,20 @@ def test_a_replaced_input_names_an_input_in_its_place(old, new):
     if total is not None:
         assert not total.is_input_variable()
         assert old not in WIZARD_COMPUTED_INPUTS
-        assert new in total.adds
-        others = [name for name in total.adds if name != new]
-        assert not any(system.variables[n].is_input_variable() for n in others)
+        sources = total.adds
+        if isinstance(sources, str):
+            # New York's additions now come from a dated parameter.
+            sources = attrgetter(sources)(system.parameters("2026-01-01"))
+        assert new in sources
+        others = {
+            name
+            for name in sources
+            if name != new and system.variables[name].is_input_variable()
+        }
+        if others:
+            assert old == "ok_additions"
+            assert others == {"form_4972_lumpsum_distributions"}
+            assert "form_4972_lumpsum_distributions" in REPLACEMENT_HINTS[old]
 
 
 OHIO_MILITARY_PAY = (
