@@ -159,7 +159,7 @@ the first person, so the household must not set that variable.
 The API checks the household's shape before simulating: at most 12 people;
 input variables (and those reviewed computed ones) on their own entities,
 read for `year`, and no total sent while anyone sends the input it is moved
-onto (the model moves it for the whole household);
+onto (the model can move it for the whole household);
 values of each variable's type for `year` only; one household, family, tax
 unit and SPM unit holding everyone, a `marital_units` collection (`{}` gives
 everyone their own unit; groups may not reuse a person's id), and a
@@ -191,8 +191,13 @@ without an age keeps the model's default).
 The older fields (`income`, `state_code`, `is_married`, `num_children`,
 `in_nyc`, `deductions`) still work in place of `household`.
 
-A value for an input that policyengine-us has replaced gets a 422 that names
-what to send instead. policyengine-us replaced 22 inputs the API accepted at
+For inputs accepted at policyengine-us 2.156.4, the API translates renamed
+fields and ignores retired ones after checking their entity, year and type.
+`RENAMED_INPUTS` and `RETIRED_INPUTS` in `givecalc/core/household.py` list
+these fields. The API always ignores `tuition_and_fees`.
+
+For earlier replacements the API still returns a 422 that names what to
+send instead. policyengine-us replaced 22 inputs the API accepted at
 2.49.2: the additions totals of 16 states, which now add each state's other
 additions input (send `ny_other_additions`, not `ny_additions`); five state
 inputs it removed for new ones (such as `il_schedule_m_additions`, now
