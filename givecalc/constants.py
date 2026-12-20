@@ -11,7 +11,13 @@ try:
 except PackageNotFoundError:
     PE_VERSION = "unknown"
 
-CURRENT_YEAR = date.today().year
+
+def current_year() -> int:
+    return date.today().year
+
+
+# Keep the import-time value for callers of the public constant.
+CURRENT_YEAR = current_year()
 
 # PolicyEngine brand colors (matching policyengine-app-v2)
 # Primary colors
