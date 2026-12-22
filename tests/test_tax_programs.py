@@ -209,7 +209,7 @@ def test_wisconsin_limits_the_credit_at_high_incomes():
         "WI",
         "GiveCalc applies the pre-2018 limit on itemized deductions that "
         "returns for high incomes in Wisconsin in 2026.",
-        "The 2026 federal 0.5% floor does not apply to it, and cash gifts "
+        "The 2026 federal 0.5% floor does not apply to the credit, and cash gifts "
         "generally count up to 50% of adjusted gross income (AGI) from 2026.",
     )
     situation = create_situation(1_000_000, state_code="WI", year=2026)
@@ -558,8 +558,8 @@ FLOOR = {
 def test_the_non_itemizer_deduction_lowers_state_tax_from_2026(filers, state):
     claims = {
         "HI": FLOOR["HI"],
-        "ID": "From 2026, the federal deduction for non-itemizers lowers "
-        "Idaho tax too.",
+        "ID": "From 2026, the federal deduction for non-itemizers generally "
+        "lowers Idaho tax too.",
         "OR": FLOOR["OR"],
     }
     follows = (
@@ -645,10 +645,13 @@ NOT_INCLUDED = {
 def test_states_that_allow_no_deduction(filers, state):
     name = STATE_NAMES[state]
     if state in NO_DEDUCTION:
+        # A gift that makes a filer itemize can unlock these two states'
+        # deductions for gambling losses.
+        do_not = "generally do not" if state in ("MI", "WV") else "do not"
         says(
             state,
             f"{name} allows no deduction for general charitable gifts, so "
-            f"they do not lower {name} tax, whether or not you itemize.",
+            f"they {do_not} lower {name} tax, whether or not you itemize.",
         )
     if state in NOT_INCLUDED:
         says(state, NOT_INCLUDED[state])
@@ -1271,6 +1274,27 @@ def test_south_carolina_threshold_is_higher_from_age_65():
 
     assert tax(0) == tax(3_000)
     assert tax(0) - tax(5_000) == pytest.approx(0.06 * 1_000, abs=1)
+
+
+def test_wisconsin_gives_heads_of_household_the_credit():
+    says(
+        "WI",
+        "The statute does not name heads of household, and GiveCalc gives "
+        "them the credit too.",
+    )
+    credits = []
+    for gift in (0, 10_000):
+        situation = create_situation(
+            200_000,
+            state_code="WI",
+            num_children=1,
+            mortgage_interest=20_000,
+            year=2026,
+        )
+        sim = create_donation_simulation(situation, gift)
+        assert sim.calculate("filing_status", 2026)[0] == "HEAD_OF_HOUSEHOLD"
+        credits.append(sim.calculate("wi_itemized_deduction_credit", 2026)[0])
+    assert credits[1] - credits[0] == pytest.approx(500, abs=1)
 
 
 def test_wisconsin_retirement_subtraction_rules_out_the_credit():

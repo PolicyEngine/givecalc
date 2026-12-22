@@ -193,9 +193,10 @@ state_programs:
     description: >-
       Idaho filers can deduct gifts as part of their federal itemized deductions, less state and
       local income or sales taxes, when that total exceeds the standard deduction. From 2026, the
-      federal deduction for non-itemizers lowers Idaho tax too. GiveCalc also counts it for
-      federal itemizers who take Idaho's standard deduction, which the state has not confirmed.
-      GiveCalc does not include Idaho credits for gifts to certain organizations or funds.
+      federal deduction for non-itemizers generally lowers Idaho tax too. GiveCalc also counts it
+      for federal itemizers who take Idaho's standard deduction, which the state has not
+      confirmed. GiveCalc does not include Idaho credits for gifts to certain organizations or
+      funds.
 
   KS:
     title: "Kansas Itemized Deduction"
@@ -397,9 +398,9 @@ state_programs:
   MI:
     title: "Michigan Deduction"
     description: >-
-      Michigan allows no deduction for general charitable gifts, so they do not lower Michigan
-      tax, whether or not you itemize. GiveCalc does not include Michigan's subtraction for gifts
-      to the Michigan Education Trust's tuition fund.
+      Michigan allows no deduction for general charitable gifts, so they generally do not lower
+      Michigan tax, whether or not you itemize. GiveCalc does not include Michigan's subtraction
+      for gifts to the Michigan Education Trust's tuition fund.
 
   NV:
     title: "Nevada"
@@ -472,9 +473,10 @@ state_programs:
   WV:
     title: "West Virginia Deduction"
     description: >-
-      West Virginia allows no deduction for general charitable gifts, so they do not lower West
-      Virginia tax, whether or not you itemize. GiveCalc does not include West Virginia's credits,
-      such as the one for gifts to certified Neighborhood Investment Program projects.
+      West Virginia allows no deduction for general charitable gifts, so they generally do not
+      lower West Virginia tax, whether or not you itemize. GiveCalc does not include West
+      Virginia's credits, such as the one for gifts to certified Neighborhood Investment Program
+      projects.
 
   WY:
     title: "Wyoming Deduction"
@@ -493,7 +495,8 @@ state_programs:
       Wisconsin allows no itemized deductions. Instead, whether or not you itemize on the federal
       return, a nonrefundable credit equals 5% of qualifying itemized deductions, charitable gifts
       included, above the Wisconsin standard deduction, which shrinks to zero as income rises. The
-      2026 federal 0.5% floor does not apply to it, and cash gifts generally count up to 50% of
+      statute does not name heads of household, and GiveCalc gives them the credit too. The 2026
+      federal 0.5% floor does not apply to the credit, and cash gifts generally count up to 50% of
       adjusted gross income (AGI) from 2026. GiveCalc applies the pre-2018 limit on itemized
       deductions that returns for high incomes in Wisconsin in 2026. Filers who claim Wisconsin's
       subtraction of up to $24,000 of retirement income for people aged 67 or older cannot claim
