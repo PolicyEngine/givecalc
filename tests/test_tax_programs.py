@@ -57,10 +57,12 @@ def says(state: str, *claims: str) -> None:
     """The description makes these claims in whole sentences, word for word.
 
     A claim that stopped partway would still match text that says the opposite.
+    Sentences claimed together must appear together, in that order.
     """
     entry = SITE_FEDERAL[0] if state == "US" else SITE_STATES[state]
     sentences = re.split(r"(?<=\.) (?=[A-Z])", entry["description"])
     for claim in claims:
+        assert claim in entry["description"]
         for sentence in re.split(r"(?<=\.) (?=[A-Z])", claim):
             assert sentence in sentences
             CHECKED.setdefault(state, set()).add(sentence)
@@ -323,6 +325,7 @@ ND_EDGE = {"wages_and_salaries": 66_000}
 HIGH_OWNER = {**OWNER, "wages_and_salaries": 400_000}
 MO_INVESTOR = {"interest_income": 150_000, "mortgage_interest": 8_000}
 NY_TOP = {"wages_and_salaries": 1_200_000}
+NY_HIGHEST = {"wages_and_salaries": 12_000_000}
 SC_PROPERTY = {
     "wages_and_salaries": 400_000,
     "is_married": True,
@@ -377,10 +380,11 @@ HOUSEHOLDS = [
     (["CO"], "single 200", SINGLE_200, [0, 9_900, 15_000]),
     (["CO"], "co business", CO_BUSINESS, [0, 5_000]),
     (["CO"], "co high business", CO_HIGH_BUSINESS, [0, 50_000]),
-    (["CO", "MD"], "high owner", HIGH_OWNER, [0, 10_000]),
+    (["CO", "DC", "MD", "MN"], "high owner", HIGH_OWNER, [0, 10_000]),
     (["MO"], "mo investor", MO_INVESTOR, [0, 5_000]),
     (["NE"], "single 200", SINGLE_200, [0, 9_800, 12_000]),
     (["NY"], "ny top", NY_TOP, [0, 100_000]),
+    (["NY"], "ny highest", NY_HIGHEST, [0, 1_000_000]),
     (["VT"], "owner", OWNER, [25_000]),
     (["WI"], "wi renter", WI_RENTER, [0, 1_000]),
     (["ND"], "nd couple", ND_COUPLE, [0, 2_000]),
@@ -542,13 +546,15 @@ def test_subtractions_that_leave_out_federally_deducted_gifts_are_named():
     """Neb. Rev. Stat. 77-2716(8)(b) and (22)(b); Iowa Code 422.7(33)."""
     says(
         "NE",
-        "It also leaves out Nebraska's subtractions for gifts to the state's "
+        "GiveCalc does not include Nebraska credits for gifts to certain "
+        "organizations or funds. It also leaves out Nebraska's subtractions for gifts to the state's "
         "Give to Enable Support Cash Fund and Medical Debt Relief Fund, which "
         "cover only amounts not deducted on the federal return.",
     )
     says(
         "IA",
-        "It also leaves out Iowa's subtraction for gifts to the state's "
+        "GiveCalc does not include Iowa credits for gifts to certain "
+        "organizations or funds. It also leaves out Iowa's subtraction for gifts to the state's "
         "injured veterans grant program, which covers only amounts not "
         "deducted on the federal return.",
     )
@@ -566,7 +572,8 @@ FLOOR = {
     "from 2026, which the state has not confirmed.",
     "MD": "Maryland counts gifts at the federal amount, after the 0.5% floor "
     "from 2026, and reduces itemized deductions by 7.5% of federal adjusted "
-    "gross income above $200,000.",
+    "gross income above $200,000 "
+    "($100,000 for married filing separately).",
     "MO": FEDERAL_AMOUNT,
     "NE": FEDERAL_AMOUNT,
     "NY": "New York counts gifts at the federal amount, after the 0.5% floor "
@@ -893,6 +900,11 @@ def test_minnesota_itemizers_and_the_subtraction(filers):
         f"starting at ${start.SINGLE:,.0f} of AGI in 2026 "
         f"(${start.SEPARATE:,.0f} for married filing separately).",
     )
+    # 3% of income from $244,400 to $337,800 and 10% above that.
+    deductions = filers[2026].get(
+        "mn_itemized_deductions", "MN", "high owner", 0
+    )
+    assert deductions == pytest.approx(28_000 - 2_802 - 6_220, abs=1)
     subtraction = "mn_charity_subtraction"
     case = ("MN", "renter", 10_000)
     assert filers[2025].get(subtraction, *case) == (10_000 - 500) / 2
@@ -950,8 +962,8 @@ def test_new_york_limits(filers):
         "$200,000 for joint filers.",
         "Above $1 million, the itemized deduction is 50% of your allowable "
         "charitable deductions, plus any college tuition deduction. Above $10 "
-        "million, the 50% becomes 25%.",
-        "GiveCalc leaves out the tuition deduction above $1 million.",
+        "million, the 50% becomes 25%. GiveCalc does not ask about college "
+        "tuition, so it leaves that deduction out.",
     )
     p = state_income_tax_parameters("NY").deductions.itemized.reduction
     start = p.incremental.lower.income_threshold
@@ -967,7 +979,11 @@ def test_new_york_limits(filers):
     assert deduction == 10_000 - 375
     deduction = filer.get("ny_itemized_deductions", "NY", "ny top", 100_000)
     assert deduction == pytest.approx(0.5 * (100_000 - 6_000), abs=1)
-    # When the model adds the tuition deduction, drop the last sentence.
+    deduction_25 = filer.get(
+        "ny_itemized_deductions", "NY", "ny highest", 1_000_000
+    )
+    assert deduction_25 == pytest.approx(0.25 * (1_000_000 - 60_000), abs=1)
+    # The model leaves tuition out above $1 million even when it is given.
     situation = create_situation(1_200_000, state_code="NY", year=2026)
     student = situation["people"]["you"]
     student["qualified_tuition_expenses"] = {2026: 10_000}
@@ -1075,8 +1091,13 @@ def test_dc_leaves_out_the_federal_cut_for_the_top_bracket(filers):
         "DC",
         "GiveCalc does not apply that rule to DC tax, so it can overstate DC "
         f"savings for filers with federal AGI above ${top.SINGLE:,.0f} "
-        f"(${top.JOINT:,.0f} for joint filers) in 2026.",
+        f"(${top.JOINT:,.0f} for joint filers, ${top.SEPARATE:,.0f} for "
+        "married filing separately) in 2026.",
     )
+    deductions = filers[2026].get(
+        "dc_itemized_deductions", "DC", "high owner", 0
+    )
+    assert deductions == pytest.approx(28_000 - 0.05 * 200_000, abs=1)
     cut = "itemized_taxable_income_deductions_reduction"
 
     def added(variable):
@@ -1324,7 +1345,7 @@ def test_south_carolina_drops_the_deduction_in_2026(filers):
         "itemized deductions, gifts included, exceed "
         f"${standard.SINGLE:,.0f} (${standard.HEAD_OF_HOUSEHOLD:,.0f} for "
         f"heads of household, ${standard.JOINT:,.0f} for joint filers), "
-        "or more from age 65.",
+        "or more from age 65. "
         "From 2026, South Carolina starts from federal adjusted gross income "
         "and allows no deduction for gifts.",
         "GiveCalc does not include South Carolina's credits for gifts to "
@@ -1525,3 +1546,6 @@ def test_every_sentence_is_checked(request):
         if sentence not in CHECKED.get(code, set())
     }
     assert not unchecked
+    for entry in entries.values():
+        sentences = re.split(r"(?<=\.) (?=[A-Z])", entry["description"])
+        assert len(sentences) == len(set(sentences))
