@@ -1,10 +1,10 @@
 {
   "api": "http://localhost:8000",
-  "generated": "2026-11-30",
+  "generated": "2026-12-22",
   "models": {
-    "policyengine-us": "2.156.4",
-    "policyengine-uk": "2.134.6",
-    "policyengine-core": "3.38.0"
+    "policyengine-us": "2.239.23",
+    "policyengine-uk": "3.11.1",
+    "policyengine-core": "3.49.37"
   },
   "us": {
     "california": {
@@ -251,11 +251,11 @@
       "response": {
         "year": 2025,
         "donation_amount": 1000,
-        "baseline_net_tax": 17368.07080078125,
-        "net_tax_at_donation": 17368.07080078125,
+        "baseline_net_tax": 17368.06982421875,
+        "net_tax_at_donation": 17368.06982421875,
         "tax_savings": 0,
-        "baseline_net_income": 57631.93115234375,
-        "net_income_after_donation": 56631.93115234375,
+        "baseline_net_income": 57631.93017578125,
+        "net_income_after_donation": 56631.93017578125,
         "bunching": null
       }
     },
@@ -854,11 +854,11 @@
       "response": {
         "year": 2026,
         "gift_aid": 1000,
-        "baseline_net_tax": 19022.646484375,
-        "net_tax_at_donation": 18772.646484375,
+        "baseline_net_tax": 19022.6015625,
+        "net_tax_at_donation": 18772.6015625,
         "tax_savings": 250,
-        "baseline_net_income": 50977.3515625,
-        "net_income_after_donation": 50227.3515625
+        "baseline_net_income": 50977.3984375,
+        "net_income_after_donation": 50227.3984375
       }
     },
     "basicRate": {
@@ -876,11 +876,11 @@
       "response": {
         "year": 2026,
         "gift_aid": 1000,
-        "baseline_net_tax": 6460.44775390625,
-        "net_tax_at_donation": 6460.44775390625,
+        "baseline_net_tax": 6460.4033203125,
+        "net_tax_at_donation": 6460.4033203125,
         "tax_savings": 0,
-        "baseline_net_income": 28539.552734375,
-        "net_income_after_donation": 27539.552734375
+        "baseline_net_income": 28539.59765625,
+        "net_income_after_donation": 27539.59765625
       }
     }
   }
