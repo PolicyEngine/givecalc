@@ -49,6 +49,7 @@ from givecalc.core.household import (  # noqa: E402
     DONATION_VARIABLE,
     GROUP_ENTITIES,
     MAX_PEOPLE,
+    BENEFIT_YEAR_START,
     MOVED_TOTALS,
     RENAMED_INPUTS,
     REPLACED_INPUTS,
@@ -774,7 +775,7 @@ def test_refuses_a_replaced_input_and_names_what_to_send(old):
     )
     assert len(errors) == 1, errors
     assert f": {old} is " in errors[0]
-    assert errors[0].endswith(f"; {REPLACEMENT_HINTS[old]}")
+    assert f"; {REPLACEMENT_HINTS[old]}" in errors[0]
     # Whole names: military_retirement_pay is also the start of
     # military_retirement_pay_survivors.
     assert all(re.search(rf"\b{name}\b", errors[0]) for name in replacements)
@@ -788,19 +789,132 @@ def test_takes_what_a_replaced_input_refusal_names(name):
     assert household_errors(household, 2026) == []
 
 
-@pytest.mark.parametrize("old", sorted(RETIRED_INPUTS))
-def test_refuses_a_retired_input_and_takes_what_the_message_names(old):
+# The inputs each message must name, with the collection each belongs in,
+# read from the formulas and documentation at policyengine-us 2.239.23.
+# test_model_contract runs the ones whose conditions change an answer.
+SEND_INSTEAD = {
+    "al_ui_quarters_with_wages": {
+        "people": {
+            "al_ui_base_period_wages",
+            "al_ui_high_quarter_wages",
+            "al_ui_second_high_quarter_wages",
+        }
+    },
+    "nj_unemployment_insurance_spouse_employed_when_claim_established": {
+        "people": {"nj_ui_dependent_count"}
+    },
+    "nj_unemployment_insurance_weeks_claimed": {
+        "people": {"weeks_unemployed"}
+    },
+    "ny_ui_weekly_hours_worked": {"people": {"ny_ui_gross_weekly_earnings"}},
+    "ut_ui_weeks_unemployed": {"people": {"weeks_unemployed"}},
+    "ga_investment_in_529_plan_deduction": {
+        "people": {
+            "investment_in_529_plan_indv",
+            "count_529_contribution_beneficiaries",
+        }
+    },
+    "mt_federal_itemized_personal_property_taxes": {
+        "tax_units": {"personal_property_taxes"}
+    },
+    "ny_pass_through_entity_tax_credit_claimed": {
+        "people": {
+            "ny_pass_through_entity_tax_direct_share",
+            "nyc_pass_through_entity_tax_direct_share",
+        }
+    },
+    "offered_aca_disqualifying_esi": {
+        "people": {
+            "offered_esi",
+            "esi_self_only_required_contribution",
+            "esi_family_coverage_offered",
+            "esi_family_required_contribution",
+            "esi_provides_minimum_value",
+            "esi_family_coverage_eligible",
+        }
+    },
+    "ok_adjustments": {
+        "tax_units": {"ok_other_adjustments"},
+        "people": {"military_service_income", "investment_in_529_plan_indv"},
+    },
+    "pell_grant_dependent_other_allowances": {
+        "people": {"pell_grant_dependent_income_tax_paid"}
+    },
+    "sc_tuition_credit": {
+        "people": {
+            "qualified_tuition_expenses",
+            "is_full_time_college_student",
+            "has_completed_first_four_years_of_postsecondary_education",
+            "has_felony_drug_conviction",
+        }
+    },
+    "sc_tuition_credit_eligible": {
+        "people": {
+            "is_full_time_college_student",
+            "has_completed_first_four_years_of_postsecondary_education",
+            "has_felony_drug_conviction",
+        }
+    },
+    "tax_unit_income_ami_ratio": {"households": {"county_fips"}},
+}
+LEAVE_OUT = {
+    "nj_unemployment_insurance_working_less_than_full_time",
+    "ut_ui_weekly_hours_worked",
+    "average_home_energy_use_in_state",
+    "co_ccap_is_in_entry_process",
+    "co_ccap_is_in_re_determination_process",
+    "nj_non_refundable_credits",
+    "pell_grant_dependent_available_income",
+    "pell_grant_head_allowances",
+    "pell_grant_primary_income",
+    "tuition_and_fees",
+}
+
+
+def named_to_send(message):
+    """The inputs a message says to send, by the collection it names."""
+    sent = re.search(r"; send (.*?) instead", message)
+    if sent is None:
+        return {}
+    return {
+        place: set(re.findall(r"[a-z0-9]+(?:_[a-z0-9]+)+", names))
+        for names, place in re.findall(r"([^()]*) \(in (\w+)\)", sent[1])
+    }
+
+
+def refusal(old, year="2026"):
+    """The one error for ``old``, sent on the entity it has or had."""
     variable = system.variables.get(old)
     entity = "person" if variable is None else variable.entity.key
-    errors = household_errors(
-        mutated(lambda h: with_value(h, old, entity)), 2026
+    household = json.loads(
+        json.dumps(SINGLE["household"]).replace('"2026"', f'"{year}"')
     )
+    with_value(household, old, entity, year)
+    errors = household_errors(household, int(year))
     assert len(errors) == 1, errors
     assert f": {old} is " in errors[0]
-    assert errors[0].endswith(f"; {RETIRED_INPUTS[old]}")
-    for name in re.findall(r"[a-z0-9]+(?:_[a-z0-9]+)+", RETIRED_INPUTS[old]):
-        household = mutated(lambda h: with_value(h, name, entity_of(name)))
-        assert household_errors(household, 2026) == [], name
+    return errors[0]
+
+
+@pytest.mark.parametrize("old", sorted(RETIRED_INPUTS))
+def test_a_retired_input_message_names_what_to_send_and_where(old):
+    message = refusal(old)
+    assert named_to_send(message) == SEND_INSTEAD.get(old, {})
+    assert ("; leave it out" in message) == (old in LEAVE_OUT)
+    assert (old in SEND_INSTEAD) != (old in LEAVE_OUT)
+    # The API takes each input in the collection the message gives.
+    for place, names in SEND_INSTEAD.get(old, {}).items():
+        for name in names:
+            household = copy.deepcopy(SINGLE["household"])
+            with_value(household, name, GROUP_ENTITIES.get(place, "person"))
+            assert household_errors(household, 2026) == [], name
+
+
+@pytest.mark.parametrize("old,new", sorted(NEW_NAMES.items()))
+def test_a_replaced_input_message_gives_its_collection(old, new):
+    place = COLLECTIONS.get(entity_of(new), "people")
+    message = REPLACEMENT_HINTS[old]
+    assert named_to_send(f"; {message}") == {place: {new}}
 
 
 def state_unemployment_inputs():
@@ -816,9 +930,9 @@ def state_unemployment_inputs():
     )
 
 
-def test_takes_state_unemployment_inputs_only_in_years_they_count():
-    """policyengine-us counts no state's program before 2026, so the API
-    names the input it does count. Every other input keeps its answer."""
+def test_every_unemployment_program_input_follows_the_year_rule():
+    """The names the rule matches are the inputs in the states' folders and
+    the shared benefit-year start, which the programs alone read."""
     names = state_unemployment_inputs()
     assert len({name[:2] for name in names}) == 51
     assert names == sorted(
@@ -826,31 +940,52 @@ def test_takes_state_unemployment_inputs_only_in_years_they_count():
         for name, variable in system.variables.items()
         if variable.is_input_variable() and UNEMPLOYMENT_INPUT.match(name)
     )
+    readers, folder = set(), "/unemployment_insurance/"
+    root = Path(inspect.getfile(system.__class__)).parent
+    for path in (root / "variables").rglob("*.py"):
+        if BENEFIT_YEAR_START in path.read_text():
+            readers.add(path.as_posix())
+    readers = {
+        p for p in readers if not p.endswith(f"/{BENEFIT_YEAR_START}.py")
+    }
+    assert readers and all(folder in p for p in readers)
+
+
+@pytest.mark.parametrize("year", [2024, 2025, 2026, 2027, 2028])
+def test_takes_unemployment_program_inputs_only_in_years_they_count(year):
+    """policyengine-us counts no state's program before 2026, so the API
+    names the input it does count. Every other input keeps its answer."""
     old_names = [
         name for name in REPLACEMENT_HINTS if UNEMPLOYMENT_INPUT.match(name)
     ]
     assert len(old_names) == 18
-    for year in (2024, 2025, 2026, 2027):
-        base = json.loads(
-            json.dumps(SINGLE["household"]).replace('"2026"', f'"{year}"')
-        )
-        assert household_errors(base, year) == []
-        for name in [*names, *old_names]:
-            household = copy.deepcopy(base)
-            with_value(household, name, "person", str(year))
-            errors = household_errors(household, year)
-            if year < 2026:
-                assert len(errors) == 1, errors
-                assert errors[0].endswith(
-                    "; send the year's benefits as unemployment_compensation "
-                    "instead"
-                )
-            else:
-                assert bool(errors) == (name in old_names), errors
+    base = json.loads(
+        json.dumps(SINGLE["household"]).replace('"2026"', f'"{year}"')
+    )
+    assert household_errors(base, year) == []
+    for name in [*state_unemployment_inputs(), BENEFIT_YEAR_START]:
         household = copy.deepcopy(base)
-        for name in ("unemployment_compensation", "weeks_unemployed"):
-            with_value(household, name, "person", str(year))
-        assert household_errors(household, year) == []
+        with_value(household, name, "person", str(year))
+        errors = household_errors(household, year)
+        assert len(errors) == (year < 2026), errors
+        assert all(error.endswith(REPORT_BENEFITS) for error in errors)
+    for name in old_names:
+        message = refusal(name, str(year))
+        assert message.endswith(
+            REPORT_BENEFITS
+            if year < 2026
+            else f"; {name[:2]}_ui in policyengine-us says which weeks to "
+            "count in weeks_unemployed"
+        )
+    household = copy.deepcopy(base)
+    for name in ("unemployment_compensation", "weeks_unemployed"):
+        with_value(household, name, "person", str(year))
+    assert household_errors(household, year) == []
+
+
+REPORT_BENEFITS = (
+    "; send the year's benefits as unemployment_compensation instead"
+)
 
 
 @pytest.mark.parametrize(
