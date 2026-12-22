@@ -1,26 +1,50 @@
 [
  {
-  "name": "leak-uk-old",
-  "ref": "0da07f33273ab48bac520312f88761caac452c9d",
-  "cmd": "python $RUNS/scripts/leak.py uk 150 $OUT/leak-uk-old.json",
-  "minutes": 40
+  "name": "uk-usonly",
+  "cmd": "python $RUNS/scripts/uk-measure.py $OUT/uk-measure-usonly.json",
+  "minutes": 45,
+  "ref": "3ae70a6278692ea2414ff6a08e0d1d8188bd98e1"
  },
  {
-  "name": "leak-uk-new",
-  "ref": "d3f3445e4a475d6ae4b4af33a21455635b720f06",
-  "cmd": "python $RUNS/scripts/leak.py uk 150 $OUT/leak-uk-new.json",
-  "minutes": 40
+  "name": "memory-usonly",
+  "cmd": "python $RUNS/scripts/tests_mem.py $OUT/tests-mem-usonly.json 4",
+  "minutes": 45,
+  "ref": "3ae70a6278692ea2414ff6a08e0d1d8188bd98e1"
  },
  {
-  "name": "leak-us-old",
-  "ref": "0da07f33273ab48bac520312f88761caac452c9d",
-  "cmd": "python $RUNS/scripts/leak.py us 150 $OUT/leak-us-old.json",
-  "minutes": 40
+  "name": "leak-uk-usonly",
+  "cmd": "python $RUNS/scripts/leak.py uk 60 $OUT/leak-uk-usonly.json",
+  "minutes": 40,
+  "ref": "3ae70a6278692ea2414ff6a08e0d1d8188bd98e1"
  },
  {
-  "name": "leak-us-new",
-  "ref": "d3f3445e4a475d6ae4b4af33a21455635b720f06",
-  "cmd": "python $RUNS/scripts/leak.py us 150 $OUT/leak-us-new.json",
-  "minutes": 40
+  "name": "repro-usonly",
+  "cmd": "python $RUNS/scripts/tests_repro.py $OUT/tests-repro-usonly.json",
+  "minutes": 30,
+  "ref": "3ae70a6278692ea2414ff6a08e0d1d8188bd98e1"
+ },
+ {
+  "name": "api-0",
+  "cmd": "SHARD=0/4 python $RUNS/scripts/numbers-run.py",
+  "minutes": 60,
+  "ref": "3ae70a6278692ea2414ff6a08e0d1d8188bd98e1"
+ },
+ {
+  "name": "api-1",
+  "cmd": "SHARD=1/4 python $RUNS/scripts/numbers-run.py",
+  "minutes": 60,
+  "ref": "3ae70a6278692ea2414ff6a08e0d1d8188bd98e1"
+ },
+ {
+  "name": "api-2",
+  "cmd": "SHARD=2/4 python $RUNS/scripts/numbers-run.py",
+  "minutes": 60,
+  "ref": "3ae70a6278692ea2414ff6a08e0d1d8188bd98e1"
+ },
+ {
+  "name": "api-3",
+  "cmd": "SHARD=3/4 python $RUNS/scripts/numbers-run.py",
+  "minutes": 60,
+  "ref": "3ae70a6278692ea2414ff6a08e0d1d8188bd98e1"
  }
 ]
