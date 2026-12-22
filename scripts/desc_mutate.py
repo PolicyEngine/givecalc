@@ -15,6 +15,7 @@ M = [
  ("IA", "generally lowers Iowa", "does not lower Iowa"), ("MT", "deductions exceed the federal standard", "deductions fall below the federal standard"), ("DC", "does not apply that rule", "applies that rule"),
  ("CA", "It reduces itemized", "It never reduces itemized"), ("UT", "can bring some of the credit back", "cannot bring any of the credit back"),
  ("MD", "or cash designated", "but not cash designated"), ("ME", "other than medical and dental expenses", "including medical and dental expenses"),
+ ("ND", "gifts save no North Dakota tax", "gifts still save North Dakota tax"), ("ND", "$83,000", "$38,000"), ("SC", "exceed $15,000", "exceed $25,000"), ("OR", "or even raise", "but never raise"),
  ("ID", "GiveCalc also counts it", "GiveCalc does not count it"), ("VA", "Virginia reduces itemized", "Virginia raises itemized"), ("ME", "also shrinks as", "also grows as"),
  ("MD", "counts gifts at the federal amount", "counts gifts at half the federal amount"), ("OK", "do not count toward", "count toward"), ("UT", "about $100,000", "about $200,000"),
  ("KS", "Kansas itemizers who take", "filers who take"), ("CA", "does not apply the 2026", "applies the 2026"), ("NM", "leaves out state", "counts state"), ("ND", "generally lowers North", "never lowers North"),
