@@ -19,7 +19,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   MS: {
     title: "Mississippi Itemized Deduction and Credits",
     description:
-      "Mississippi filers can deduct gifts if they itemize on the Mississippi return, whether or not they itemize on the federal return. GiveCalc applies the federal limits on gifts, including the 0.5% floor from 2026, which the state has not confirmed. It does not include Mississippi's dollar-for-dollar credits for gifts to certain certified charities, such as foster care organizations.",
+      "Mississippi filers can deduct gifts if they itemize on the Mississippi return, whether or not they itemize on the federal return. GiveCalc applies the federal limits on gifts, including the 0.5% floor from 2026, which the state has not confirmed. It does not include Mississippi's dollar-for-dollar credits, up to annual caps, for gifts to certain certified charities, such as foster care organizations.",
   },
   VT: {
     title: "Vermont Charitable Contributions Credit",
@@ -54,7 +54,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   DC: {
     title: "DC Itemized Deduction",
     description:
-      "DC filers can deduct gifts only if they itemize on the federal return, and DC reduces itemized deductions by 5% of DC adjusted gross income (AGI) above $200,000. From 2026, DC also follows the federal cut in itemized deductions for the 37% bracket. GiveCalc does not apply that cut to DC tax, so it can overstate DC savings for filers with federal AGI above $640,600 ($768,700 for joint filers) in 2026.",
+      "DC filers can deduct gifts only if they itemize on the federal return, and DC reduces itemized deductions by 5% of DC adjusted gross income (AGI) above $200,000. From 2026, DC law also follows the federal cut in itemized deductions for the 37% bracket. GiveCalc does not apply that cut to DC tax, so it can overstate DC savings for filers with federal AGI above $640,600 ($768,700 for joint filers) in 2026.",
   },
   DE: {
     title: "Delaware Itemized Deduction",
@@ -78,7 +78,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   ID: {
     title: "Idaho Charitable Deduction",
     description:
-      "Idaho filers can deduct their federal itemized deductions, less state and local income or sales taxes, when that exceeds the standard deduction. From 2026, the federal deduction for non-itemizers lowers Idaho tax too.",
+      "Idaho filers can deduct their federal itemized deductions, less state and local income or sales taxes, when that exceeds the standard deduction. From 2026, the federal deduction for non-itemizers lowers Idaho tax too. GiveCalc also counts it for federal itemizers who take Idaho's standard deduction, which the state has not confirmed.",
   },
   KS: {
     title: "Kansas Itemized Deduction",
@@ -88,7 +88,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   KY: {
     title: "Kentucky Itemized Deduction",
     description:
-      "Kentucky filers can deduct gifts if they itemize on the Kentucky return, whether or not they itemize on the federal return. Kentucky follows the federal limits on gifts, including the 0.5% floor from 2026.",
+      "Kentucky filers can deduct gifts if they itemize on the Kentucky return, whether or not they itemize on the federal return. Kentucky law follows the federal limits on gifts, including the 0.5% floor from 2026.",
   },
   MD: {
     title: "Maryland Itemized Deduction",
@@ -98,7 +98,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   ME: {
     title: "Maine Itemized Deduction",
     description:
-      "Maine filers can deduct gifts only if they itemize on the federal return, and gifts count toward Maine's cap on itemized deductions ($36,300 in 2025). In 2026, the deduction shrinks above $102,250 of Maine adjusted gross income for single filers ($204,550 for joint filers) and ends at $177,250 ($354,550 for joint filers).",
+      "Maine filers can deduct gifts only if they itemize on the federal return, and gifts count toward Maine's cap on itemized deductions ($36,300 in 2025). The deduction also shrinks at higher incomes. In 2026, that starts above $102,250 of Maine adjusted gross income for single filers ($153,400 for heads of household, $204,550 for joint filers), and the deduction ends at $177,250 ($265,900 for heads of household, $354,550 for joint filers).",
   },
   MN: {
     title: "Minnesota Reduced Itemized Deductions",
@@ -216,7 +216,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   SC: {
     title: "South Carolina Deduction",
     description:
-      "In 2025, South Carolina taxes federal taxable income, so gifts you itemize on the federal return lower South Carolina tax too. From 2026, South Carolina starts from federal adjusted gross income and allows no deduction for gifts. GiveCalc does not include South Carolina's credits for gifts to certain organizations.",
+      "In 2025, South Carolina taxes federal taxable income, so an itemized federal deduction for gifts generally lowers South Carolina tax too. From 2026, South Carolina starts from federal adjusted gross income and allows no deduction for gifts. GiveCalc does not include South Carolina's credits for gifts to certain organizations.",
   },
   TN: {
     title: "Tennessee Deduction",

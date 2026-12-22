@@ -179,6 +179,7 @@ HOUSEHOLDS = [
     (["CA"], "renter", RENTER, [60_000]),
     (["CA", "DC", "UT"], "top", TOP, [0, 100_000, 110_000]),
     (["NC"], "nc renter", NC_RENTER, [0, 13_800]),
+    (["SC"], "renter", RENTER, [14_000]),
     (["OR"], "or owner", OR_OWNER, [0, 5_000]),
     (["VA"], "va owner", VA_OWNER, [0, 50_000]),
     (["VA"], "top", TOP, [0, 50_000]),
@@ -368,14 +369,18 @@ def test_maine_cap_and_phase_out(filers):
     start, width = phase_out.start, phase_out.width
     assert (
         f"above ${start.SINGLE:,.0f} of Maine adjusted gross income for "
-        f"single filers (${start.JOINT:,.0f} for joint filers)" in text
+        f"single filers (${start.HEAD_OF_HOUSEHOLD:,.0f} for heads of "
+        f"household, ${start.JOINT:,.0f} for joint filers)" in text
     )
+    head_end = start.HEAD_OF_HOUSEHOLD + width.HEAD_OF_HOUSEHOLD
     assert (
-        f"ends at ${start.SINGLE + width.SINGLE:,.0f} "
-        f"(${start.JOINT + width.JOINT:,.0f} for joint filers)" in text
+        f"ends at ${start.SINGLE + width.SINGLE:,.0f} (${head_end:,.0f} for "
+        f"heads of household, ${start.JOINT + width.JOINT:,.0f} for joint "
+        "filers)" in text
     )
-    assert filers[2026].itemizes("ME", "owner", 10_000)
-    assert filers[2026].saved("ME", "owner", 10_000) == 0
+    for year in (2025, 2026):
+        assert filers[year].itemizes("ME", "owner", 10_000)
+        assert filers[year].saved("ME", "owner", 10_000) == 0
 
 
 def test_maryland_phase_out_and_county_tax(filers):
@@ -398,6 +403,19 @@ def test_state_income_tax_does_not_count_toward_itemizing(filers, state):
     assert filers[2025].itemizes(state, "couple", 0)
     assert filers[2025].saved(state, "couple", 1_000) == 0
     assert filers[2025].saved(state, "couple", 5_000) > 0
+
+
+def test_idaho_counts_the_non_itemizer_amount_for_federal_itemizers(filers):
+    text = SITE_STATES["ID"]["description"]
+    assert "federal itemizers who take Idaho's standard deduction" in text
+    assert "which the state has not confirmed" in text
+    # Idaho takes state income tax off the couple's itemized deductions, which
+    # leaves less than its standard deduction.
+    assert filers[2026].itemizes("ID", "couple", 1_000)
+    assert filers[2025].saved("ID", "couple", 1_000) == 0
+    assert filers[2026].saved("ID", "couple", 1_000) == pytest.approx(
+        1_000 * 0.053, abs=0.1
+    )
 
 
 def test_oklahoma_limit_leaves_out_gifts(filers):
@@ -423,6 +441,11 @@ def test_oregon_federal_tax_subtraction_offsets_savings(filers):
 def test_south_carolina_drops_the_deduction_in_2026(filers):
     text = SITE_STATES["SC"]["description"]
     assert "In 2025, South Carolina taxes federal taxable income" in text
+    assert "generally lowers South Carolina tax too" in text
+    # This renter itemizes only because of the gift and the state income tax,
+    # which South Carolina adds back.
+    assert filers[2025].itemizes("SC", "renter", 14_000)
+    assert filers[2025].saved("SC", "renter", 14_000) == 0
     assert "allows no deduction for gifts" in text
     assert filers[2025].saved("SC", "owner", 10_000) > 0
     assert filers[2026].itemizes("SC", "owner", 10_000)
