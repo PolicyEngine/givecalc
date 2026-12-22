@@ -222,7 +222,10 @@ RETIRED_INPUTS = {
             "esi_provides_minimum_value",
             "esi_family_coverage_eligible",
         )
-        + "; the last two are true unless sent as false"
+        + "; the last two are true by default, so send "
+        "esi_provides_minimum_value as false on an employee whose plan is "
+        "below minimum value, and esi_family_coverage_eligible as false on a "
+        "relative no family offer covers"
     ),
     "ok_adjustments": (
         _send(

@@ -357,9 +357,24 @@ def test_an_employer_offer_counts_as_minimum_value_unless_sent_as_false():
     assert _calculated(name, "NV", **offer) == 1
     offer["esi_provides_minimum_value"] = False
     assert _calculated(name, "NV", **offer) == 0
-    for flag in ("esi_provides_minimum_value", "esi_family_coverage_eligible"):
-        assert system.variables[flag].default_value is True
-    assert "the last two are true unless" in REPLACEMENT_HINTS[name]
+    hint = REPLACEMENT_HINTS[name]
+    assert "esi_provides_minimum_value as false on an employee" in hint
+
+
+def test_a_family_offer_counts_for_a_relative_unless_sent_as_false():
+    """A head's affordable family offer reaches the spouse by default."""
+    name = "offered_aca_disqualifying_esi"
+    offer = {
+        "offered_esi": True,
+        "esi_self_only_required_contribution": 1_200,
+        "esi_family_coverage_offered": True,
+        "esi_family_required_contribution": 2_400,
+    }
+    excluded = {"esi_family_coverage_eligible": False}
+    assert _calculated(name, "NV", spouse={}, **offer) == 2
+    assert _calculated(name, "NV", spouse=excluded, **offer) == 1
+    hint = REPLACEMENT_HINTS[name]
+    assert "esi_family_coverage_eligible as false on a relative" in hint
 
 
 @pytest.mark.parametrize(
