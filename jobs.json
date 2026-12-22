@@ -1,8 +1,8 @@
 [
  {
-  "name": "live-check-124",
+  "name": "relock-118",
   "ref": "d0b16a82384442c14c8309b28a5d7a200c590a3b",
-  "cmd": "sleep 60\ncd \"$RUNS/after\"\nexport OUT\ncurl -s https://policyengine--givecalc-fastapi-app.modal.run/api/health; echo\ndate -u; python live_sweep.py \"$OUT/live-after-124.jsonl\"; date -u\npython after_merge.py \"$OUT/live-after-124.jsonl\"; a=$?\npython uk_live.py \"$OUT/uk-after-124.json\"; python uk_compare.py uk-before-124.json \"$OUT/uk-after-124.json\"; u=$?\ndate -u; exit $((a+u))",
-  "minutes": 60
+  "cmd": "set -e\ncp uv.lock \"$OUT/uv.lock.main\"\nUV=\"uvx uv@0.11.7\"; $UV --version\n$UV lock --upgrade-package aiohttp==3.14.4 --upgrade-package black==26.10.1 --upgrade-package cbor2==5.9.0 --upgrade-package multidict==6.9.1 --upgrade-package protobuf==6.33.5 --upgrade-package starlette==1.3.1 --upgrade-package fastapi==0.133.0\ncp uv.lock \"$OUT/uv.lock\"; git diff --stat; $UV lock --check\npython - <<'P'\nimport tomllib,os\no=os.environ[\"OUT\"]; a,b=({p[\"name\"]:p[\"version\"] for p in tomllib.load(open(f\"{o}/{f}\",\"rb\"))[\"package\"] if \"version\" in p} for f in (\"uv.lock.main\",\"uv.lock\"))\nfor n in sorted(a.keys()|b.keys()):\n    if a.get(n)!=b.get(n): print(\"MOVED\",n,a.get(n),b.get(n))\nP\necho \"== image packages that move\"; git show HEAD:uv.lock > /tmp/m.lock\n$UV export --frozen --no-emit-project --no-hashes -q > \"$OUT/image-new.txt\"\ncp /tmp/m.lock uv.lock; $UV export --frozen --no-emit-project --no-hashes -q > \"$OUT/image-main.txt\"; cp \"$OUT/uv.lock\" uv.lock\ndiff \"$OUT/image-main.txt\" \"$OUT/image-new.txt\" || true\n$UV sync --locked --extra dev -q\nblack --check givecalc/ tests/ api/ --line-length 79 || echo BLACK_FAIL\nisort --check givecalc/ tests/ api/ || echo ISORT_FAIL\npython -m pytest -q -p no:cacheprovider tests/",
+  "minutes": 90
  }
 ]
