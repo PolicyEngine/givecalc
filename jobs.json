@@ -1,14 +1,14 @@
 [
  {
-  "name": "usetax-verify-new",
-  "ref": "0836c0fdea0c407fd0200e7c828bdc84f8a45905",
-  "cmd": "python $RUNS/scripts/usetax-verify-run.py new",
-  "minutes": 60
+  "name": "descriptions-tests-2",
+  "ref": "4b6af8dbc209eec863928a45c00275c9af1c0f5b",
+  "cmd": "python -m pytest -q -p no:cacheprovider tests/test_tax_programs.py",
+  "minutes": 40
  },
  {
-  "name": "usetax-verify-old",
-  "ref": "0836c0fdea0c407fd0200e7c828bdc84f8a45905",
-  "cmd": "uv pip install -q policyengine-us==2.156.4 policyengine-core==3.38.0 && python $RUNS/scripts/usetax-verify-run.py old",
-  "minutes": 60
+  "name": "descriptions-full",
+  "ref": "4b6af8dbc209eec863928a45c00275c9af1c0f5b",
+  "cmd": "python -m pytest -q -p no:cacheprovider tests",
+  "minutes": 90
  }
 ]
