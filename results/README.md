@@ -1,0 +1,1 @@
+`us-2026-2025-model-2.239.23.csv`: example households (no survey data) run on policyengine-us 2.239.23 with PR #124's use tax change, 2026-12-22 UTC. `net_tax` and `net_income` already leave out `state_use_tax`; `household_tax` and `household_net_income` are the model's own totals and include it. Tax saved by a gift is net tax at gift 0 minus net tax at that gift.
