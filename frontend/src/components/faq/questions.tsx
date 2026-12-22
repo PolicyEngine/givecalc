@@ -379,9 +379,12 @@ export const FAQ_ITEMS: FaqItem[] = [
         </p>
         <p>
           When a link can reproduce a US calculation, GiveCalc puts your
-          inputs in the page&apos;s address so you can share it. Your
-          browser&apos;s history keeps that address, and opening it sends the
-          inputs to the site&apos;s host, as any web address does.
+          inputs after the # in the page&apos;s address so you can share it.
+          Your browser&apos;s history keeps that address. Browsers don&apos;t
+          send the part after the # to the site&apos;s host, but opening the
+          link calculates again, which sends the household to
+          GiveCalc&apos;s server. Older links, with the inputs after a ?, also
+          send them to the host.
         </p>
       </>
     ),

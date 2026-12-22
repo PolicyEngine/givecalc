@@ -206,7 +206,7 @@ Python tests run; a Vitest check fails when it is out of date.
 1. **API URL**: Set `NEXT_PUBLIC_API_URL` in `frontend/.env` (defaults to `http://localhost:8000`)
 2. **Modal deploy**: Must `unset MODAL_TOKEN_ID MODAL_TOKEN_SECRET` before deploying to policyengine workspace
 3. **Vercel deploy**: Root `vercel.json` builds frontend/ -- deploy from repo root, not frontend/
-4. **NYC**: New York City tax comes from the county (any of the five boroughs); `?nyc=1` links map to New York County
+4. **NYC**: New York City tax comes from the county (any of the five boroughs); `#state=NY&nyc=1` links map to New York County
 5. **UK/US result mapping**: UK results are mapped to US-compatible format in App.tsx
 6. **States list**: Hardcoded in `api.ts` to avoid cold start delays
 7. **Chart testing**: Recharts is mocked in tests since jsdom can't render SVG
