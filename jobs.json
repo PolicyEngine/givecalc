@@ -1,14 +1,14 @@
 [
  {
-  "name": "descriptions-tests-2",
-  "ref": "4b6af8dbc209eec863928a45c00275c9af1c0f5b",
-  "cmd": "python -m pytest -q -p no:cacheprovider tests/test_tax_programs.py",
-  "minutes": 40
+  "name": "inputs-verify-sim-new",
+  "ref": "f26afecd8927ae551d16bf6c1344a22e846e0caa",
+  "cmd": "python $RUNS/scripts/inputs-verify-sim.py new",
+  "minutes": 45
  },
  {
-  "name": "descriptions-full",
-  "ref": "4b6af8dbc209eec863928a45c00275c9af1c0f5b",
-  "cmd": "python -m pytest -q -p no:cacheprovider tests",
-  "minutes": 90
+  "name": "inputs-verify-sim-old",
+  "ref": "f26afecd8927ae551d16bf6c1344a22e846e0caa",
+  "cmd": "uv pip install -q policyengine-us==2.156.4 policyengine-core==3.38.0 && python $RUNS/scripts/inputs-verify-sim.py old",
+  "minutes": 45
  }
 ]
