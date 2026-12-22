@@ -1,26 +1,14 @@
 [
  {
-  "name": "inputs-tests-old",
-  "ref": "ea45a8df59c104b0e6d1459510a5e14c5c3cb4b3",
-  "cmd": "pytest tests/test_household_payload.py tests/test_model_contract.py -q --durations=10",
-  "minutes": 45
+  "name": "usetax-verify-new",
+  "ref": "0836c0fdea0c407fd0200e7c828bdc84f8a45905",
+  "cmd": "python $RUNS/scripts/usetax-verify-run.py new",
+  "minutes": 60
  },
  {
-  "name": "inputs-tests-new",
-  "ref": "137b723a0a17c05c1cf84c632fcf6452e227de6a",
-  "cmd": "pytest tests/test_household_payload.py tests/test_model_contract.py -q --durations=10",
-  "minutes": 45
- },
- {
-  "name": "inputs-effects-old",
-  "ref": "ea45a8df59c104b0e6d1459510a5e14c5c3cb4b3",
-  "cmd": "python $RUNS/scripts/inputs-effects.py old",
-  "minutes": 45
- },
- {
-  "name": "inputs-effects-new",
-  "ref": "137b723a0a17c05c1cf84c632fcf6452e227de6a",
-  "cmd": "python $RUNS/scripts/inputs-effects.py new",
-  "minutes": 45
+  "name": "usetax-verify-old",
+  "ref": "0836c0fdea0c407fd0200e7c828bdc84f8a45905",
+  "cmd": "uv pip install -q policyengine-us==2.156.4 policyengine-core==3.38.0 && python $RUNS/scripts/usetax-verify-run.py old",
+  "minutes": 60
  }
 ]
