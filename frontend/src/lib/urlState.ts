@@ -48,7 +48,7 @@ import {
   type USPersonDraft,
 } from "policyengine-household-wizard/us-household";
 import { toCalculateRequest } from "./household";
-import { TAX_YEAR_OPTIONS, type FormState } from "./types";
+import { TAX_YEAR_OPTIONS, blankForm, type FormState } from "./types";
 
 /** The API caps wages and salaries at $10 million (api/schemas.py). */
 export const MAX_WAGES = 10_000_000;
@@ -231,12 +231,9 @@ function canonical(form: FormState): string {
 /**
  * True when the form's link reproduces its calculation. The link carries
  * wages, ages, location, children, home and childcare costs. A household with
- * other income is not shared.
+ * other income is not shared, nor is a gift too large for a link to carry.
  */
 export function isShareable(form: FormState): boolean {
-  const back = applySearchParams(
-    { ...form, household: createBlankDraft(form.household.year) },
-    `?${toSearchParams(form)}`,
-  );
+  const back = applySearchParams(blankForm(form.household.year), `?${toSearchParams(form)}`);
   return canonical(back) === canonical(form);
 }

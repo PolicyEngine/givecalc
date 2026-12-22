@@ -22,6 +22,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   open("/");
+  householdParams();
 });
 
 it.each([
@@ -46,6 +47,8 @@ it.each([
   ["an older link to a section", `?${HOUSEHOLD}#questions`, `#${HOUSEHOLD}`],
   ["an older link to a field", `?${HOUSEHOLD}#state`, `#${HOUSEHOLD}`],
   ["an older link with something else after the #", `?${HOUSEHOLD}#ref=email`, `#${HOUSEHOLD}`],
+  ["an older link with something unreadable after the #", `?${HOUSEHOLD}#year=archive`, `#${HOUSEHOLD}`],
+  ["an older link with an answer given twice", "?income=&income=75000#state=TX", "#state=TX"],
   ["an older link with an answer inside something else", `?${HOUSEHOLD}#section=faq#income=3`, `#${HOUSEHOLD}`],
   ["a newer link", `#${HOUSEHOLD}`, `#${HOUSEHOLD}`],
   ["a newer link in other spellings", `?${HOUSEHOLD}#?%69ncome=50000`, "#?%69ncome=50000"],
@@ -99,6 +102,7 @@ it("reloads for another household link in the same tab, but not for an anchor", 
   expect(reloadsAfter("#questions")).toBe(0);
   expect(reloadsAfter("#state")).toBe(0);
   expect(reloadsAfter("#section=questions")).toBe(0);
+  expect(reloadsAfter("#year=archive")).toBe(0);
   expect(reloadsAfter("#section=faq#income=3")).toBe(0);
   expect(reloadsAfter(`#${HOUSEHOLD}`)).toBe(1);
   // One answer is still a household.
@@ -106,6 +110,16 @@ it("reloads for another household link in the same tab, but not for an anchor", 
   expect(reloadsAfter("#?%69ncome=50000")).toBe(3);
   stop();
   expect(reloadsAfter(`#${HOUSEHOLD}`)).toBe(3);
+});
+
+it("leaves the address alone when a calculation ends after Back or another link", () => {
+  open(`${PATH}#${HOUSEHOLD}`);
+  householdParams();
+  for (const left of [PATH, `${PATH}#state=NY`]) {
+    open(left);
+    setHouseholdParams("amount=6000&income=88888&state=TX&age=30");
+    expect(address()).toBe(left);
+  }
 });
 
 it("reloads the plain page when Back leaves a household link, but not after the page clears it", () => {

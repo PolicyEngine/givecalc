@@ -160,6 +160,14 @@ describe("applySearchParams", () => {
     expect(isShareable({ ...form, hasHomeCosts: true })).toBe(true);
   });
 
+  it.each([
+    [100_000_000, true],
+    [100_000_001, false],
+  ])("shares a gift of $%i only if a link can carry it", (donation_amount, shared) => {
+    const form = applySearchParams(blankForm(2026), "?amount=500&income=50000&state=TX");
+    expect(isShareable({ ...form, donation_amount })).toBe(shared);
+  });
+
   it("does not share a fractional age, which links do not carry", () => {
     const form = applySearchParams(blankForm(2026), "?amount=1000&income=50000&state=TX");
     const person = { ...form.household.people[0], age: 40.5 };
