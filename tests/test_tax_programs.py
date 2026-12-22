@@ -100,18 +100,22 @@ def test_alabama_floor_uses_state_agi():
 
 
 @pytest.mark.parametrize(
-    "state, variable, base",
+    "state, variable, base, agi",
     [
-        ("AR", "ar_charitable_deduction_joint", "Arkansas"),
-        ("MA", "ma_charitable_deduction", "federal"),
+        ("AR", "ar_charitable_deduction_joint", "Arkansas", 75_000),
+        ("MA", "ma_charitable_deduction", "federal", 100_000),
     ],
 )
-def test_state_cash_ceiling(state, variable, base):
+def test_state_cash_ceiling(state, variable, base, agi):
+    """Arkansas taxes half the gain, so its AGI is below the federal one."""
     text = SITE_STATES[state]["description"]
     assert f"50% of {base} adjusted gross income" in text
-    situation = create_situation(100_000, state_code=state, year=2026)
+    situation = create_situation(
+        50_000, long_term_capital_gains=50_000, state_code=state, year=2026
+    )
     sim = create_donation_simulation(situation, 60_000)
-    assert sim.calculate(variable, 2026)[0] == 50_000
+    assert sim.calculate("adjusted_gross_income", 2026)[0] == 100_000
+    assert sim.calculate(variable, 2026)[0] == agi * 0.5
 
 
 def test_colorado_subtracts_the_federal_deduction_above_500():
@@ -126,10 +130,13 @@ def test_colorado_subtracts_the_federal_deduction_above_500():
 def test_wisconsin_limits_the_credit_at_high_incomes():
     text = SITE_STATES["WI"]["description"]
     assert "GiveCalc applies the pre-2018 limit" in text
-    situation = create_situation(600_000, state_code="WI", year=2026)
-    sim = create_donation_simulation(situation, 50_000)
+    situation = create_situation(1_000_000, state_code="WI", year=2026)
+    sim = create_donation_simulation(situation, 100_000)
     reduction = "wi_itemized_deduction_credit_section_68_reduction"
     assert sim.calculate(reduction, 2026)[0] > 0
+    # 5% of the $100,000 gift alone would be $5,000.
+    credit = sim.calculate("wi_itemized_deduction_credit_potential", 2026)[0]
+    assert credit == pytest.approx(4_407, abs=0.5)
 
 
 def test_washington_capital_gains_charitable_deduction():
@@ -139,6 +146,17 @@ def test_washington_capital_gains_charitable_deduction():
     assert (
         f"above ${charity.exemption:,.0f}, up to ${charity.cap:,.0f}" in text
     )
+    situation = create_situation(
+        long_term_capital_gains=1_000_000, state_code="WA", year=2026
+    )
+
+    def tax(gift):
+        sim = create_donation_simulation(situation, gift)
+        return sim.calculate("wa_capital_gains_tax", 2026)[0]
+
+    # 7% of the $10,000 above the threshold, then of the $116,000 cap.
+    assert tax(0) - tax(300_000) == pytest.approx(700, abs=0.5)
+    assert tax(0) - tax(500_000) == pytest.approx(8_120, abs=0.5)
 
 
 RENTER = {"wages_and_salaries": 75_000}
