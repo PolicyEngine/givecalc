@@ -2,6 +2,18 @@
  * GiveCalc Header component with refined PolicyEngine branding
  */
 
+import type { MouseEvent } from "react";
+import { FAQ_HEADING_ID } from "./faq/Faq";
+
+/** Jump to the questions without replacing the household in the address. */
+function showQuestions(event: MouseEvent) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+  event.preventDefault();
+  const heading = document.getElementById(FAQ_HEADING_ID);
+  heading?.scrollIntoView();
+  heading?.focus({ preventScroll: true });
+}
+
 const LOGO_URL =
   "https://raw.githubusercontent.com/PolicyEngine/policyengine-app/master/src/images/logos/policyengine/white.png";
 
@@ -49,7 +61,8 @@ export default function Header() {
               Calculate how charitable giving affects your taxes
             </p>
             <a
-              href="#questions"
+              href={`#${FAQ_HEADING_ID}`}
+              onClick={showQuestions}
               className="text-sm font-medium text-white/90 hover:text-white underline-offset-4 hover:underline"
             >
               Questions

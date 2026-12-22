@@ -38,6 +38,14 @@ import {
   isShareable,
   toSearchParams,
 } from "./lib/urlState";
+import {
+  HOUSEHOLD,
+  hasHousehold,
+  householdParams,
+  moveHouseholdOutOfQuery,
+  reloadOnHouseholdLink,
+  setHouseholdParams,
+} from "./lib/householdAddress";
 import { fetchHeadlineFirst, type FullStatus } from "./lib/headlineFirst";
 
 /**
@@ -105,13 +113,7 @@ function getUKCacheKey(formState: UKFormState): string {
  * different household.
  */
 function syncUrl(formState: FormState) {
-  window.history.replaceState(
-    null,
-    "",
-    isShareable(formState)
-      ? `${window.location.pathname}?${toSearchParams(formState)}`
-      : window.location.pathname,
-  );
+  setHouseholdParams(isShareable(formState) ? toSearchParams(formState) : "");
 }
 
 /**
@@ -221,6 +223,8 @@ function Calculator() {
         publishUS(newState, cached.headline, cached.result ?? null);
       } else {
         setPublished(null);
+        // The next calculation may be a while off, or fail.
+        if (!isShareable(newState)) setHouseholdParams("");
       }
       setHeadlineStatus(cached?.headlineStatus ?? null);
       setCurveStatus(cached?.curveStatus ?? null);
@@ -452,10 +456,8 @@ function Calculator() {
   // Fill the form from a shared link once. A complete link calculates; an
   // incomplete one opens on the first question it leaves unanswered.
   useEffect(() => {
-    const prefilled = applySearchParams(
-      DEFAULT_FORM_STATE,
-      window.location.search,
-    );
+    moveHouseholdOutOfQuery(HOUSEHOLD, hasHousehold);
+    const prefilled = applySearchParams(DEFAULT_FORM_STATE, householdParams());
     if (JSON.stringify(prefilled) === JSON.stringify(DEFAULT_FORM_STATE)) {
       return;
     }
@@ -464,6 +466,8 @@ function Calculator() {
     setPrefillKey((k) => k + 1);
     if (isReadyToCalculate(prefilled)) setPendingPrefillCalc(true);
   }, []);
+
+  useEffect(reloadOnHouseholdLink, []);
 
   useEffect(() => {
     if (pendingPrefillCalc) {

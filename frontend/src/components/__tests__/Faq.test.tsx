@@ -178,13 +178,13 @@ describe("FAQ", () => {
     // Links show only while the calculator offers the example's year.
     const links = within(region).queryAllByRole("link", { name: /example/ });
     for (const link of links) {
-      expect(link.getAttribute("href")).toMatch(/^\?amount=\d+&income=\d+&state=[A-Z]{2}&/);
+      expect(link.getAttribute("href")).toMatch(/^#amount=\d+&income=\d+&state=[A-Z]{2}&/);
     }
     // Each example link says where it goes.
     const names = links.map((link) => link.textContent);
     expect(new Set(names).size).toBe(names.length);
     const form = US_FAQ_CASES.california;
-    expect(exampleHref(form, [2025, 2026, 2027])).toBe(`?${toSearchParams(form)}`);
+    expect(exampleHref(form, [2025, 2026, 2027])).toBe(`#${toSearchParams(form)}`);
     expect(exampleHref(form, [2027, 2028, 2029])).toBeNull();
   });
 
@@ -199,14 +199,14 @@ describe("FAQ", () => {
       return;
     }
     const href = link?.getAttribute("href") ?? "";
-    expect(Object.fromEntries(new URLSearchParams(href))).toMatchObject({
+    expect(Object.fromEntries(new URLSearchParams(href.slice(1)))).toMatchObject({
       amount: "70000",
       income: "250000",
       state: "FL",
       year: "2026",
     });
     // What App does with the link on load (App.tsx).
-    const opened = applySearchParams(DEFAULT_FORM_STATE, href);
+    const opened = applySearchParams(DEFAULT_FORM_STATE, href.slice(1));
     expect(isReadyToCalculate(opened)).toBe(true);
     expect(toCalculateRequest(opened)).toEqual(
       numbers.us.floridaLowerBracketMore.request,

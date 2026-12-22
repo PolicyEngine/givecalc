@@ -1,11 +1,14 @@
 /**
  * Shareable URL state for the US calculator.
  *
- * `?amount=5000&income=150000&state=NY` opens GiveCalc giving $5,000 on
+ * `#amount=5000&income=150000&state=NY` opens GiveCalc giving $5,000 on
  * $150,000 of wages in New York and calculates straight away;
- * `?pledge=10&income=150000&state=NY` gives 10% of that income instead (the
+ * `#pledge=10&income=150000&state=NY` gives 10% of that income instead (the
  * share-of-income option, which pledge organisations can link to). A link
  * that leaves a question unanswered opens on that question instead.
+ *
+ * Older links have the same parameters after a `?`, and still work
+ * (`householdAddress.ts`).
  *
  * One rule for bad values: an invalid parameter is ignored, as if the link
  * did not have it. So `age=130` gives the default age, `child_ages=4,x` falls
@@ -45,7 +48,7 @@ import {
   type USPersonDraft,
 } from "policyengine-household-wizard/us-household";
 import { toCalculateRequest } from "./household";
-import { TAX_YEAR_OPTIONS, type FormState } from "./types";
+import { TAX_YEAR_OPTIONS, blankForm, type FormState } from "./types";
 
 /** The API caps wages and salaries at $10 million (api/schemas.py). */
 export const MAX_WAGES = 10_000_000;
@@ -228,12 +231,9 @@ function canonical(form: FormState): string {
 /**
  * True when the form's link reproduces its calculation. The link carries
  * wages, ages, location, children, home and childcare costs. A household with
- * other income is not shared.
+ * other income is not shared, nor is a gift too large for a link to carry.
  */
 export function isShareable(form: FormState): boolean {
-  const back = applySearchParams(
-    { ...form, household: createBlankDraft(form.household.year) },
-    `?${toSearchParams(form)}`,
-  );
+  const back = applySearchParams(blankForm(form.household.year), `?${toSearchParams(form)}`);
   return canonical(back) === canonical(form);
 }
