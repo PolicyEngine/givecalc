@@ -1,8 +1,14 @@
 [
  {
-  "name": "http-118",
-  "ref": "b3b7f8f814d63bf3e8e79d8556a3a7e0b6618ac9",
-  "cmd": "set -e\ncp uv.lock /tmp/new.lock\npython \"$RUNS/scripts/http_probe.py\" \"$OUT/http-new.json\"\ngit fetch -q --depth 1 origin d0b16a82384442c14c8309b28a5d7a200c590a3b && git show FETCH_HEAD:uv.lock > uv.lock && uv sync --locked --extra dev -q\npython \"$RUNS/scripts/http_probe.py\" \"$OUT/http-old.json\"\npython \"$RUNS/scripts/http_diff.py\" \"$OUT/http-old.json\" \"$OUT/http-new.json\"",
-  "minutes": 40
+  "name": "live-check-118",
+  "ref": "670208d120ef01c042303fa456de99b4bc952353",
+  "cmd": "cd \"$RUNS/after\"\nexport OUT\ncurl -s https://policyengine--givecalc-fastapi-app.modal.run/api/health; echo\ndate -u; python live_sweep.py \"$OUT/live-after-118.jsonl\"; date -u\npython after_merge.py \"$OUT/live-after-118.jsonl\"; a=$?\npython uk_live.py \"$OUT/uk-after-118.json\"; python uk_compare.py uk-before-118.json \"$OUT/uk-after-118.json\"; u=$?\ndate -u; exit $((a+u))",
+  "minutes": 60
+ },
+ {
+  "name": "descriptions-on-new-main",
+  "ref": "ccc3ac12ec8d5c9046195b07ebaf66308d36aad8",
+  "cmd": "set -e\ngit fetch -q --depth 1 origin 670208d120ef01c042303fa456de99b4bc952353 && git show FETCH_HEAD:uv.lock > uv.lock && uv sync --locked --extra dev -q\nblack --version; grep -nE 'black|isort' .github/workflows/*.yml Makefile || true\nblack --check .\nisort --check-only . || isort --profile black --check-only .\npython -m pytest tests/test_tax_programs.py -q",
+  "minutes": 30
  }
 ]

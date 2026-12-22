@@ -1,0 +1,218 @@
+[
+ {
+  "case": [
+   "LONDON",
+   35000,
+   false,
+   0
+  ],
+  "seconds": 0.38,
+  "answer": {
+   "year": 2026,
+   "gift_aid": 1000.0,
+   "baseline_net_tax": 6460.4482421875,
+   "net_tax_at_donation": 6460.4482421875,
+   "tax_savings": 0.0,
+   "baseline_net_income": 28539.55078125,
+   "net_income_after_donation": 27539.55078125
+  }
+ },
+ {
+  "case": [
+   "LONDON",
+   70000,
+   true,
+   2
+  ],
+  "seconds": 0.38,
+  "answer": {
+   "year": 2026,
+   "gift_aid": 1000.0,
+   "baseline_net_tax": 17853.24609375,
+   "net_tax_at_donation": 17439.24609375,
+   "tax_savings": 414.0,
+   "baseline_net_income": 52146.75,
+   "net_income_after_donation": 51560.75
+  }
+ },
+ {
+  "case": [
+   "LONDON",
+   130000,
+   false,
+   0
+  ],
+  "seconds": 0.28,
+  "answer": {
+   "year": 2026,
+   "gift_aid": 1000.0,
+   "baseline_net_tax": 49493.64453125,
+   "net_tax_at_donation": 49181.14453125,
+   "tax_savings": 312.5,
+   "baseline_net_income": 80506.359375,
+   "net_income_after_donation": 79818.859375
+  }
+ },
+ {
+  "case": [
+   "SCOTLAND",
+   35000,
+   false,
+   0
+  ],
+  "seconds": 0.36,
+  "answer": {
+   "year": 2026,
+   "gift_aid": 1000.0,
+   "baseline_net_tax": 6475.51806640625,
+   "net_tax_at_donation": 6463.01806640625,
+   "tax_savings": 12.5,
+   "baseline_net_income": 28524.482421875,
+   "net_income_after_donation": 27536.982421875
+  }
+ },
+ {
+  "case": [
+   "SCOTLAND",
+   70000,
+   true,
+   2
+  ],
+  "seconds": 0.27,
+  "answer": {
+   "year": 2026,
+   "gift_aid": 1000.0,
+   "baseline_net_tax": 19803.296875,
+   "net_tax_at_donation": 19364.296875,
+   "tax_savings": 439.0,
+   "baseline_net_income": 50196.703125,
+   "net_income_after_donation": 49635.703125
+  }
+ },
+ {
+  "case": [
+   "SCOTLAND",
+   130000,
+   false,
+   0
+  ],
+  "seconds": 0.27,
+  "answer": {
+   "year": 2026,
+   "gift_aid": 1000.0,
+   "baseline_net_tax": 54824.99609375,
+   "net_tax_at_donation": 54474.99609375,
+   "tax_savings": 350.0,
+   "baseline_net_income": 75175.0,
+   "net_income_after_donation": 74525.0
+  }
+ },
+ {
+  "case": [
+   "WALES",
+   35000,
+   false,
+   0
+  ],
+  "seconds": 0.26,
+  "answer": {
+   "year": 2026,
+   "gift_aid": 1000.0,
+   "baseline_net_tax": 6460.4482421875,
+   "net_tax_at_donation": 6460.4482421875,
+   "tax_savings": 0.0,
+   "baseline_net_income": 28539.55078125,
+   "net_income_after_donation": 27539.55078125
+  }
+ },
+ {
+  "case": [
+   "WALES",
+   70000,
+   true,
+   2
+  ],
+  "seconds": 0.26,
+  "answer": {
+   "year": 2026,
+   "gift_aid": 1000.0,
+   "baseline_net_tax": 17853.24609375,
+   "net_tax_at_donation": 17439.24609375,
+   "tax_savings": 414.0,
+   "baseline_net_income": 52146.75,
+   "net_income_after_donation": 51560.75
+  }
+ },
+ {
+  "case": [
+   "WALES",
+   130000,
+   false,
+   0
+  ],
+  "seconds": 0.37,
+  "answer": {
+   "year": 2026,
+   "gift_aid": 1000.0,
+   "baseline_net_tax": 49493.64453125,
+   "net_tax_at_donation": 49181.14453125,
+   "tax_savings": 312.5,
+   "baseline_net_income": 80506.359375,
+   "net_income_after_donation": 79818.859375
+  }
+ },
+ {
+  "case": [
+   "NORTHERN_IRELAND",
+   35000,
+   false,
+   0
+  ],
+  "seconds": 0.29,
+  "answer": {
+   "year": 2026,
+   "gift_aid": 1000.0,
+   "baseline_net_tax": 6460.4482421875,
+   "net_tax_at_donation": 6460.4482421875,
+   "tax_savings": 0.0,
+   "baseline_net_income": 28539.55078125,
+   "net_income_after_donation": 27539.55078125
+  }
+ },
+ {
+  "case": [
+   "NORTHERN_IRELAND",
+   70000,
+   true,
+   2
+  ],
+  "seconds": 0.28,
+  "answer": {
+   "year": 2026,
+   "gift_aid": 1000.0,
+   "baseline_net_tax": 17853.24609375,
+   "net_tax_at_donation": 17439.24609375,
+   "tax_savings": 414.0,
+   "baseline_net_income": 52146.75,
+   "net_income_after_donation": 51560.75
+  }
+ },
+ {
+  "case": [
+   "NORTHERN_IRELAND",
+   130000,
+   false,
+   0
+  ],
+  "seconds": 0.35,
+  "answer": {
+   "year": 2026,
+   "gift_aid": 1000.0,
+   "baseline_net_tax": 49493.64453125,
+   "net_tax_at_donation": 49181.14453125,
+   "tax_savings": 312.5,
+   "baseline_net_income": 80506.359375,
+   "net_income_after_donation": 79818.859375
+  }
+ }
+]
