@@ -1,14 +1,8 @@
 [
  {
-  "name": "inputs-old",
-  "ref": "0da07f33273ab48bac520312f88761caac452c9d",
-  "cmd": "python $RUNS/scripts/usinputs_sweep.py old $OUT/usinputs-sweep-old.csv",
-  "minutes": 60
- },
- {
-  "name": "inputs-new",
-  "ref": "0b43de6b56872128b7f23ec28fdb79a9abc8ba92",
-  "cmd": "python $RUNS/scripts/usinputs_sweep.py new $OUT/usinputs-sweep-new.csv",
-  "minutes": 60
+  "name": "descriptions",
+  "ref": "d3f3445e4a475d6ae4b4af33a21455635b720f06",
+  "cmd": "python $RUNS/scripts/descriptions-check.py $OUT/descriptions-check.csv",
+  "minutes": 30
  }
 ]
