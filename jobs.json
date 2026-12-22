@@ -1,8 +1,44 @@
 [
  {
-  "name": "desc-r9-coverage",
-  "ref": "7f5d8221b26ef6816fa6379760d4fe0c08b6aef1",
+  "name": "desc-r10-coverage",
+  "ref": "de17927665cd0d86193d4a1ebf7533f12e47c566",
   "cmd": "set -e\nblack --check .\nisort --check-only .\npython \"$RUNS/scripts/desc_coverage.py\"",
   "minutes": 30
+ },
+ {
+  "name": "desc-r10-mutate-0",
+  "ref": "de17927665cd0d86193d4a1ebf7533f12e47c566",
+  "cmd": "python \"$RUNS/scripts/desc_mutate.py\" 0",
+  "minutes": 55
+ },
+ {
+  "name": "desc-r10-mutate-1",
+  "ref": "de17927665cd0d86193d4a1ebf7533f12e47c566",
+  "cmd": "python \"$RUNS/scripts/desc_mutate.py\" 1",
+  "minutes": 55
+ },
+ {
+  "name": "desc-r10-mutate-2",
+  "ref": "de17927665cd0d86193d4a1ebf7533f12e47c566",
+  "cmd": "python \"$RUNS/scripts/desc_mutate.py\" 2",
+  "minutes": 55
+ },
+ {
+  "name": "desc-r10-mutate-3",
+  "ref": "de17927665cd0d86193d4a1ebf7533f12e47c566",
+  "cmd": "python \"$RUNS/scripts/desc_mutate.py\" 3",
+  "minutes": 55
+ },
+ {
+  "name": "desc-r10-mutate-4",
+  "ref": "de17927665cd0d86193d4a1ebf7533f12e47c566",
+  "cmd": "python \"$RUNS/scripts/desc_mutate.py\" 4",
+  "minutes": 55
+ },
+ {
+  "name": "desc-r10-mutate-5",
+  "ref": "de17927665cd0d86193d4a1ebf7533f12e47c566",
+  "cmd": "python \"$RUNS/scripts/desc_mutate.py\" 5",
+  "minutes": 55
  }
 ]
