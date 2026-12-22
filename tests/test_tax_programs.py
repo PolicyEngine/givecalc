@@ -49,6 +49,10 @@ SITE_STATES = {
 }
 
 
+# The sentences each entry's tests have asked for, for the last test here.
+CHECKED = {}
+
+
 def says(state: str, *claims: str) -> None:
     """The description makes these claims in whole sentences, word for word.
 
@@ -59,6 +63,7 @@ def says(state: str, *claims: str) -> None:
     for claim in claims:
         for sentence in re.split(r"(?<=\.) (?=[A-Z])", claim):
             assert sentence in sentences
+            CHECKED.setdefault(state, set()).add(sentence)
 
 
 def test_the_site_describes_every_supported_state():
@@ -130,8 +135,9 @@ def test_arizona_standard_deduction_counts_the_whole_gift():
         "$1,000 for them.",
         "Arizona also offers dollar-for-dollar credits, up to annual caps, for "
         "gifts to certified Qualifying Charitable Organizations and Qualifying "
-        "Foster Care Charitable Organizations. GiveCalc does not include these "
-        "credits, which depend on which organizations you give to.",
+        "Foster Care Charitable Organizations. GiveCalc does not add these "
+        "credits to the savings on your gift, because they depend on which "
+        "organizations you give to.",
     )
     p = system.parameters("2026-01-01").gov.states.az.tax.income.deductions
     cap = p.standard.increased.cap
@@ -300,6 +306,20 @@ MN_STATE_ONLY = {
     "is_married": True,
     "mortgage_interest": 30_000,
 }
+# Losing taxable income to a gift raises these two filers' federal deduction
+# for business income.
+CO_BUSINESS = {
+    "wages_and_salaries": 160_000,
+    "self_employment_income": 90_000,
+    "mortgage_interest": 10_000,
+}
+CO_HIGH_BUSINESS = {
+    "wages_and_salaries": 210_000,
+    "self_employment_income": 100_000,
+    "mortgage_interest": 20_000,
+}
+# $49,900 of taxable income, just above what North Dakota leaves untaxed.
+ND_EDGE = {"wages_and_salaries": 66_000}
 HIGH_OWNER = {**OWNER, "wages_and_salaries": 400_000}
 MO_INVESTOR = {"interest_income": 150_000, "mortgage_interest": 8_000}
 NY_TOP = {"wages_and_salaries": 1_200_000}
@@ -319,6 +339,7 @@ UT_OWNER = {
 # Itemize on the state return but not on the federal one, gift or no gift.
 STATE_ONLY = {
     "KS": {"wages_and_salaries": 50_000, "mortgage_interest": 6_000},
+    "NY": {"wages_and_salaries": 50_000, "mortgage_interest": 9_000},
     "NC": {"wages_and_salaries": 50_000, "mortgage_interest": 13_000},
 }
 
@@ -347,12 +368,15 @@ HOUSEHOLDS = [
     (["MO"], "renter", RENTER, [12_000]),
     (["DC", "ME"], "renter", RENTER, [14_700]),
     (["UT"], "renter", RENTER, [15_500]),
+    (["UT"], "top", TOP, [300_000, 310_000]),
     (["OK"], "single 300", SINGLE_300, [0, 5_700]),
     (["VA"], "single 200", SINGLE_200, [0, 8_000]),
     (["MN"], "mn state only", MN_STATE_ONLY, [0, 2_000]),
     (["MO"], "mo worker", MO_WORKER, [0, 5_000]),
     (["CO"], "co owner", CO_OWNER, [0, 5_000]),
     (["CO"], "single 200", SINGLE_200, [0, 9_900, 15_000]),
+    (["CO"], "co business", CO_BUSINESS, [0, 5_000]),
+    (["CO"], "co high business", CO_HIGH_BUSINESS, [0, 50_000]),
     (["CO", "MD"], "high owner", HIGH_OWNER, [0, 10_000]),
     (["MO"], "mo investor", MO_INVESTOR, [0, 5_000]),
     (["NE"], "single 200", SINGLE_200, [0, 9_800, 12_000]),
@@ -360,6 +384,7 @@ HOUSEHOLDS = [
     (["VT"], "owner", OWNER, [25_000]),
     (["WI"], "wi renter", WI_RENTER, [0, 1_000]),
     (["ND"], "nd couple", ND_COUPLE, [0, 2_000]),
+    (["ND"], "nd edge", ND_EDGE, [0, 1_000]),
     (["SC"], "renter", RENTER, [14_000, 16_000]),
     (["SC"], "sc couple", SC_COUPLE, [0, 5_000, 10_000]),
     (["SC"], "sc property", SC_PROPERTY, [0, 1_000, 3_000]),
@@ -370,7 +395,7 @@ HOUSEHOLDS = [
     (["VA"], "top", TOP, [0, 50_000]),
     (["VA"], "top owner", TOP_OWNER, [0, 50_000]),
     *(
-        ([state], "state only", inputs, [0, 1_000, 1_500])
+        ([state], "state only", inputs, [0, 1_000, 1_250, 1_500])
         for state, inputs in STATE_ONLY.items()
     ),
 ]
@@ -450,7 +475,7 @@ def test_state_itemizers_need_not_itemize_federally(filers, state):
 # How each state's first sentence goes on after the rule they share.
 ALSO = {
     "DC": ", and DC reduces itemized deductions by 5% of DC adjusted gross "
-    "income (AGI) above $200,000.",
+    "income (AGI) above $200,000 ($100,000 for married filing separately).",
     "MD": ", and the deduction lowers county tax too.",
     "ME": ", and gifts count toward Maine's cap on itemized deductions other "
     "than medical and dental expenses ($37,100 in 2026).",
@@ -487,10 +512,10 @@ def test_special_deductions_open_to_non_itemizers_are_named():
     says(
         "MD",
         "Whether or not they itemize, filers can also subtract up to $1,000 "
-        "of diapers and children's or feminine hygiene products, or cash "
-        "designated to buy them, given to qualifying charities. GiveCalc does "
-        "not include this subtraction or Maryland credits for gifts to "
-        "certain organizations or funds.",
+        "of disposable diapers and children's or feminine hygiene products, "
+        "or cash designated to buy them, given to qualifying charities. "
+        "GiveCalc does not include this subtraction or Maryland credits for "
+        "gifts to certain organizations or funds.",
     )
     says(
         "VA",
@@ -510,6 +535,22 @@ def test_the_credits_givecalc_leaves_out_are_named(state):
         state,
         f"GiveCalc does not include {STATE_NAMES[state]} credits for gifts to "
         "certain organizations or funds.",
+    )
+
+
+def test_subtractions_that_leave_out_federally_deducted_gifts_are_named():
+    """Neb. Rev. Stat. 77-2716(8)(b) and (22)(b); Iowa Code 422.7(33)."""
+    says(
+        "NE",
+        "It also leaves out Nebraska's subtractions for gifts to the state's "
+        "Give to Enable Support Cash Fund and Medical Debt Relief Fund, which "
+        "cover only amounts not deducted on the federal return.",
+    )
+    says(
+        "IA",
+        "It also leaves out Iowa's subtraction for gifts to the state's "
+        "injured veterans grant program, which covers only amounts not "
+        "deducted on the federal return.",
     )
 
 
@@ -636,8 +677,9 @@ NOT_INCLUDED = {
     "GiveCalc.",
     "PA": "GiveCalc does not include Pennsylvania's credits for approved "
     "contributions by businesses.",
-    "WV": "GiveCalc does not include West Virginia's credits, such as the one "
-    "for gifts to certified Neighborhood Investment Program projects.",
+    "WV": "GiveCalc does not include West Virginia's credits for gifts, such "
+    "as the one for gifts to certified Neighborhood Investment Program "
+    "projects.",
 }
 
 
@@ -771,20 +813,22 @@ def test_colorado_add_backs(filers):
     says(
         "CO",
         "Colorado taxes federal taxable income but adds back state income "
-        "tax, so an itemized gift lowers Colorado tax only once the remaining "
-        "itemized deductions, gifts included, exceed the federal standard "
-        "deduction.",
+        "tax, so itemizing a gift directly lowers Colorado tax only once the "
+        "remaining itemized deductions, gifts included, exceed the federal "
+        "standard deduction.",
         "From 2026, the federal deduction for non-itemizers generally lowers "
         "Colorado tax too.",
         "A gift large enough to make you itemize can save less Colorado tax "
         "than a smaller one, because you lose the subtraction.",
-        "Filers with federal adjusted gross income (AGI) of "
+        "By statute, filers with federal adjusted gross income (AGI) of "
         f"${p.agi_threshold:,.0f} or more add back itemized deductions, or "
         f"the standard deduction, above ${earlier.SINGLE:,.0f} "
         f"(${earlier.JOINT:,.0f} for joint filers) in 2025 and "
         f"${p.exemption.SINGLE:,.0f} (${p.exemption.JOINT:,.0f} for joint "
-        "filers) from 2026, so itemized gifts do not lower their Colorado "
-        "tax.",
+        "filers) from 2026, so itemized gifts do not directly lower their "
+        "Colorado tax.",
+        "An itemized gift can also change the federal deduction for business "
+        "income, and with it your Colorado tax.",
     )
     filer = filers[2026]
     assert filer.itemizes("CO", "co owner", 0)
@@ -800,6 +844,13 @@ def test_colorado_add_backs(filers):
     for year in YEARS:
         assert filers[year].itemizes("CO", "high owner", 0)
         assert filers[year].saved("CO", "high owner", 10_000) == 0
+    for name, gift in (("co business", 5_000), ("co high business", 50_000)):
+        assert filer.itemizes("CO", name, 0)
+        business = "qualified_business_income_deduction"
+        more = -filer.saved("CO", name, gift, business)
+        assert more > 0
+        saved = filer.saved("CO", name, gift)
+        assert saved == pytest.approx(0.044 * more, abs=1)
 
 
 def test_georgia_ignores_the_non_itemizer_deduction(filers):
@@ -839,7 +890,8 @@ def test_minnesota_itemizers_and_the_subtraction(filers):
         "gross income (AGI) generally counts either way, in place of the "
         "federal 0.5% floor.",
         "Minnesota also reduces itemized deductions at higher incomes, "
-        f"starting at ${start.SINGLE:,.0f} of AGI in 2026.",
+        f"starting at ${start.SINGLE:,.0f} of AGI in 2026 "
+        f"(${start.SEPARATE:,.0f} for married filing separately).",
     )
     subtraction = "mn_charity_subtraction"
     case = ("MN", "renter", 10_000)
@@ -891,14 +943,15 @@ def test_new_york_limits(filers):
         "NY",
         "The state has not said whether New York itemizers who take the "
         "federal standard deduction should instead count their first $1,000 "
-        "of gifts ($2,000 for joint filers). If so, GiveCalc understates "
-        "their savings on small gifts and overstates them on larger ones.",
+        "of gifts ($2,000 for joint filers).",
         "New York limits its itemized deductions at higher incomes.",
         "The limits begin above $100,000 of New York adjusted gross income "
         "(AGI) for single filers, $150,000 for heads of household and "
         "$200,000 for joint filers.",
         "Above $1 million, the itemized deduction is 50% of your allowable "
-        "charitable deductions, and above $10 million it is 25%.",
+        "charitable deductions, plus any college tuition deduction. Above $10 "
+        "million, the 50% becomes 25%.",
+        "GiveCalc leaves out the tuition deduction above $1 million.",
     )
     p = state_income_tax_parameters("NY").deductions.itemized.reduction
     start = p.incremental.lower.income_threshold
@@ -914,6 +967,13 @@ def test_new_york_limits(filers):
     assert deduction == 10_000 - 375
     deduction = filer.get("ny_itemized_deductions", "NY", "ny top", 100_000)
     assert deduction == pytest.approx(0.5 * (100_000 - 6_000), abs=1)
+    # When the model adds the tuition deduction, drop the last sentence.
+    situation = create_situation(1_200_000, state_code="NY", year=2026)
+    student = situation["people"]["you"]
+    student["qualified_tuition_expenses"] = {2026: 10_000}
+    sim = create_donation_simulation(situation, 100_000)
+    assert sim.calculate("ny_college_tuition_deduction", 2026)[0] == 10_000
+    assert sim.calculate("ny_itemized_deductions", 2026)[0] == deduction
 
 
 def test_vermont_and_wisconsin_credits(filers):
@@ -952,12 +1012,31 @@ def test_vermont_and_wisconsin_credits(filers):
 def test_mississippi_leaves_out_its_credits(filers):
     says(
         "MS",
-        "It does not include Mississippi's dollar-for-dollar credits, up to "
-        "annual caps, for gifts to certain certified charities, such as "
-        "foster care organizations.",
+        "Mississippi also offers dollar-for-dollar credits, up to annual caps, "
+        "for gifts to certain certified charities, such as foster care "
+        "organizations. GiveCalc does not add these credits to the savings on "
+        "your gift.",
     )
     # Mississippi's top rate, far less than a dollar for each dollar given.
     assert 0 < filers[2025].saved("MS", "owner", 1_000) < 50
+
+
+@pytest.mark.parametrize(
+    "state, gifts",
+    [
+        ("AZ", "to_qualifying_charitable_organizations"),
+        ("MS", "to_qualifying_foster_care_organizations"),
+    ],
+)
+def test_only_a_separate_input_earns_the_two_states_credits(state, gifts):
+    """The donation amount never does, as both descriptions say."""
+    prefix = f"{state.lower()}_charitable_contributions"
+    for given, credit in ((0, 0), (300, 300)):
+        situation = create_situation(75_000, state_code=state, year=2026)
+        unit = situation["tax_units"]["tax unit"]
+        unit[f"{prefix}_{gifts}"] = {2026: given}
+        sim = create_donation_simulation(situation, 1_000)
+        assert sim.calculate(f"{prefix}_credit", 2026)[0] == credit
 
 
 def test_california_uses_its_own_limits(filers):
@@ -983,6 +1062,7 @@ def test_dc_leaves_out_the_federal_cut_for_the_top_bracket(filers):
     phase_out = state_income_tax_parameters("DC").deductions.itemized.phase_out
     assert phase_out.rate == 0.05
     assert phase_out.start.SINGLE == phase_out.start.JOINT == 200_000
+    assert phase_out.start.SEPARATE == 100_000
     says(
         "DC",
         "From 2026, DC law also follows a federal rule that trims itemized "
@@ -1029,19 +1109,27 @@ def test_the_state_only_itemizer_warning_holds_both_ways(filers, state):
         state,
         f"The state has not said whether {STATE_NAMES[state]} itemizers who "
         "take the federal standard deduction should instead count their first "
-        "$1,000 of gifts ($2,000 for joint filers). If so, GiveCalc "
-        "understates their savings on small gifts and overstates them on "
-        "larger ones.",
+        "$1,000 of gifts ($2,000 for joint filers). If so, GiveCalc can "
+        "understate their savings on gifts of up to that amount plus 0.5% of "
+        "their income, and overstate them on larger gifts.",
     )
     # 26 U.S.C. 170(p).
     cap = 1_000
-    rate = {"KS": 0.0558, "NC": 0.0399}[state]
     filer = filers[2026]
-    for gift in (0, 1_000, 1_500):
+    itemized = f"{state.lower()}_itemized_deductions"
+    for gift in (0, 1_000, 1_250, 1_500):
         assert not filer.itemizes(state, "state only", gift)
+        # The floor takes 0.5% of $50,000 off each gift.
+        counted = -filer.saved(state, "state only", gift, itemized)
+        assert counted == pytest.approx(max(gift - 250, 0), abs=0.1)
+        assert (counted < cap) == (gift < cap + 250)
+    if state == "NY":
+        # New York's rates change with income; the deductions are enough.
+        assert filer.saved(state, "state only", 1_500) > 0
+        return
+    rate = {"KS": 0.0558, "NC": 0.0399}[state]
     small = filer.saved(state, "state only", 1_000)
     larger = filer.saved(state, "state only", 1_500)
-    # The floor takes 0.5% of $50,000 off each gift.
     assert small == pytest.approx(rate * 750, abs=0.1)
     assert larger == pytest.approx(rate * 1_250, abs=0.1)
     assert small < rate * cap < larger
@@ -1090,7 +1178,9 @@ def test_maryland_phase_out_and_county_tax(filers):
         "Maryland counts gifts at the federal amount, after the 0.5% floor "
         f"from 2026, and reduces itemized deductions by {phase_out.rate:.1%} "
         "of federal adjusted gross income above "
-        f"${phase_out.threshold.SINGLE:,.0f}.",
+        f"${phase_out.threshold.SINGLE:,.0f} "
+        f"(${phase_out.threshold.SEPARATE:,.0f} for married filing "
+        "separately).",
     )
     deductions = filers[2026].get(
         "md_itemized_deductions", "MD", "high owner", 0
@@ -1169,14 +1259,16 @@ def test_oklahoma_limit_leaves_out_gifts(filers):
 
 
 def test_north_dakota_does_not_tax_the_first_income(filers):
+    """The amounts are in the rate schedules on the 2026 Form ND-1ES."""
     rates = state_income_tax_parameters("ND").rates
     single, head, joint = (
-        round(scale.thresholds[1], -3)
+        scale.thresholds[1]
         for scale in (rates.single, rates.head_of_household, rates.joint)
     )
+    assert (single, head, joint) == (49_575, 66_400, 82_800)
     says(
         "ND",
-        "In 2026, North Dakota does not tax about the first "
+        "In 2026, North Dakota does not tax the first "
         f"${single:,.0f} of taxable income (${head:,.0f} for heads of "
         f"household, ${joint:,.0f} for joint filers), so gifts save no North "
         "Dakota tax for filers below that.",
@@ -1185,6 +1277,10 @@ def test_north_dakota_does_not_tax_the_first_income(filers):
     for year in (2026, 2027):
         assert filers[year].get(amount, "ND", "nd couple", 2_000) == 2_000
         assert filers[year].saved("ND", "nd couple", 2_000) == 0
+    # A filer just above the untaxed amount pays, and a gift can end that.
+    tax = filers[2026].get("state_income_tax", "ND", "nd edge", 0)
+    assert tax == pytest.approx(0.0195 * (49_900 - single), abs=0.1)
+    assert filers[2026].saved("ND", "nd edge", 1_000) == tax
 
 
 def test_oregon_federal_tax_subtraction_offsets_savings(filers):
@@ -1302,11 +1398,12 @@ def test_wisconsin_retirement_subtraction_rules_out_the_credit():
     p = state_income_tax_parameters("WI").subtractions.retirement_income
     assert p.exclusion.min_age == 67
     assert p.exclusion.max_amount.single == 24_000
+    assert p.exclusion.max_amount.joint == 48_000
     says(
         "WI",
         "Filers who claim Wisconsin's subtraction of up to $24,000 of "
-        "retirement income for people aged 67 or older cannot claim the "
-        "credit.",
+        "retirement income for people aged 67 or older ($48,000 for joint "
+        "filers who are both that age) cannot claim the credit.",
     )
 
     def saved(age):
@@ -1333,9 +1430,9 @@ def test_utah_credit_counts_federal_itemized_deductions(filers):
         "UT",
         "Utah allows no deduction for gifts, but gifts can raise its taxpayer "
         "tax credit if you itemize on the federal return.",
-        "Once you itemize, each extra dollar you deduct for gifts on the "
-        "federal return adds six cents to the credit, before a reduction that "
-        "grows with income.",
+        "Once you itemize, each extra dollar of gifts you deduct on the "
+        "federal return, after all federal limits, adds six cents to the "
+        "credit, before a reduction that grows with income.",
         "In 2026, that reduction can wipe out the credit for a single filer "
         "with about $100,000 of income. A small gift may then save no Utah "
         "tax, though a larger one can bring some of the credit back.",
@@ -1351,6 +1448,12 @@ def test_utah_credit_counts_federal_itemized_deductions(filers):
         assert filer.itemizes("UT", name, gift)
         assert filer.saved("UT", name, gift) == 0
     assert filer.saved("UT", "ut owner", 5_000) == pytest.approx(233, abs=1)
+    # In the top federal bracket, 2/37 of each extra dollar is not deducted.
+    before, after = (
+        filer.get("ut_taxpayer_credit_max", "UT", "top", gift)
+        for gift in (300_000, 310_000)
+    )
+    assert after - before == pytest.approx(0.06 * 10_000 * 35 / 37, abs=1)
 
 
 def test_virginia_reduction_uses_the_wrong_federal_cap(filers):
@@ -1403,3 +1506,22 @@ def test_virginia_reduction_uses_the_wrong_federal_cap(filers):
     assert overstated("va owner") == pytest.approx(0, abs=5)
     assert 200 < overstated("top") < 1_000
     assert -1_000 < overstated("top owner") < -50
+
+
+def test_every_sentence_is_checked(request):
+    """No description says anything that no test above asked for.
+
+    Keep this test last. It needs every other test here to have run.
+    """
+    options = request.config.option
+    part = options.keyword or options.markexpr or options.lf
+    if part or any("::" in arg for arg in request.config.args):
+        pytest.skip("only some of the tests here ran")
+    entries = {**SITE_STATES, "US": SITE_FEDERAL[0]}
+    unchecked = {
+        (code, sentence)
+        for code, entry in entries.items()
+        for sentence in re.split(r"(?<=\.) (?=[A-Z])", entry["description"])
+        if sentence not in CHECKED.get(code, set())
+    }
+    assert not unchecked
