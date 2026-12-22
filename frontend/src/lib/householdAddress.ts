@@ -19,40 +19,44 @@ export const HOUSEHOLD = [
 ];
 
 /**
- * How an answer starts: with a number, or a two-letter state. A # part that
- * has none, such as #state or #year=archive, is an ordinary anchor.
+ * Whether a # part has a household: a two-letter state, or a number that
+ * urlState.ts would read, under one of the names. A # part with neither, such
+ * as #state or #year=2026-archive, is an ordinary anchor. The page's inline
+ * script uses this too, so it can't use anything outside itself.
  */
-export const ANSWER = "^\\s*([\\d.]|[a-z]{2}\\s*$)";
-
-/** Whether a # part has a household. */
-const hasHousehold = (hash: string) => {
+export function hasHousehold(hash: string, names: string[]): boolean {
   const params = new URLSearchParams(hash.slice(1));
-  const answer = new RegExp(ANSWER, "i");
-  return HOUSEHOLD.some((name) => params.getAll(name).some((value) => answer.test(value)));
-};
+  return names.some((name) => {
+    const value = params.get(name) ?? "";
+    if (name === "state") return /^[a-z]{2}$/i.test(value);
+    const numbers = name === "child_ages" ? value.split(",") : [value];
+    return numbers.every((text) => text.trim() && Number.isFinite(Number(text)) && Number(text) >= 0);
+  });
+}
 
 /**
  * Move an older link's household after the #. The campaign tags listed here
  * stay, because Analytics needs them, and so does the flag set by pages that
  * embed this app. The page runs this as an inline script before Analytics
- * loads, so it can't use anything outside itself: give it HOUSEHOLD and ANSWER.
+ * loads, so it can't use anything outside itself: give it HOUSEHOLD and
+ * hasHousehold.
  */
-export function moveHouseholdOutOfQuery(names: string[], answer: string): void {
+export function moveHouseholdOutOfQuery(
+  names: string[],
+  isHousehold: typeof hasHousehold,
+): void {
   const { search, pathname, hash } = window.location;
-  const has = (part: string, value: RegExp) => {
-    const params = new URLSearchParams(part.slice(1));
-    return names.some((name) => params.getAll(name).some((text) => value.test(text)));
-  };
+  const older = new URLSearchParams(search);
   // Move anything under an answer's name, even if the app can't read it.
-  if (!has(search, /./)) return;
+  if (!names.some((name) => older.getAll(name).some(Boolean))) return;
   const kept = new URLSearchParams();
-  const older = new URLSearchParams();
-  new URLSearchParams(search).forEach((value, key) => {
+  const moving = new URLSearchParams();
+  older.forEach((value, key) => {
     const stays = /^(utm_.*|embedded|gclid|gbraid|wbraid|dclid|fbclid|msclkid|_gl)$/.test(key);
-    (stays ? kept : older).append(key, value);
+    (stays ? kept : moving).append(key, value);
   });
   // A newer link already has its household after the #.
-  const moved = has(hash, new RegExp(answer, "i")) ? hash : `#${older}`;
+  const moved = isHousehold(hash, names) ? hash : `#${moving}`;
   const query = kept.toString();
   // Analytics can wrap history.replaceState, which would show it the old address.
   window.History.prototype.replaceState.call(
@@ -83,7 +87,7 @@ export function setHouseholdParams(params: string): void {
   const { pathname, search, hash } = window.location;
   const next = params && `#${params}`;
   // Safari throws after 100 writes in quick succession, so skip needless ones.
-  if (next === hash || (hash !== known && hasHousehold(hash || known))) return;
+  if (next === hash || (hash !== known && hasHousehold(hash || known, HOUSEHOLD))) return;
   // Next.js wraps history.replaceState and repeats each write a moment later,
   // which could undo a link opened in between.
   window.History.prototype.replaceState.call(
@@ -103,7 +107,7 @@ export function setHouseholdParams(params: string): void {
 export function reloadOnHouseholdLink(): () => void {
   const reload = () => {
     const { hash } = window.location;
-    if (!hasHousehold(hash || known)) return;
+    if (!hasHousehold(hash || known, HOUSEHOLD)) return;
     window.scrollTo(0, 0);
     window.location.reload();
   };

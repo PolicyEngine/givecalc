@@ -47,7 +47,12 @@ it.each([
   ["an older link to a section", `?${HOUSEHOLD}#questions`, `#${HOUSEHOLD}`],
   ["an older link to a field", `?${HOUSEHOLD}#state`, `#${HOUSEHOLD}`],
   ["an older link with something else after the #", `?${HOUSEHOLD}#ref=email`, `#${HOUSEHOLD}`],
-  ["an older link with something unreadable after the #", `?${HOUSEHOLD}#year=archive`, `#${HOUSEHOLD}`],
+  ...["year=archive", "year=2026-archive", "amount=.pdf", "amount=5,000", "income=-5", "income=ny", "child_ages=4,x", "state=tx1"].map(
+    (anchor) => [`an older link with #${anchor}`, `?${HOUSEHOLD}#${anchor}`, `#${HOUSEHOLD}`],
+  ),
+  ...["amount=%2B500", "income=7.5e4", "mortgage=.5", "child_ages=4,10", "state=ny"].map(
+    (answer) => [`a newer link with #${answer}`, `?${HOUSEHOLD}#${answer}`, `#${answer}`],
+  ),
   ["an older link with an answer given twice", "?income=&income=75000#state=TX", "#state=TX"],
   ["an older link with an answer inside something else", `?${HOUSEHOLD}#section=faq#income=3`, `#${HOUSEHOLD}`],
   ["a newer link", `#${HOUSEHOLD}`, `#${HOUSEHOLD}`],
@@ -103,19 +108,22 @@ it("reloads for another household link in the same tab, but not for an anchor", 
   expect(reloadsAfter("#state")).toBe(0);
   expect(reloadsAfter("#section=questions")).toBe(0);
   expect(reloadsAfter("#year=archive")).toBe(0);
+  expect(reloadsAfter("#year=2026-archive")).toBe(0);
+  expect(reloadsAfter("#amount=.pdf")).toBe(0);
   expect(reloadsAfter("#section=faq#income=3")).toBe(0);
   expect(reloadsAfter(`#${HOUSEHOLD}`)).toBe(1);
   // One answer is still a household.
   expect(reloadsAfter("#state=NY")).toBe(2);
   expect(reloadsAfter("#?%69ncome=50000")).toBe(3);
+  expect(reloadsAfter("#amount=%2B500")).toBe(4);
   stop();
-  expect(reloadsAfter(`#${HOUSEHOLD}`)).toBe(3);
+  expect(reloadsAfter(`#${HOUSEHOLD}`)).toBe(4);
 });
 
 it("leaves the address alone when a calculation ends after Back or another link", () => {
   open(`${PATH}#${HOUSEHOLD}`);
   householdParams();
-  for (const left of [PATH, `${PATH}#state=NY`]) {
+  for (const left of [PATH, `${PATH}#state=NY`, `${PATH}#amount=%2B500`]) {
     open(left);
     setHouseholdParams("amount=6000&income=88888&state=TX&age=30");
     expect(address()).toBe(left);

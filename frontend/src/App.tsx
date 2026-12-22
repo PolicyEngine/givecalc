@@ -39,8 +39,8 @@ import {
   toSearchParams,
 } from "./lib/urlState";
 import {
-  ANSWER,
   HOUSEHOLD,
+  hasHousehold,
   householdParams,
   moveHouseholdOutOfQuery,
   reloadOnHouseholdLink,
@@ -456,7 +456,7 @@ function Calculator() {
   // Fill the form from a shared link once. A complete link calculates; an
   // incomplete one opens on the first question it leaves unanswered.
   useEffect(() => {
-    moveHouseholdOutOfQuery(HOUSEHOLD, ANSWER);
+    moveHouseholdOutOfQuery(HOUSEHOLD, hasHousehold);
     const prefilled = applySearchParams(DEFAULT_FORM_STATE, householdParams());
     if (JSON.stringify(prefilled) === JSON.stringify(DEFAULT_FORM_STATE)) {
       return;
