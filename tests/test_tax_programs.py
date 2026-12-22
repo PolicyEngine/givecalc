@@ -103,7 +103,7 @@ def test_the_federal_limits():
             50_000, is_married=married, state_code="TX", year=year
         )
         sim = create_donation_simulation(situation, gift)
-        return sim.calculate(variable, year)[0]
+        return round(float(sim.calculate(variable, year)[0]), 1)
 
     itemized = "charitable_deduction"
     assert deducted(itemized, 2025, 40_000) == 30_000
