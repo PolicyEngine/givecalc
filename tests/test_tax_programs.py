@@ -1292,7 +1292,8 @@ def test_wisconsin_gives_heads_of_household_the_credit():
             year=2026,
         )
         sim = create_donation_simulation(situation, gift)
-        assert sim.calculate("filing_status", 2026)[0] == "HEAD_OF_HOUSEHOLD"
+        status = sim.calculate("filing_status", 2026).decode_to_str()[0]
+        assert status == "HEAD_OF_HOUSEHOLD"
         credits.append(sim.calculate("wi_itemized_deduction_credit", 2026)[0])
     assert credits[1] - credits[0] == pytest.approx(500, abs=1)
 
