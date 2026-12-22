@@ -219,7 +219,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   SC: {
     title: "South Carolina Deduction",
     description:
-      "In 2025, South Carolina taxes federal taxable income but adds back state income tax and any property tax above $10,000. An itemized gift then lowers South Carolina tax only once the remaining itemized deductions, gifts included, exceed $15,000 ($22,500 for heads of household, $30,000 for joint filers). From 2026, South Carolina starts from federal adjusted gross income and allows no deduction for gifts. GiveCalc does not include South Carolina's credits for gifts to certain organizations.",
+      "In 2025, South Carolina taxes federal taxable income but adds back state income tax and any property tax above $10,000. An itemized gift then lowers South Carolina tax only once the remaining itemized deductions, gifts included, exceed $15,000 ($22,500 for heads of household, $30,000 for joint filers), or more from age 65. From 2026, South Carolina starts from federal adjusted gross income and allows no deduction for gifts. GiveCalc does not include South Carolina's credits for gifts to certain organizations.",
   },
   TN: {
     title: "Tennessee Deduction",
@@ -254,7 +254,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   WI: {
     title: "Wisconsin Itemized Deduction Credit",
     description:
-      "Wisconsin allows no itemized deductions. Instead, whether or not you itemize on the federal return, a nonrefundable credit equals 5% of qualifying itemized deductions, charitable gifts included, above the Wisconsin standard deduction, which shrinks to zero as income rises. The 2026 federal 0.5% floor does not apply to it, and cash gifts generally count up to 50% of adjusted gross income (AGI) from 2026. GiveCalc applies the pre-2018 limit on itemized deductions that returns for high incomes in Wisconsin in 2026.",
+      "Wisconsin allows no itemized deductions. Instead, whether or not you itemize on the federal return, a nonrefundable credit equals 5% of qualifying itemized deductions, charitable gifts included, above the Wisconsin standard deduction, which shrinks to zero as income rises. The 2026 federal 0.5% floor does not apply to it, and cash gifts generally count up to 50% of adjusted gross income (AGI) from 2026. GiveCalc applies the pre-2018 limit on itemized deductions that returns for high incomes in Wisconsin in 2026. Filers who claim Wisconsin's subtraction of up to $24,000 of retirement income for people aged 67 or older cannot claim the credit.",
   },
   WA: {
     title: "Washington Capital Gains Deduction",

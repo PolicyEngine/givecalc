@@ -1223,7 +1223,8 @@ def test_south_carolina_drops_the_deduction_in_2026(filers):
         "gift then lowers South Carolina tax only once the remaining "
         "itemized deductions, gifts included, exceed "
         f"${standard.SINGLE:,.0f} (${standard.HEAD_OF_HOUSEHOLD:,.0f} for "
-        f"heads of household, ${standard.JOINT:,.0f} for joint filers).",
+        f"heads of household, ${standard.JOINT:,.0f} for joint filers), "
+        "or more from age 65.",
         "From 2026, South Carolina starts from federal adjusted gross income "
         "and allows no deduction for gifts.",
         "GiveCalc does not include South Carolina's credits for gifts to "
@@ -1249,6 +1250,56 @@ def test_south_carolina_drops_the_deduction_in_2026(filers):
     for year in (2026, 2027):
         assert filers[year].itemizes("SC", "owner", 10_000)
         assert filers[year].saved("SC", "owner", 10_000) == 0
+
+
+def test_south_carolina_threshold_is_higher_from_age_65():
+    """The $2,000 federal addition for age raises $15,000 to $17,000."""
+
+    def tax(gift):
+        situation = create_situation(
+            120_000,
+            state_code="SC",
+            mortgage_interest=8_000,
+            real_estate_taxes=5_000,
+            year=2025,
+        )
+        situation["people"]["you"]["age"] = {2025: 67}
+        sim = create_donation_simulation(situation, gift)
+        assert sim.calculate("tax_unit_itemizes", 2025)[0]
+        return sim.calculate("state_income_tax", 2025)[0]
+
+    assert tax(0) == tax(3_000)
+    assert tax(0) - tax(5_000) == pytest.approx(0.06 * 1_000, abs=1)
+
+
+def test_wisconsin_retirement_subtraction_rules_out_the_credit():
+    p = state_income_tax_parameters("WI").subtractions.retirement_income
+    assert p.exclusion.min_age == 67
+    assert p.exclusion.max_amount.single == 24_000
+    says(
+        "WI",
+        "Filers who claim Wisconsin's subtraction of up to $24,000 of "
+        "retirement income for people aged 67 or older cannot claim the "
+        "credit.",
+    )
+
+    def saved(age):
+        taxes = []
+        for gift in (0, 10_000):
+            situation = create_situation(0, state_code="WI", year=2026)
+            person = situation["people"]["you"]
+            person["age"] = {2026: age}
+            person["taxable_private_pension_income"] = {2026: 75_000}
+            sim = create_donation_simulation(situation, gift)
+            claimed = sim.calculate(
+                "wi_retirement_income_exclusion_elected", 2026
+            )[0]
+            assert claimed == (age >= 67)
+            taxes.append(sim.calculate("state_income_tax", 2026)[0])
+        return taxes[0] - taxes[1]
+
+    assert saved(60) > 100
+    assert saved(70) == 0
 
 
 def test_utah_credit_counts_federal_itemized_deductions(filers):
