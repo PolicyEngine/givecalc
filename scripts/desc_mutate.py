@@ -19,6 +19,7 @@ M = [
  ("CO", "save less Colorado tax", "save more Colorado tax"), ("CO", "$12,000", "$21,000"), ("NY", "understates their savings on small gifts", "overstates their savings on small gifts"), ("NY", "it is 25%", "it is 75%"), ("MN", "above 1% of", "above 2% of"),
  ("WI", "equals 5% of", "equals 7% of"), ("WA", "gains above $290,000", "gains above $920,000"), ("TX", "has no individual income tax", "has an individual income tax"), ("PA", "they do not lower", "they can lower"),
  ("AL", "or even raise", "but never raise"), ("AR", "floor does not apply", "floor applies"), ("AZ", "floor applies to those", "floor does not apply to those"), ("SC", "any property tax above $10,000", "all property tax"),
+ ("WI", "cannot claim the credit", "can also claim the credit"), ("SC", "or more from age 65", "or less from age 65"),
  ("ND", "gifts save no North Dakota tax", "gifts still save North Dakota tax"), ("ND", "$83,000", "$38,000"), ("SC", "exceed $15,000", "exceed $25,000"), ("OR", "or even raise", "but never raise"),
  ("ID", "GiveCalc also counts it", "GiveCalc does not count it"), ("VA", "Virginia reduces itemized", "Virginia raises itemized"), ("ME", "also shrinks as", "also grows as"),
  ("MD", "counts gifts at the federal amount", "counts gifts at half the federal amount"), ("OK", "do not count toward", "count toward"), ("UT", "about $100,000", "about $200,000"),
