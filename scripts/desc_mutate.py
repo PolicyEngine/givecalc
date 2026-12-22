@@ -29,6 +29,7 @@ M = [
  ("NE", "cover only amounts not deducted", "cover only amounts deducted"), ("IA", "It also leaves out", "It also includes"), ("WV", "does not include West Virginia's credits for gifts", "includes West Virginia's credits for gifts"),
  # Whole sentences added beside true ones.
  ("CA", "It reduces itemized", "California never reduces itemized deductions. It reduces itemized"), ("VT", "GiveCalc applies neither.", "GiveCalc applies neither. GiveCalc applies both."), ("SC", "An itemized gift then lowers", "From 2026, South Carolina starts from federal adjusted gross income and allows no deduction for gifts. An itemized gift then lowers"), ("AR", "GiveCalc does not include Arkansas credits", "GiveCalc does not include Arkansas credits for gifts to certain organizations or funds. GiveCalc does not include Arkansas credits"),
+ ("DC", "From 2026, DC law also", "GiveCalc does not apply that rule to DC tax. From 2026, DC law also"),
  ("TX", "so a gift can lower only your federal tax.", "so a gift can lower only your federal tax. Texas taxes gifts."),
 ]
 shard = int(sys.argv[1]); M = M[shard::6]
