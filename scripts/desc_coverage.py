@@ -4,7 +4,6 @@ import sys
 
 import pytest
 
-CHANGED = "US CA DC DE HI IA ID KS KY MD ME MS MT NC ND NM OK OR SC UT VA".split()
 seen, texts = {}, {}
 
 
@@ -28,7 +27,7 @@ class Record:
 
 code = pytest.main(["tests/test_tax_programs.py", "-q"], plugins=[Record()])
 total = gaps = 0
-for state in CHANGED:
+for state in sorted(texts):
     for sentence in split(texts[state]):
         total += 1
         if sentence not in seen.get(state, set()):
