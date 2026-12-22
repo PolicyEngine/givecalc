@@ -42,6 +42,7 @@ from policyengine_us import Simulation  # noqa: E402
 from policyengine_us.system import system  # noqa: E402
 
 from api.main import NEXT_DOLLARS, _printable, app  # noqa: E402
+from api.schemas import MIN_YEAR, max_year  # noqa: E402
 from api.simulations import clear_caches  # noqa: E402
 from givecalc import create_situation  # noqa: E402
 from givecalc.calculations.tax import calculate_donation_metrics  # noqa: E402
@@ -742,8 +743,9 @@ OHIO_MILITARY_PAY = (
 COLLECTIONS = {entity: key for key, entity in GROUP_ENTITIES.items()}
 
 
-def with_value(household, name, entity, year="2026"):
-    """``household`` with ``name`` on the donor or on the donor's group."""
+def with_value(household, name, entity, year="2026", value=None):
+    """``household`` with ``name`` on the donor or on the donor's group, at
+    ``value`` or a value of its type."""
     record = (
         household["people"]["adult-1"]
         if entity == "person"
@@ -751,7 +753,9 @@ def with_value(household, name, entity, year="2026"):
     )
     variable = system.variables.get(name)
     value_type = float if variable is None else variable.value_type
-    record[name] = {year: {bool: True, str: "01001"}.get(value_type, 1_000)}
+    if value is None:
+        value = {bool: True, str: "01001"}.get(value_type, 1_000)
+    record[name] = {year: value}
 
 
 def entity_of(name):
@@ -889,7 +893,17 @@ SEND_INSTEAD = {
     "ut_ui_weeks_unemployed": {"people": {"weeks_unemployed"}},
 }
 REPORT_BENEFITS = {"people": {"unemployment_compensation", "weeks_unemployed"}}
-YEARS = [2024, 2025, 2026, 2027, 2028]
+YEARS = range(MIN_YEAR, max_year() + 1)
+# How callers sent the old inputs the model no longer has, where that was not
+# as a number on a person (from policyengine-us 2.156.4).
+OLD_SHAPES = {
+    "nj_unemployment_insurance_spouse_employed_when_claim_established": (
+        "person",
+        True,
+    ),
+    "nj_unemployment_insurance_working_less_than_full_time": ("person", True),
+    "tuition_and_fees": ("tax_unit", 3_000),
+}
 
 
 def test_the_expected_messages_cover_every_successor():
@@ -897,18 +911,24 @@ def test_the_expected_messages_cover_every_successor():
 
 
 def said_to_send(message):
-    """The inputs a message says to send, by the collection it names."""
+    """The inputs a message says to send, by the collection it names. Fails
+    on a message that says anything else."""
     if message.endswith("; leave it out, since no input replaces it"):
+        assert "send" not in message
         return {}
     sent = re.search(
         r"; send instead: (.*)\. The amounts may differ, so check each "
         r"definition in policyengine-us$",
         message,
     )[1]
-    return {
-        place: set(names.split(", "))
-        for names, place in re.findall(r"(\w+(?:, \w+)*) \(in (\w+)\)", sent)
-    }
+    by_place = {}
+    for part in sent.split("; "):
+        names, place = re.fullmatch(
+            r"(\w+(?:, \w+)*) \(in (\w+)\)", part
+        ).groups()
+        assert place not in by_place, message
+        by_place[place] = set(names.split(", "))
+    return by_place
 
 
 def single_in(year):
@@ -922,8 +942,9 @@ def single_in(year):
 def test_refuses_an_old_input_and_takes_what_the_message_names(old, year):
     variable = system.variables.get(old)
     entity = "person" if variable is None else variable.entity.key
+    entity, value = OLD_SHAPES.get(old, (entity, None))
     household = single_in(year)
-    with_value(household, old, entity, str(year))
+    with_value(household, old, entity, str(year), value)
     errors = household_errors(household, year)
     assert len(errors) == 1, errors
     assert f": {old} is " in errors[0]
@@ -987,6 +1008,64 @@ def test_takes_unemployment_program_inputs_only_from_2026(year):
         for error in errors:
             assert f": {name} does not count in {year}; " in error
             assert said_to_send(error) == REPORT_BENEFITS
+
+
+def test_bunching_takes_the_inputs_that_count_next_year():
+    """A bunching request also models the next year, so it takes the inputs
+    if either year counts them, and names their successors for old ones."""
+    for name in [*state_unemployment_inputs(), BENEFIT_YEAR_START]:
+        for year in YEARS:
+            household = single_in(year)
+            with_value(household, name, "person", str(year))
+            errors = household_errors(household, year, also_next_year=True)
+            assert len(errors) == (year < 2025), errors
+    old = "pa_uc_credit_weeks"
+    household = single_in(2025)
+    with_value(household, old, "person", "2025")
+    (error,) = household_errors(household, 2025, also_next_year=True)
+    assert said_to_send(error) == SEND_INSTEAD[old]
+
+
+def test_a_2025_bunching_request_counts_a_state_benefit_in_2026():
+    claim = {
+        "weeks_unemployed": 11,
+        "ok_ui_base_period_wages": 36_000,
+        "ok_ui_high_quarter_wages": 10_000,
+        "ok_ui_base_period_taxable_wages": 28_200,
+        "ok_ui_high_quarter_taxable_wages": 9_000,
+    }
+
+    def savings(**inputs):
+        household = single_in(2025)
+        household["households"]["household"]["state_name"] = {"2025": "OK"}
+        household["people"]["adult-1"].update(
+            {name: {"2025": value} for name, value in inputs.items()}
+        )
+        body = {"household": household, "donation_amount": 1_000, "year": 2025}
+        return client.post("/api/savings", json=dict(body, bunching=True))
+
+    without = savings(weeks_unemployed=11).json()
+    response = savings(**claim)
+    assert response.status_code == 200, response.text
+    with_claim = response.json()
+    assert with_claim["baseline_net_tax"] == pytest.approx(
+        without["baseline_net_tax"], abs=TOLERANCE
+    )
+    change = (
+        with_claim["bunching"]["next_year_baseline_net_tax"]
+        - without["bunching"]["next_year_baseline_net_tax"]
+    )
+    # The $3,910 benefit, less the tax on it.
+    assert -3_910 < change < -2_500
+
+    household = single_in(2025)
+    household["people"]["adult-1"].update(
+        {name: {"2025": value} for name, value in claim.items()}
+    )
+    body = {"household": household, "donation_amount": 1_000, "year": 2025}
+    refused = client.post("/api/savings", json=body)
+    assert refused.status_code == 422
+    assert refused.text.count("does not count in 2025") == 4
 
 
 @pytest.mark.parametrize(

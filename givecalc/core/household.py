@@ -323,8 +323,11 @@ def _values_errors(where: str, name: str, values, year: str) -> list:
 
 
 def _record_errors(
-    where: str, record: dict, entity: str, year: str, skip=()
+    where: str, record: dict, entity: str, years: tuple, skip=()
 ) -> list:
+    """Problems with one record, whose values are keyed by the first of the
+    ``years`` the request models."""
+    year = years[0]
     errors = []
     for name, values in record.items():
         if name in skip:
@@ -333,7 +336,7 @@ def _record_errors(
         if variable is None:
             errors.append(
                 f"{where}: {name} is not a policyengine-us variable"
-                + _replacement_hint(name, year)
+                + _replacement_hint(name, years)
             )
         elif name == DONATION_VARIABLE:
             errors.append(f"{where}: {name} is set from donation_amount")
@@ -347,11 +350,11 @@ def _record_errors(
         ):
             errors.append(
                 f"{where}: {name} is computed by policyengine-us"
-                + _replacement_hint(name, year)
+                + _replacement_hint(name, years)
             )
         elif problem := _period_error(variable, year):
             errors.append(f"{where}: {name} {problem}")
-        elif _is_uncounted_benefit_input(name, year):
+        elif _is_uncounted_benefit_input(name, years):
             errors.append(
                 f"{where}: {name} does not count in {year}"
                 + _send(REPORTED_BENEFITS)
@@ -361,30 +364,34 @@ def _record_errors(
     return errors
 
 
-def _is_uncounted_benefit_input(name: str, year: str) -> bool:
+def _is_uncounted_benefit_input(name: str, years: tuple) -> bool:
     """Whether ``name`` feeds a state unemployment insurance program that
-    policyengine-us leaves out of income in ``year``.
+    policyengine-us leaves out of income in all of ``years``.
 
     It counts no state's program before 2026, so a value sent for 2024 or
-    2025 would change nothing.
+    2025 would change nothing, unless the request also models 2026.
     """
     match = UNEMPLOYMENT_INPUT.match(name)
     if match is None and name != BENEFIT_YEAR_START:
         return False
-    counted = system.parameters(
-        f"{year}-01-01"
-    ).gov.states.household.modeled_state_unemployment_compensation
+    counted = {
+        program
+        for year in years
+        for program in system.parameters(
+            f"{year}-01-01"
+        ).gov.states.household.modeled_state_unemployment_compensation
+    }
     return f"{match[1]}_ui" not in counted if match else not counted
 
 
-def _replacement_hint(name: str, year: str) -> str:
-    """What to send for ``year`` instead of ``name``, for an input
-    policyengine-us replaced; empty for any other name."""
+def _replacement_hint(name: str, years: tuple) -> str:
+    """What to send instead of ``name`` in a request that models ``years``,
+    for an input policyengine-us replaced; empty for any other name."""
     if name in REPLACEMENT_HINTS:
         return f"; {REPLACEMENT_HINTS[name]}"
     if name not in SUCCESSOR_INPUTS:
         return ""
-    if _is_uncounted_benefit_input(name, year):
+    if _is_uncounted_benefit_input(name, years):
         return _send(REPORTED_BENEFITS)
     return _send(SUCCESSOR_INPUTS[name])
 
@@ -464,15 +471,18 @@ def _filer_errors(household: dict) -> list:
     return []
 
 
-def household_errors(household, year: int) -> list:
+def household_errors(
+    household, year: int, also_next_year: bool = False
+) -> list:
     """Problems with a V1 household for ``year``; empty when it is usable.
 
-    The first person is the donor. Returns a list of messages for any JSON
-    value and never raises.
+    ``also_next_year`` says the request models the next year too, from the
+    same values. The first person is the donor. Returns a list of messages
+    for any JSON value and never raises.
     """
     if not isinstance(household, dict):
         return ["household must be an object"]
-    year_key = str(year)
+    years = (str(year), str(year + 1)) if also_next_year else (str(year),)
     allowed = {"people", *GROUP_ENTITIES}
     errors = [
         f"household.{key} is not a PolicyEngine US entity collection"
@@ -489,7 +499,7 @@ def household_errors(household, year: int) -> list:
             errors.append(f"people.{person_id} must be an object")
             continue
         errors.extend(
-            _record_errors(f"people.{person_id}", record, "person", year_key)
+            _record_errors(f"people.{person_id}", record, "person", years)
         )
     records = [r for r in people.values() if isinstance(r, dict)]
     for total, component in MOVED_TOTALS.items():
@@ -537,9 +547,7 @@ def household_errors(household, year: int) -> list:
             if collection == "marital_units" and not 1 <= len(members) <= 2:
                 errors.append(f"{where} must hold one or two people")
             errors.extend(
-                _record_errors(
-                    where, record, entity, year_key, skip=("members",)
-                )
+                _record_errors(where, record, entity, years, skip=("members",))
             )
         if len(seen) != len(set(seen)):
             errors.append(f"household.{collection} repeats a person")

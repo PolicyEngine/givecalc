@@ -215,7 +215,9 @@ unpaid waiting week in New York, Oklahoma and Pennsylvania.
 policyengine-us counts benefits it works out from a state's unemployment
 insurance inputs, such as `ny_ui_base_period_wages`, only from 2026. For 2024
 and 2025 those inputs get a 422. Send the benefits received in the year as
-`unemployment_compensation` instead, with `weeks_unemployed`.
+`unemployment_compensation` instead, with `weeks_unemployed`. A 2025 request to
+`/api/savings` with `bunching` also models 2026, so it takes them, and they
+count in 2026 only.
 
 ## License
 
