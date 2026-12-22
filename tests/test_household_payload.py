@@ -25,6 +25,7 @@ Invariants:
 """
 
 import copy
+import inspect
 import json
 import os
 import re
@@ -49,8 +50,11 @@ from givecalc.core.household import (  # noqa: E402
     GROUP_ENTITIES,
     MAX_PEOPLE,
     MOVED_TOTALS,
+    RENAMED_INPUTS,
     REPLACED_INPUTS,
     REPLACEMENT_HINTS,
+    RETIRED_INPUTS,
+    UNEMPLOYMENT_INPUT,
     _period_error,
     household_errors,
     household_gross_income,
@@ -738,25 +742,30 @@ OHIO_MILITARY_PAY = (
 COLLECTIONS = {entity: key for key, entity in GROUP_ENTITIES.items()}
 
 
-def with_value(household, name, entity):
+NEW_NAMES = {**REPLACED_INPUTS, **RENAMED_INPUTS}
+
+
+def with_value(household, name, entity, year="2026"):
     """``household`` with ``name`` on the donor or on the donor's group."""
     record = (
         household["people"]["adult-1"]
         if entity == "person"
         else next(iter(household[COLLECTIONS[entity]].values()))
     )
-    record[name] = {"2026": 1_000}
+    variable = system.variables.get(name)
+    value_type = float if variable is None else variable.value_type
+    record[name] = {year: {bool: True, str: "01001"}.get(value_type, 1_000)}
 
 
 def entity_of(name):
     return system.variables[name].entity.key
 
 
-@pytest.mark.parametrize("old", sorted(REPLACEMENT_HINTS))
+@pytest.mark.parametrize(
+    "old", sorted(REPLACEMENT_HINTS.keys() - RETIRED_INPUTS.keys())
+)
 def test_refuses_a_replaced_input_and_names_what_to_send(old):
-    replacements = (
-        [REPLACED_INPUTS[old]] if old in REPLACED_INPUTS else OHIO_MILITARY_PAY
-    )
+    replacements = [NEW_NAMES[old]] if old in NEW_NAMES else OHIO_MILITARY_PAY
     # A removed name has no entity; a caller sent it where its replacement
     # goes (test_model_contract checks that for the names that remain).
     entity = entity_of(replacements[0])
@@ -772,11 +781,76 @@ def test_refuses_a_replaced_input_and_names_what_to_send(old):
 
 
 @pytest.mark.parametrize(
-    "name", sorted({*REPLACED_INPUTS.values(), *OHIO_MILITARY_PAY})
+    "name", sorted({*NEW_NAMES.values(), *OHIO_MILITARY_PAY})
 )
 def test_takes_what_a_replaced_input_refusal_names(name):
     household = mutated(lambda h: with_value(h, name, entity_of(name)))
     assert household_errors(household, 2026) == []
+
+
+@pytest.mark.parametrize("old", sorted(RETIRED_INPUTS))
+def test_refuses_a_retired_input_and_takes_what_the_message_names(old):
+    variable = system.variables.get(old)
+    entity = "person" if variable is None else variable.entity.key
+    errors = household_errors(
+        mutated(lambda h: with_value(h, old, entity)), 2026
+    )
+    assert len(errors) == 1, errors
+    assert f": {old} is " in errors[0]
+    assert errors[0].endswith(f"; {RETIRED_INPUTS[old]}")
+    for name in re.findall(r"[a-z0-9]+(?:_[a-z0-9]+)+", RETIRED_INPUTS[old]):
+        household = mutated(lambda h: with_value(h, name, entity_of(name)))
+        assert household_errors(household, 2026) == [], name
+
+
+def state_unemployment_inputs():
+    """Every input defined in a state's unemployment insurance folder."""
+    return sorted(
+        name
+        for name, variable in system.variables.items()
+        if variable.is_input_variable()
+        and re.search(
+            r"/gov/states/[a-z]{2}/\w+/unemployment_insurance/",
+            inspect.getfile(type(variable)),
+        )
+    )
+
+
+def test_takes_state_unemployment_inputs_only_in_years_they_count():
+    """policyengine-us counts no state's program before 2026, so the API
+    names the input it does count. Every other input keeps its answer."""
+    names = state_unemployment_inputs()
+    assert len({name[:2] for name in names}) == 51
+    assert names == sorted(
+        name
+        for name, variable in system.variables.items()
+        if variable.is_input_variable() and UNEMPLOYMENT_INPUT.match(name)
+    )
+    old_names = [
+        name for name in REPLACEMENT_HINTS if UNEMPLOYMENT_INPUT.match(name)
+    ]
+    assert len(old_names) == 18
+    for year in (2024, 2025, 2026, 2027):
+        base = json.loads(
+            json.dumps(SINGLE["household"]).replace('"2026"', f'"{year}"')
+        )
+        assert household_errors(base, year) == []
+        for name in [*names, *old_names]:
+            household = copy.deepcopy(base)
+            with_value(household, name, "person", str(year))
+            errors = household_errors(household, year)
+            if year < 2026:
+                assert len(errors) == 1, errors
+                assert errors[0].endswith(
+                    "; send the year's benefits as unemployment_compensation "
+                    "instead"
+                )
+            else:
+                assert bool(errors) == (name in old_names), errors
+        household = copy.deepcopy(base)
+        for name in ("unemployment_compensation", "weeks_unemployed"):
+            with_value(household, name, "person", str(year))
+        assert household_errors(household, year) == []
 
 
 @pytest.mark.parametrize(

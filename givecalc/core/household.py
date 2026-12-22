@@ -21,6 +21,8 @@ person.
 - input variables, plus the few computed ones the wizard writes on purpose,
   each on the entity policyengine-us defines it for, read for the request's
   year, and not alongside the input the model moves a reviewed total onto;
+- no state unemployment insurance input for a year whose benefits
+  policyengine-us takes only as ``unemployment_compensation``;
 - values for the request's year only, of each variable's type: finite
   numbers within ``MAX_ABS_VALUE``, booleans, or one of an enum's names;
   no negative Social Security benefit, and no Social Security source but
@@ -29,6 +31,7 @@ person.
 
 import copy
 import math
+import re
 from enum import Enum
 
 from policyengine_us import Simulation
@@ -116,13 +119,137 @@ REPLACED_INPUTS = {
     "in_other_deductions": "in_other_subtractions",
     "oh_other_add_backs": "oh_other_additions",
 }
-# What the API's message tells a caller who sends a replaced input. Ohio's
+# Unemployment insurance inputs the API accepted at policyengine-us 2.156.4
+# that later releases renamed. Each new name asks for the same thing.
+RENAMED_INPUTS = {
+    "al_ui_weekly_earnings": "al_ui_gross_weekly_earnings",
+    "nj_unemployment_insurance_base_period_wages": "nj_ui_base_period_wages",
+    "nj_unemployment_insurance_base_period_weeks": "nj_ui_base_weeks",
+    "nj_unemployment_insurance_qualifying_dependents": "nj_ui_dependent_count",
+    "nj_unemployment_insurance_weekly_gross_wages": "nj_ui_gross_weekly_earnings",
+    "ok_ui_base_period_total_wages": "ok_ui_base_period_wages",
+    "ok_ui_high_quarter_total_wages": "ok_ui_high_quarter_wages",
+    "pa_uc_base_year_wages": "pa_ui_base_period_wages",
+    "pa_uc_credit_weeks": "pa_ui_credit_weeks",
+    "pa_uc_gross_weekly_earnings": "pa_ui_gross_weekly_earnings",
+    "pa_uc_highest_quarter_wages": "pa_ui_high_quarter_wages",
+}
+
+# Other inputs the API accepted at policyengine-us 2.156.4 that later releases
+# removed or now compute, with what a caller should do instead.
+RETIRED_INPUTS = {
+    # State unemployment insurance. weeks_unemployed counts claimed weeks
+    # without full-time work, Utah's unpaid waiting week included.
+    "al_ui_quarters_with_wages": (
+        "leave it out, since eligibility comes from al_ui_base_period_wages, "
+        "al_ui_high_quarter_wages and al_ui_second_high_quarter_wages"
+    ),
+    "nj_unemployment_insurance_spouse_employed_when_claim_established": (
+        "send nj_ui_dependent_count instead, as 0 if the spouse was employed "
+        "when the claim was filed"
+    ),
+    "nj_unemployment_insurance_weeks_claimed": (
+        "send weeks_unemployed instead, leaving out weeks of full-time work"
+    ),
+    "nj_unemployment_insurance_working_less_than_full_time": (
+        "leave it out, and leave weeks of full-time work out of "
+        "weeks_unemployed"
+    ),
+    "ny_ui_weekly_hours_worked": (
+        "send a claimed week's pay as ny_ui_gross_weekly_earnings instead, "
+        "since hours no longer count"
+    ),
+    "ut_ui_weekly_hours_worked": (
+        "leave it out, and leave weeks of full-time work out of "
+        "weeks_unemployed"
+    ),
+    "ut_ui_weeks_unemployed": (
+        "send weeks_unemployed instead, counting the unpaid waiting week"
+    ),
+    "average_home_energy_use_in_state": (
+        "leave it out, since it comes from the state"
+    ),
+    "co_ccap_is_in_entry_process": (
+        "leave it out; no input replaces it, and the family counts as a new "
+        "applicant"
+    ),
+    "co_ccap_is_in_re_determination_process": (
+        "leave it out; no input replaces it, and the family counts as a new "
+        "applicant"
+    ),
+    "ga_investment_in_529_plan_deduction": (
+        "send investment_in_529_plan_indv and "
+        "count_529_contribution_beneficiaries instead, on the person who "
+        "contributed"
+    ),
+    "mt_federal_itemized_personal_property_taxes": (
+        "send personal_property_taxes instead, which also counts in the "
+        "federal deduction for state and local taxes"
+    ),
+    "nj_non_refundable_credits": (
+        "leave it out; no input replaces it, and the answer does not count "
+        "these credits"
+    ),
+    "ny_pass_through_entity_tax_credit_claimed": (
+        "send each person's share of the tax as "
+        "ny_pass_through_entity_tax_direct_share or "
+        "nyc_pass_through_entity_tax_direct_share instead, with their "
+        "business income net of it"
+    ),
+    "offered_aca_disqualifying_esi": (
+        "send offered_esi and esi_self_only_required_contribution instead, "
+        "plus esi_family_coverage_offered and "
+        "esi_family_required_contribution if the offer covers the family"
+    ),
+    "ok_adjustments": (
+        "send ok_other_adjustments instead, without military pay or 529 plan "
+        "contributions; send military pay as military_service_income as well "
+        "as in employment_income, and the contributions as "
+        "investment_in_529_plan_indv"
+    ),
+    "pell_grant_dependent_available_income": (
+        "leave it out, since it comes from the dependent's income"
+    ),
+    "pell_grant_dependent_other_allowances": (
+        "send the dependent's federal income tax as "
+        "pell_grant_dependent_income_tax_paid instead"
+    ),
+    "pell_grant_head_allowances": (
+        "leave it out, since it comes from taxes, earnings and family size"
+    ),
+    "pell_grant_primary_income": (
+        "leave it out, since it comes from the head's and spouse's income"
+    ),
+    "sc_tuition_credit": (
+        "send the student's qualified_tuition_expenses and "
+        "is_full_time_college_student instead"
+    ),
+    "sc_tuition_credit_eligible": (
+        "send is_full_time_college_student instead, and "
+        "has_completed_first_four_years_of_postsecondary_education if true"
+    ),
+    "tax_unit_income_ami_ratio": (
+        "send county_fips instead, since the ratio comes from county, income "
+        "and family size"
+    ),
+    "tuition_and_fees": (
+        "leave it out, since it never changed an answer; "
+        "qualified_tuition_expenses is the input for college tuition that "
+        "credits and deductions count"
+    ),
+}
+
+# What the API's message tells a caller who sends one of these inputs. Ohio's
 # uniformed services retirement income deduction is not renamed: since
 # policyengine-us#10182 the model computes it from military retired pay,
 # which also counts in federal gross income, so the pay replaces both the
 # deduction and any pension input that carried it.
 REPLACEMENT_HINTS = {
-    **{old: f"send {new} instead" for old, new in REPLACED_INPUTS.items()},
+    **{
+        old: f"send {new} instead"
+        for old, new in {**REPLACED_INPUTS, **RENAMED_INPUTS}.items()
+    },
+    **RETIRED_INPUTS,
     "oh_uniformed_services_retirement_income_deduction": (
         "send the retired pay as military_retirement_pay or "
         "military_retirement_pay_survivors, not as pension income, and "
@@ -135,6 +262,13 @@ if "form_4972_lumpsum_distributions" in (
     REPLACEMENT_HINTS[
         "ok_additions"
     ] += ", with form_4972_lumpsum_distributions reported separately"
+
+# An input to a state's unemployment insurance program, under its current or
+# an earlier name, such as ny_ui_base_period_wages or pa_uc_credit_weeks.
+UNEMPLOYMENT_INPUT = re.compile(r"([a-z]{2})_(ui|uc|unemployment_insurance)_")
+REPORTED_BENEFITS_HINT = (
+    "send the year's benefits as unemployment_compensation instead"
+)
 
 # policyengine-us's Simulation stores each of these totals on the input
 # beside it. For wages, self-employment income and capital gains it now does
@@ -236,7 +370,7 @@ def _record_errors(
         if variable is None:
             errors.append(
                 f"{where}: {name} is not a policyengine-us variable"
-                + _replacement_hint(name)
+                + _replacement_hint(name, year)
             )
         elif name == DONATION_VARIABLE:
             errors.append(f"{where}: {name} is set from donation_amount")
@@ -250,19 +384,42 @@ def _record_errors(
         ):
             errors.append(
                 f"{where}: {name} is computed by policyengine-us"
-                + _replacement_hint(name)
+                + _replacement_hint(name, year)
             )
         elif problem := _period_error(variable, year):
             errors.append(f"{where}: {name} {problem}")
+        elif _is_uncounted_benefit_input(name, year):
+            errors.append(
+                f"{where}: {name} does not count in {year}; "
+                + REPORTED_BENEFITS_HINT
+            )
         else:
             errors.extend(_values_errors(where, name, values, year))
     return errors
 
 
-def _replacement_hint(name: str) -> str:
-    """What to send instead of ``name``, for an input policyengine-us
-    replaced; empty for any other name."""
+def _is_uncounted_benefit_input(name: str, year: str) -> bool:
+    """Whether ``name`` feeds a state unemployment insurance program that
+    policyengine-us leaves out of income in ``year``.
+
+    It counts no state's program before 2026, so a value sent for 2024 or
+    2025 would change nothing.
+    """
+    match = UNEMPLOYMENT_INPUT.match(name)
+    if match is None:
+        return False
+    counted = system.parameters(
+        f"{year}-01-01"
+    ).gov.states.household.modeled_state_unemployment_compensation
+    return f"{match[1]}_ui" not in counted
+
+
+def _replacement_hint(name: str, year: str) -> str:
+    """What to send for ``year`` instead of ``name``, for an input
+    policyengine-us replaced; empty for any other name."""
     hint = REPLACEMENT_HINTS.get(name)
+    if hint and _is_uncounted_benefit_input(name, year):
+        hint = REPORTED_BENEFITS_HINT
     return f"; {hint}" if hint else ""
 
 

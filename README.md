@@ -203,6 +203,16 @@ Enter what each replacement's documentation in policyengine-us describes;
 some leave out lines the model computes itself. `REPLACEMENT_HINTS` in
 `givecalc/core/household.py` lists them.
 
+The same list covers 35 inputs the API accepted at policyengine-us 2.156.4 that
+later releases renamed, removed or now compute, such as `pa_uc_credit_weeks`
+(now `pa_ui_credit_weeks`) and `ok_adjustments`. Each gets a 422 that says what
+to send, or to leave the input out.
+
+policyengine-us counts benefits it works out from a state's unemployment
+insurance inputs, such as `ny_ui_base_period_wages`, only from 2026. For 2024
+and 2025 those inputs get a 422; send the benefits received in the year as
+`unemployment_compensation` instead.
+
 ## License
 
 MIT
