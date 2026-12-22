@@ -1,11 +1,11 @@
 import App from '@/App';
-import { moveHouseholdOutOfQuery } from '@/lib/householdAddress';
+import { HOUSEHOLD, moveHouseholdOutOfQuery } from '@/lib/householdAddress';
 
 export default function HomePage() {
   return (
     <>
       {/* Before Analytics starts, and before the app reads the address. */}
-      <script dangerouslySetInnerHTML={{ __html: `(${moveHouseholdOutOfQuery})()` }} />
+      <script dangerouslySetInnerHTML={{ __html: `(${moveHouseholdOutOfQuery})(${HOUSEHOLD})` }} />
       <App />
     </>
   );

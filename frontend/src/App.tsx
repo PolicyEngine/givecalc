@@ -39,6 +39,7 @@ import {
   toSearchParams,
 } from "./lib/urlState";
 import {
+  HOUSEHOLD,
   householdParams,
   moveHouseholdOutOfQuery,
   reloadOnHouseholdLink,
@@ -221,6 +222,8 @@ function Calculator() {
         publishUS(newState, cached.headline, cached.result ?? null);
       } else {
         setPublished(null);
+        // The next calculation may be a while off, or fail.
+        if (!isShareable(newState)) setHouseholdParams("");
       }
       setHeadlineStatus(cached?.headlineStatus ?? null);
       setCurveStatus(cached?.curveStatus ?? null);
@@ -452,7 +455,7 @@ function Calculator() {
   // Fill the form from a shared link once. A complete link calculates; an
   // incomplete one opens on the first question it leaves unanswered.
   useEffect(() => {
-    moveHouseholdOutOfQuery();
+    moveHouseholdOutOfQuery(HOUSEHOLD);
     const prefilled = applySearchParams(DEFAULT_FORM_STATE, householdParams());
     if (JSON.stringify(prefilled) === JSON.stringify(DEFAULT_FORM_STATE)) {
       return;

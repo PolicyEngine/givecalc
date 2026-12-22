@@ -8,7 +8,7 @@
  * - Invalid values never change the form.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import fc from "fast-check";
 import {
   addPerson,
@@ -16,6 +16,7 @@ import {
   type USHouseholdDraft,
 } from "policyengine-household-wizard/us-household";
 import { isReadyToCalculate, toCalculateRequest } from "../household";
+import { HOUSEHOLD } from "../householdAddress";
 import {
   LINK_ADULT_AGE,
   LINK_CHILD_AGE,
@@ -32,6 +33,15 @@ import {
 } from "../types";
 
 describe("applySearchParams", () => {
+  it("reads only parameters that mark an address as holding a household", () => {
+    const get = vi.spyOn(URLSearchParams.prototype, "get");
+    applySearchParams(DEFAULT_FORM_STATE, "?state=NY&married=1");
+    const names = get.mock.calls.map(([name]) => name);
+    get.mockRestore();
+    expect(names).toContain("children");
+    for (const name of names) expect(`#${name}=1`).toMatch(HOUSEHOLD);
+  });
+
   it.each([
     ["IA", 114_150, 10],
     ["KS", 30_000, 100],

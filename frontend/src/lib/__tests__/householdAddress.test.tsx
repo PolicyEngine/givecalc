@@ -19,6 +19,7 @@ function runPageScript() {
 }
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   open("/");
 });
@@ -27,13 +28,18 @@ it.each([
   ["an older link", `?${HOUSEHOLD}`, `#${HOUSEHOLD}`],
   [
     "an older link with campaign tags",
-    `?${HOUSEHOLD}&utm_source=newsletter&gclid=abc`,
-    `?utm_source=newsletter&gclid=abc#${HOUSEHOLD}`,
+    `?${HOUSEHOLD}&utm_source=newsletter&gclid=abc&msclkid=def`,
+    `?utm_source=newsletter&gclid=abc&msclkid=def#${HOUSEHOLD}`,
   ],
   ["an older embedded link", `?embedded=true&${HOUSEHOLD}`, `?embedded=true#${HOUSEHOLD}`],
+  ["an older link with an unknown tag", `?${HOUSEHOLD}&mc_cid=1`, `#${HOUSEHOLD}&mc_cid=1`],
   ["an older link to a section", `?${HOUSEHOLD}#questions`, `#${HOUSEHOLD}`],
+  ["an older link to a field", `?${HOUSEHOLD}#state`, `#${HOUSEHOLD}`],
+  ["an older link with something else after the #", `?${HOUSEHOLD}#ref=email`, `#${HOUSEHOLD}`],
   ["a newer link", `#${HOUSEHOLD}`, `#${HOUSEHOLD}`],
-  ["a newer link with an unknown tag", `?mc_cid=1#${HOUSEHOLD}`, `#${HOUSEHOLD}`],
+  ["a newer link after an older one", `?${HOUSEHOLD}#state=NY`, "#state=NY"],
+  ["a newer link with an unknown tag", `?mc_cid=1#${HOUSEHOLD}`, `?mc_cid=1#${HOUSEHOLD}`],
+  ["a section link with an unknown tag", "?mc_cid=1#questions", "?mc_cid=1#questions"],
   ["a page with no household", "", ""],
 ])("%s ends with its household only after the #", (_label, opened, expected) => {
   open(PATH + opened);
@@ -55,24 +61,35 @@ it("keeps campaign tags when the household changes or can't be shared", () => {
   expect(address()).toBe(`${PATH}?utm_source=newsletter#${HOUSEHOLD}`);
   setHouseholdParams("");
   expect(address()).toBe(`${PATH}?utm_source=newsletter`);
+  const write = vi.spyOn(History.prototype, "replaceState");
+  setHouseholdParams("");
+  expect(write).not.toHaveBeenCalled();
 });
 
-it("reloads for another household link in the same tab, but not for a section", async () => {
-  open(`${PATH}#${HOUSEHOLD}`);
-  // jsdom can't reload, so check the step just before it.
-  const beforeReload = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
-  vi.spyOn(console, "error").mockImplementation(() => undefined);
+it("writes the address past Next.js' copy of replaceState, which writes it again later", () => {
+  open(PATH);
+  const wrapped = vi.spyOn(window.history, "replaceState");
+  setHouseholdParams(HOUSEHOLD);
+  expect(address()).toBe(`${PATH}#${HOUSEHOLD}`);
+  expect(wrapped).not.toHaveBeenCalled();
+});
+
+it("reloads for another household link in the same tab, but not for an anchor", () => {
+  // jsdom can't reload, so this stands in for the window.
+  const location = { hash: "", reload: vi.fn() };
+  vi.stubGlobal("window", Object.assign(new EventTarget(), { location, scrollTo: vi.fn() }));
   const stop = reloadOnHouseholdLink();
-  const go = async (hash: string) => {
-    const changed = new Promise((resolve) =>
-      window.addEventListener("hashchange", resolve, { once: true }),
-    );
-    window.location.hash = hash;
-    await changed;
+  const reloadsAfter = (hash: string) => {
+    location.hash = hash;
+    window.dispatchEvent(new Event("hashchange"));
+    return location.reload.mock.calls.length;
   };
-  await go("questions");
-  expect(beforeReload).not.toHaveBeenCalled();
-  await go(HOUSEHOLD);
-  expect(beforeReload).toHaveBeenCalledTimes(1);
+  expect(reloadsAfter("#questions")).toBe(0);
+  expect(reloadsAfter("#state")).toBe(0);
+  expect(reloadsAfter("#section=questions")).toBe(0);
+  expect(reloadsAfter(`#${HOUSEHOLD}`)).toBe(1);
+  // One answer is still a household.
+  expect(reloadsAfter("#state=NY")).toBe(2);
   stop();
+  expect(reloadsAfter(`#${HOUSEHOLD}`)).toBe(2);
 });
