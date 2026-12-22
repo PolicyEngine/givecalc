@@ -3,7 +3,10 @@
 A policyengine-uk run leaves about 340,000 objects of cyclic garbage, and
 policyengine-core keeps the ~1,160 variable modules of every new
 tax-benefit system in sys.modules (~14,000 objects). ``_in_worker`` drops
-those modules and collects after every run.
+those modules and collects after every run. policyengine-core also remembers
+its last 128 comparisons of enum classes (``_matching_enums``). Each UK run
+defines its classes again and adds about four, so a worker keeps up to
+~14,000 more objects (~11 MB) until that cache is full, then no more.
 
 The pool must also keep serving after bursts: recycling workers with
 ``max_tasks_per_child`` on Python 3.13 could leave it with no processes
@@ -30,6 +33,8 @@ from givecalc.uk import create_uk_situation
 # The same preload as tests/test_workers.py: the forkserver is shared by the
 # test session, and its preload is fixed when it starts.
 PRELOAD = ("givecalc", "givecalc.uk", "api.simulations")
+# Enough runs to fill policyengine-core's enum cache, which takes about 32.
+WARM_UP = 40
 RUNS = 30
 
 
@@ -50,17 +55,18 @@ def census():
 
 
 def test_uk_runs_leave_no_objects_or_modules_behind(one_worker):
-    uk_run(0)
-    first_pid, objects_after_one, modules_after_one = census()
-    for i in range(1, RUNS + 1):
+    for i in range(WARM_UP):
+        uk_run(i)
+    first_pid, objects_before, modules_before = census()
+    for i in range(WARM_UP, WARM_UP + RUNS):
         uk_run(i)
     last_pid, objects_after_all, modules_after_all = census()
 
     assert last_pid == first_pid
     # Without the cleanup, 30 runs would add ~34,800 modules and ~414,000
     # objects; without the collections, about 10 million objects.
-    assert modules_after_all == modules_after_one
-    assert objects_after_all - objects_after_one < 5_000
+    assert modules_after_all == modules_before
+    assert objects_after_all - objects_before < 5_000
 
 
 BURST = """

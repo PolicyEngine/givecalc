@@ -138,12 +138,12 @@ export async function getUKRegions(): Promise<UKRegionsResponse> {
   }
 }
 
-// Map simplified region values to API-compatible regions. For tax purposes,
-// only Scotland differs: all other regions use the same rates.
+// PolicyEngine splits England into regions. Keep London as its default.
+// The other three nations each have their own region code.
 export function ukApiRequest(request: UKCalculateRequest): UKCalculateRequest {
   return {
     ...request,
-    region: request.region === "SCOTLAND" ? "SCOTLAND" : "LONDON",
+    region: request.region === "ENGLAND" ? "LONDON" : request.region,
   };
 }
 

@@ -159,7 +159,7 @@ the first person, so the household must not set that variable.
 The API checks the household's shape before simulating: at most 12 people;
 input variables (and those reviewed computed ones) on their own entities,
 read for `year`, and no total sent while anyone sends the input it is moved
-onto (the model moves it for the whole household);
+onto (the model can move it for the whole household);
 values of each variable's type for `year` only; one household, family, tax
 unit and SPM unit holding everyone, a `marital_units` collection (`{}` gives
 everyone their own unit; groups may not reuse a person's id), and a
