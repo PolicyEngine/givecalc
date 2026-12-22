@@ -138,8 +138,8 @@ describe("App result publishing", () => {
         screen.getByText("Your $16,000 gift costs you $14,400 in 2026."),
       ).toBeInTheDocument(),
     );
-    expect(window.location.search).toContain("amount=16000");
-    expect(window.location.search).not.toContain("pledge=");
+    expect(window.location.hash).toContain("amount=16000");
+    expect(window.location.hash).not.toContain("pledge=");
   });
 
   it("points the URL at a restored cached result", async () => {
@@ -185,7 +185,7 @@ describe("App result publishing", () => {
     );
     await resolveMain(second, 2_000);
     await waitFor(() =>
-      expect(window.location.search).toContain("income=200000"),
+      expect(window.location.hash).toContain("income=200000"),
     );
 
     // Back to $100,000: the cached result returns and the URL follows it.
@@ -196,6 +196,6 @@ describe("App result publishing", () => {
         "Giving 10% of your income ($10,000) costs you $9,500 in 2026.",
       ),
     ).toBeInTheDocument();
-    expect(window.location.search).toContain("income=100000");
+    expect(window.location.hash).toContain("income=100000");
   });
 });

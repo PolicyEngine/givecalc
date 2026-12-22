@@ -144,14 +144,14 @@ describe("changing an answer in the review", () => {
     await waitFor(() => expect(main().length).toBe(2));
     expect(stateOf(main()[1].request)).toBe("MA");
     expect(main()[1].request.donation_amount).toBe(1_000);
-    expect(window.location.search).toContain("state=TX");
+    expect(window.location.hash).toContain("state=TX");
 
     await resolve(1, 50);
     await waitFor(() =>
       expect(screen.getByText("Your $1,000 gift costs you $950 in 2026.")).toBeInTheDocument(),
     );
-    expect(window.location.search).toContain("state=MA");
-    expect(window.location.search).not.toContain("state=TX");
+    expect(window.location.hash).toContain("state=MA");
+    expect(window.location.hash).not.toContain("state=TX");
     // Still on the review: no step was walked through.
     expect(screen.getByRole("heading", { name: "Review and calculate" })).toBeInTheDocument();
   });
@@ -180,7 +180,7 @@ describe("changing an answer in the review", () => {
     await settle();
     expect(main().length).toBe(2);
     await resolve(1, 0);
-    await waitFor(() => expect(window.location.search).toContain("amount=2000"));
+    await waitFor(() => expect(window.location.hash).toContain("amount=2000"));
   });
 
   it("recalculates new wages when the field is left", async () => {
@@ -191,7 +191,7 @@ describe("changing an answer in the review", () => {
     await waitFor(() => expect(main().length).toBe(2));
     expect(wagesOf(main()[1].request)).toBe(90_000);
     await resolve(1, 0);
-    await waitFor(() => expect(window.location.search).toContain("income=90000"));
+    await waitFor(() => expect(window.location.hash).toContain("income=90000"));
   });
 
   it("waits for a new spouse's age before recalculating as married", async () => {
@@ -207,8 +207,8 @@ describe("changing an answer in the review", () => {
     await waitFor(() => expect(main().length).toBe(2));
     expect(Object.keys(main()[1].request.household.people)).toHaveLength(2);
     await resolve(1, 0);
-    await waitFor(() => expect(window.location.search).toContain("married=1"));
-    expect(window.location.search).toContain("spouse_age=38");
+    await waitFor(() => expect(window.location.hash).toContain("married=1"));
+    expect(window.location.hash).toContain("spouse_age=38");
   });
 
   it("waits for a Maryland county before recalculating", async () => {
@@ -260,7 +260,7 @@ describe("changing an answer in the review", () => {
     expect(
       screen.queryByText("Your $1,000 gift costs you $950 in 2026."),
     ).not.toBeInTheDocument();
-    expect(window.location.search).toContain("state=NY");
+    expect(window.location.hash).toContain("state=NY");
   });
 
   it("asks for no curve for an answer already passed over", async () => {
@@ -343,7 +343,7 @@ describe("changing an answer in the review", () => {
     await waitFor(() => expect(main().length).toBe(2));
     fireEvent.change(location(), { target: { value: "TX" } });
     expect(screen.getByText("Your $1,000 gift costs you $1,000 in 2026.")).toBeInTheDocument();
-    expect(window.location.search).toContain("state=TX");
+    expect(window.location.hash).toContain("state=TX");
     expect(calculate()).toBeEnabled();
     await settle();
     // Texas's headline is on hand and its curve on the way: neither is asked again.
@@ -453,13 +453,13 @@ describe("changing an answer in the review", () => {
     fireEvent.click(screen.getByRole("button", { name: "United Kingdom" }));
     await settle();
     expect(main().length).toBe(1);
-    expect(window.location.search).toContain("state=TX");
+    expect(window.location.hash).toContain("state=TX");
 
     fireEvent.click(screen.getByRole("button", { name: "United States" }));
     await waitFor(() => expect(main().length).toBe(2));
     expect(stateOf(main()[1].request)).toBe("MA");
     await resolve(1, 50);
-    await waitFor(() => expect(window.location.search).toContain("state=MA"));
+    await waitFor(() => expect(window.location.hash).toContain("state=MA"));
   });
 
   it.each([
@@ -541,7 +541,7 @@ describe("changing an answer in the review", () => {
     fireEvent.change(share, { target: { value: "" } });
     fireEvent.blur(share);
     expect(screen.queryByText(/^Giving/)).not.toBeInTheDocument();
-    expect(window.location.search).toContain("pledge=1");
+    expect(window.location.hash).toContain("pledge=1");
     await settle();
     expect(main().length).toBe(1);
 
@@ -567,7 +567,7 @@ describe("changing an answer in the review", () => {
     await act(async () => main()[0].reject(new Error("busy")));
     expect(screen.queryByText(BANNER)).not.toBeInTheDocument();
     expect(screen.queryByText(/^Giving/)).not.toBeInTheDocument();
-    expect(window.location.search).not.toContain("pledge=0");
+    expect(window.location.hash).not.toContain("pledge=0");
   });
 
   it("starts the clock again for a new answer", async () => {

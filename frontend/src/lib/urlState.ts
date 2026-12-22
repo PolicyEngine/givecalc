@@ -1,11 +1,14 @@
 /**
  * Shareable URL state for the US calculator.
  *
- * `?amount=5000&income=150000&state=NY` opens GiveCalc giving $5,000 on
+ * `#amount=5000&income=150000&state=NY` opens GiveCalc giving $5,000 on
  * $150,000 of wages in New York and calculates straight away;
- * `?pledge=10&income=150000&state=NY` gives 10% of that income instead (the
+ * `#pledge=10&income=150000&state=NY` gives 10% of that income instead (the
  * share-of-income option, which pledge organisations can link to). A link
  * that leaves a question unanswered opens on that question instead.
+ *
+ * Older links have the same parameters after a `?`, and still work
+ * (`householdAddress.ts`).
  *
  * One rule for bad values: an invalid parameter is ignored, as if the link
  * did not have it. So `age=130` gives the default age, `child_ages=4,x` falls

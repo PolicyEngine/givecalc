@@ -104,7 +104,7 @@ describe("App", () => {
       "spm_unit_pre_subsidy_childcare_expenses", { "2026": 3_000 },
     );
     expect(calculate).toHaveBeenCalledWith(request);
-    expect(new URLSearchParams(window.location.search).get("childcare")).toBe("3000");
+    expect(new URLSearchParams(window.location.hash.slice(1)).get("childcare")).toBe("3000");
     expect(screen.getByRole("heading", { name: "Review and calculate" })).toBeInTheDocument();
     expect(screen.getByText("$3,000")).toBeInTheDocument();
   });
@@ -157,8 +157,8 @@ describe("App", () => {
     expect(await screen.findByText(/\$2,675/)).toBeInTheDocument();
 
     await waitFor(() =>
-      expect(window.location.search).toBe(
-        `?pledge=10&income=150000&state=NY&age=30&year=${CURRENT_YEAR}`,
+      expect(window.location.hash).toBe(
+        `#pledge=10&income=150000&state=NY&age=30&year=${CURRENT_YEAR}`,
       ),
     );
     expect(screen.getByRole("heading", { name: "Review and calculate" })).toBeInTheDocument();
@@ -172,7 +172,7 @@ describe("App", () => {
     window.history.replaceState(null, "", "/?amount=5000&income=150000&state=NY");
     const App = (await import("../../App")).default;
     render(<App />);
-    await waitFor(() => expect(window.location.search).toContain("amount=5000"));
+    await waitFor(() => expect(window.location.hash).toContain("amount=5000"));
     await screen.findByText(/Your net cost/);
 
     // Add interest income, which a link does not carry, and recalculate.
@@ -188,7 +188,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.click(screen.getByRole("button", { name: "Calculate tax impact" }));
     await screen.findByText(/Your net cost/);
-    expect(window.location.search).toBe("");
+    expect(window.location.hash).toBe("");
 
     // Undoing the edit brings back the cached result, and its link, without
     // a new request.
@@ -197,8 +197,8 @@ describe("App", () => {
     fireEvent.change(screen.getByLabelText("Taxable interest"), { target: { value: "" } });
     expect(screen.getByText(/Your net cost/)).toBeInTheDocument();
     expect(savings.mock.calls.length + calculate.mock.calls.length).toBe(calls);
-    expect(window.location.search).toBe(
-      `?amount=5000&income=150000&state=NY&age=30&year=${CURRENT_YEAR}`,
+    expect(window.location.hash).toBe(
+      `#amount=5000&income=150000&state=NY&age=30&year=${CURRENT_YEAR}`,
     );
   });
 

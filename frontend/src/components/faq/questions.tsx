@@ -27,7 +27,7 @@ export function exampleHref(
   offeredYears: readonly number[] = TAX_YEAR_OPTIONS,
 ): string | null {
   return offeredYears.includes(form.household.year)
-    ? `?${toSearchParams(form)}`
+    ? `#${toSearchParams(form)}`
     : null;
 }
 

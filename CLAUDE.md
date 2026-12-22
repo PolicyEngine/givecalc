@@ -77,7 +77,7 @@ givecalc/                       # Repository root
 │   │   │   └── useCalculation.ts # React Query hooks for API calls
 │   │   ├── lib/
 │   │   │   ├── household.ts   # Wizard draft -> API request, income for a share, step validation
-│   │   │   ├── urlState.ts    # Shareable ?amount=... and ?pledge=... links
+│   │   │   ├── urlState.ts    # Shareable #amount=... and #pledge=... links
 │   │   │   ├── api.ts         # Axios API client, hardcoded states list
 │   │   │   ├── types.ts       # TypeScript interfaces and defaults
 │   │   │   ├── format.ts      # Currency/percent/number formatters
