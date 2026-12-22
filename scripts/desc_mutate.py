@@ -15,12 +15,16 @@ M = [
  ("IA", "generally lowers Iowa", "does not lower Iowa"), ("MT", "deductions exceed the federal standard", "deductions fall below the federal standard"), ("DC", "does not apply that rule", "applies that rule"),
  ("CA", "It reduces itemized", "It never reduces itemized"), ("UT", "can bring some of the credit back", "cannot bring any of the credit back"),
  ("MD", "or cash designated", "but not cash designated"), ("ME", "other than medical and dental expenses", "including medical and dental expenses"),
+ ("NE", "exceed Nebraska's standard deduction", "fall below Nebraska's standard deduction"), ("MO", "adds Social Security", "leaves out Social Security"), ("GA", "does not lower Georgia tax", "lowers Georgia tax"),
+ ("CO", "save less Colorado tax", "save more Colorado tax"), ("CO", "$12,000", "$21,000"), ("NY", "GiveCalc assumes they can.", "GiveCalc assumes they cannot."), ("NY", "it is 25%", "it is 75%"), ("MN", "above 1% of", "above 2% of"),
+ ("WI", "equals 5% of", "equals 7% of"), ("WA", "gains above $290,000", "gains above $920,000"), ("TX", "has no individual income tax", "has an individual income tax"), ("PA", "they do not lower", "they can lower"),
+ ("AL", "or even raise", "but never raise"), ("AR", "floor does not apply", "floor applies"), ("AZ", "floor applies to those", "floor does not apply to those"), ("SC", "any property tax above $10,000", "all property tax"),
  ("ND", "gifts save no North Dakota tax", "gifts still save North Dakota tax"), ("ND", "$83,000", "$38,000"), ("SC", "exceed $15,000", "exceed $25,000"), ("OR", "or even raise", "but never raise"),
  ("ID", "GiveCalc also counts it", "GiveCalc does not count it"), ("VA", "Virginia reduces itemized", "Virginia raises itemized"), ("ME", "also shrinks as", "also grows as"),
  ("MD", "counts gifts at the federal amount", "counts gifts at half the federal amount"), ("OK", "do not count toward", "count toward"), ("UT", "about $100,000", "about $200,000"),
  ("KS", "Kansas itemizers who take", "filers who take"), ("CA", "does not apply the 2026", "applies the 2026"), ("NM", "leaves out state", "counts state"), ("ND", "generally lowers North", "never lowers North"),
 ]
-shard = int(sys.argv[1]); M = M[shard::4]
+shard = int(sys.argv[1]); M = M[shard::6]
 bad = []
 RUN = [sys.executable, "-m", "pytest", "tests/test_tax_programs.py", "-q", "-x", "--no-header", "-p", "no:cacheprovider"]
 assert subprocess.run(RUN).returncode == 0, "the tests must pass before any wording is changed"
