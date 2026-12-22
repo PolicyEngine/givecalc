@@ -54,7 +54,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   DC: {
     title: "DC Itemized Deduction",
     description:
-      "DC filers can deduct gifts only if they itemize on the federal return, and DC reduces itemized deductions by 5% of DC adjusted gross income (AGI) above $200,000. From 2026, DC law also follows the federal cut in itemized deductions for the 37% bracket. GiveCalc does not apply that cut to DC tax, so it can overstate DC savings for filers with federal AGI above $640,600 ($768,700 for joint filers) in 2026.",
+      "DC filers can deduct gifts only if they itemize on the federal return, and DC reduces itemized deductions by 5% of DC adjusted gross income (AGI) above $200,000. From 2026, DC law also follows a federal rule that trims itemized deductions for filers in the top federal tax bracket. GiveCalc does not apply that rule to DC tax, so it can overstate DC savings for filers with federal AGI above $640,600 ($768,700 for joint filers) in 2026.",
   },
   DE: {
     title: "Delaware Itemized Deduction",
@@ -83,7 +83,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   KS: {
     title: "Kansas Itemized Deduction",
     description:
-      "Kansas filers can deduct gifts if they itemize on the Kansas return, whether or not they itemize on the federal return. From 2026, GiveCalc applies the federal 0.5% floor but not the federal $1,000 cap for non-itemizers ($2,000 for joint filers). The state has not said whether that cap applies, so GiveCalc may overstate savings on larger gifts for filers who take the federal standard deduction.",
+      "Kansas filers can deduct gifts if they itemize on the Kansas return, whether or not they itemize on the federal return. From 2026, GiveCalc counts only the part of their gifts above 0.5% of federal adjusted gross income. The state has not said whether filers who take the federal standard deduction should instead count their first $1,000 of gifts ($2,000 for joint filers). If so, GiveCalc understates their savings on small gifts and overstates them on larger ones.",
   },
   KY: {
     title: "Kentucky Itemized Deduction",
@@ -93,12 +93,12 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   MD: {
     title: "Maryland Itemized Deduction",
     description:
-      "Maryland filers can deduct gifts only if they itemize on the federal return, and the deduction lowers county tax too. Maryland starts from the federal amount and reduces itemized deductions by 7.5% of federal adjusted gross income above $200,000.",
+      "Maryland filers can generally deduct gifts only if they itemize on the federal return, and the deduction lowers county tax too. Maryland starts from the federal amount and reduces itemized deductions by 7.5% of federal adjusted gross income above $200,000. GiveCalc does not include Maryland's subtraction for up to $1,000 of diaper and hygiene product donations, which does not require itemizing.",
   },
   ME: {
     title: "Maine Itemized Deduction",
     description:
-      "Maine filers can deduct gifts only if they itemize on the federal return, and gifts count toward Maine's cap on itemized deductions ($36,300 in 2025). The deduction also shrinks at higher incomes. In 2026, that starts above $102,250 of Maine adjusted gross income for single filers ($153,400 for heads of household, $204,550 for joint filers), and the deduction ends at $177,250 ($265,900 for heads of household, $354,550 for joint filers).",
+      "Maine filers can deduct gifts only if they itemize on the federal return, and gifts count toward Maine's cap on itemized deductions ($37,100 in 2026). The deduction also shrinks as income rises. In 2026, for single filers, it starts to shrink at $102,250 of Maine adjusted gross income and ends at $177,250. The range is $153,400 to $265,900 for heads of household and $204,550 to $354,550 for joint filers.",
   },
   MN: {
     title: "Minnesota Reduced Itemized Deductions",
@@ -117,7 +117,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   NC: {
     title: "North Carolina Itemized Deduction",
     description:
-      "North Carolina filers can deduct gifts if they itemize on the North Carolina return, whether or not they itemize on the federal return. From 2026, GiveCalc applies the federal 0.5% floor but not the federal $1,000 cap for non-itemizers ($2,000 for joint filers). The state has not said whether that cap applies, so GiveCalc may overstate savings on larger gifts for filers who take the federal standard deduction.",
+      "North Carolina filers can deduct gifts if they itemize on the North Carolina return, whether or not they itemize on the federal return. From 2026, GiveCalc counts only the part of their gifts above 0.5% of federal adjusted gross income. The state has not said whether filers who take the federal standard deduction should instead count their first $1,000 of gifts ($2,000 for joint filers). If so, GiveCalc understates their savings on small gifts and overstates them on larger ones.",
   },
   ND: {
     title: "North Dakota Charitable Deduction",
@@ -141,12 +141,12 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   OR: {
     title: "Oregon Charitable Deduction",
     description:
-      "Oregon filers can deduct gifts if they itemize on the Oregon return, whether or not they itemize on the federal return. From 2026, the federal 0.5% floor applies, and filers who take the standard deduction on both returns can deduct up to $1,000 of cash gifts ($2,000 for joint filers). A gift that lowers your federal tax can also shrink Oregon's subtraction for federal tax, which offsets some of the savings.",
+      "Oregon filers can deduct gifts if they itemize on the Oregon return, whether or not they itemize on the federal return. From 2026, the federal 0.5% floor applies, and filers who take the standard deduction on both returns can deduct up to $1,000 of cash gifts ($2,000 for joint filers). GiveCalc assumes that filers who itemize only on the Oregon return cannot claim that amount as well, which the state has not confirmed. A gift that lowers your federal tax can also shrink Oregon's subtraction for federal tax, which offsets some of the savings.",
   },
   VA: {
     title: "Virginia Itemized Deduction",
     description:
-      "Virginia filers can deduct gifts only if they itemize on the federal return, and Virginia reduces itemized deductions at higher incomes. Above about $500,000 of federal adjusted gross income, GiveCalc misapplies the federal cap on state and local taxes in that reduction. It can overstate Virginia savings there by hundreds of dollars, or understate them if you also deduct mortgage interest or property tax.",
+      "Virginia filers can generally deduct gifts only if they itemize on the federal return, and Virginia reduces itemized deductions at higher incomes. Above about $500,000 of federal adjusted gross income, an error in how GiveCalc calculates that reduction can overstate Virginia savings by hundreds of dollars, or understate them if you also deduct mortgage interest or property tax. GiveCalc does not include Virginia's separate deduction for gifts to its public school construction fund, which does not require itemizing.",
   },
   SD: {
     title: "South Dakota Deduction",
@@ -231,7 +231,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   UT: {
     title: "Utah Taxpayer Tax Credit",
     description:
-      "Utah allows no deduction for gifts, but federal itemizers can count them toward its taxpayer tax credit, which equals 6% of federal itemized deductions other than state income tax. The credit phases out as income rises, so higher-income filers may save nothing.",
+      "Utah allows no deduction for gifts, but gifts can raise its taxpayer tax credit if you itemize on the federal return. Once you itemize, each extra dollar you deduct for gifts on the federal return adds six cents to the credit. The credit phases out as income rises, so higher-income filers may save nothing.",
   },
   WV: {
     title: "West Virginia Deduction",

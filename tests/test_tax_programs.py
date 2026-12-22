@@ -30,6 +30,7 @@ STRING = r'("(?:[^"\\\n]|\\.)*")'
 PROGRAM = rf"\{{\s*title:\s*{STRING},\s*description:\s*{STRING},?\s*\}}"
 
 client = TestClient(app)
+YEARS = (2025, 2026, 2027)
 
 
 def program(title: str, description: str) -> dict:
@@ -46,6 +47,13 @@ SITE_STATES = {
         rf"^  ([A-Z]{{2}}): {PROGRAM},$", SOURCE, re.MULTILINE
     )
 }
+
+
+def says(state: str, *sentences: str) -> None:
+    """The description makes these claims, word for word."""
+    text = SITE_STATES[state]["description"]
+    for sentence in sentences:
+        assert sentence in text
 
 
 def test_the_site_describes_every_supported_state():
@@ -183,6 +191,11 @@ OR_OWNER = {
     "real_estate_taxes": 6_000,
 }
 VA_OWNER = {**OWNER, "wages_and_salaries": 490_000}
+# Itemize on the state return but not on the federal one, gift or no gift.
+STATE_ONLY = {
+    "KS": {"wages_and_salaries": 50_000, "mortgage_interest": 6_000},
+    "NC": {"wages_and_salaries": 50_000, "mortgage_interest": 13_000},
+}
 
 # These states let filers itemize without itemizing on the federal return.
 OWN_RETURN = ["CA", "DE", "HI", "KS", "KY", "MS", "NC", "OR"]
@@ -202,6 +215,10 @@ HOUSEHOLDS = [
     (["VA"], "va owner", VA_OWNER, [0, 50_000]),
     (["VA"], "top", TOP, [0, 50_000]),
     (["VA"], "top owner", TOP_OWNER, [0, 50_000]),
+    *(
+        ([state], "state only", inputs, [0, 1_000, 1_500])
+        for state, inputs in STATE_ONLY.items()
+    ),
 ]
 CASES = [
     (state, name, inputs, gift)
@@ -252,7 +269,7 @@ class Filers:
 
 @pytest.fixture(scope="module")
 def filers():
-    return {year: Filers(year) for year in (2025, 2026)}
+    return {year: Filers(year) for year in YEARS}
 
 
 def state_income_tax_parameters(state, year=2026):
@@ -262,8 +279,12 @@ def state_income_tax_parameters(state, year=2026):
 
 @pytest.mark.parametrize("state", OWN_RETURN)
 def test_state_itemizers_need_not_itemize_federally(filers, state):
-    text = SITE_STATES[state]["description"]
-    assert "whether or not they itemize on the federal return" in text
+    name = STATE_NAMES[state]
+    says(
+        state,
+        f"{name} filers can deduct gifts if they itemize on the {name} "
+        "return, whether or not they itemize on the federal return",
+    )
     case = ("nc renter", 13_800) if state == "NC" else ("renter", 10_000)
     assert not filers[2026].itemizes(state, *case)
     # The gain over a $1,000 gift is more than the most a deduction for
@@ -274,41 +295,108 @@ def test_state_itemizers_need_not_itemize_federally(filers, state):
 
 @pytest.mark.parametrize("state", FEDERAL_ONLY)
 def test_only_federal_itemizers_save(filers, state):
-    text = SITE_STATES[state]["description"]
-    assert "only if they itemize on the federal return" in text
+    name = "DC" if state == "DC" else STATE_NAMES[state]
+    can = "can generally" if state in ("MD", "VA") else "can"
+    says(
+        state,
+        f"{name} filers {can} deduct gifts only if they itemize on the "
+        "federal return",
+    )
     # A Maryland renter who gives $10,000 pays less in total by itemizing.
     gift = 1_000 if state == "MD" else 10_000
-    for year in (2025, 2026):
+    for year in YEARS:
         assert not filers[year].itemizes(state, "renter", gift)
         assert filers[year].saved(state, "renter", gift) == 0
         assert filers[year].itemizes(state, "couple", 10_000)
         assert filers[year].saved(state, "couple", 10_000) > 0
 
 
+def test_special_deductions_open_to_non_itemizers_are_named():
+    """Md. Code, Tax-Gen. 10-208(z) and Va. Code 58.1-322.03(8).
+
+    GiveCalc has no input for either gift, so the text says it leaves them out.
+    """
+    says(
+        "MD",
+        "GiveCalc does not include Maryland's subtraction for up to $1,000 of "
+        "diaper and hygiene product donations, which does not require "
+        "itemizing.",
+    )
+    says(
+        "VA",
+        "GiveCalc does not include Virginia's separate deduction for gifts to "
+        "its public school construction fund, which does not require "
+        "itemizing.",
+    )
+
+
 @pytest.mark.parametrize("state", FEDERAL_BASE + ["HI", "OR"])
 def test_the_non_itemizer_deduction_lowers_state_tax_from_2026(filers, state):
-    text = SITE_STATES[state]["description"]
-    assert "From 2026" in text
-    if state in ("HI", "OR"):
-        assert "up to $1,000 of cash gifts ($2,000 for joint filers)" in text
-    else:
-        assert "federal deduction for non-itemizers" in text
-    assert not filers[2026].itemizes(state, "renter", 1_000)
-    assert filers[2026].saved(state, "renter", 1_000) > 10
+    amounts = "can deduct up to $1,000 of cash gifts ($2,000 for joint filers)"
+    claims = {
+        "HI": "From 2026, GiveCalc counts itemized gifts only above 0.5% of "
+        "Hawaii adjusted gross income, and filers who take Hawaii's standard "
+        f"deduction {amounts}.",
+        "ID": "From 2026, the federal deduction for non-itemizers lowers "
+        "Idaho tax too.",
+        "OR": "From 2026, the federal 0.5% floor applies, and filers who take "
+        f"the standard deduction on both returns {amounts}.",
+    }
+    follows = (
+        "From 2026, that includes the federal deduction for non-itemizers."
+    )
+    says(state, claims.get(state, follows))
+    if state in ("IA", "MT", "ND"):
+        name = STATE_NAMES[state]
+        says(
+            state,
+            f"{name} taxes federal taxable income, so a federal charitable "
+            f"deduction generally lowers {name} tax too.",
+        )
+    for year in (2026, 2027):
+        assert not filers[year].itemizes(state, "renter", 1_000)
+        assert filers[year].saved(state, "renter", 1_000) > 10
     # In 2025, Hawaii's lower standard deduction lets this filer itemize.
     if state != "HI":
         assert filers[2025].saved(state, "renter", 1_000) == 0
 
 
-@pytest.mark.parametrize(
-    "state", ["DE", "HI", "KS", "KY", "MS", "NC", "OK", "OR"]
-)
+FLOOR = {
+    "DE": "Delaware applies the federal limits on gifts, including the 0.5% "
+    "floor from 2026.",
+    "HI": "From 2026, GiveCalc counts itemized gifts only above 0.5% of "
+    "Hawaii adjusted gross income",
+    "KS": "From 2026, GiveCalc counts only the part of their gifts above 0.5% "
+    "of federal adjusted gross income.",
+    "KY": "Kentucky law follows the federal limits on gifts, including the "
+    "0.5% floor from 2026.",
+    "MS": "GiveCalc applies the federal limits on gifts, including the 0.5% "
+    "floor from 2026, which the state has not confirmed.",
+    "NC": "From 2026, GiveCalc counts only the part of their gifts above 0.5% "
+    "of federal adjusted gross income.",
+    "OK": "Gifts count at the federal amount, after the 0.5% floor from 2026",
+    "OR": "From 2026, the federal 0.5% floor applies",
+}
+
+
+@pytest.mark.parametrize("state", FLOOR)
 def test_the_floor_reaches_state_itemizers_from_2026(filers, state):
     """A $1,000 gift is 0.5% of this filer's $200,000 income."""
-    text = SITE_STATES[state]["description"]
-    assert "0.5%" in text and "2026" in text
+    says(state, FLOOR[state])
     assert filers[2025].saved(state, "owner", 1_000) > 10
-    assert filers[2026].saved(state, "owner", 1_000) == 0
+    for year in (2026, 2027):
+        assert filers[year].saved(state, "owner", 1_000) == 0
+
+
+def test_mississippi_leaves_out_its_credits(filers):
+    says(
+        "MS",
+        "It does not include Mississippi's dollar-for-dollar credits, up to "
+        "annual caps, for gifts to certain certified charities, such as "
+        "foster care organizations.",
+    )
+    # Mississippi's top rate, far less than a dollar for each dollar given.
+    assert 0 < filers[2025].saved("MS", "owner", 1_000) < 50
 
 
 def test_california_uses_its_own_limits(filers):
@@ -329,20 +417,23 @@ def test_california_uses_its_own_limits(filers):
 
 def test_dc_leaves_out_the_federal_cut_for_the_top_bracket(filers):
     """When the model adds the cut, drop the warning from the text."""
-    text = SITE_STATES["DC"]["description"]
     phase_out = state_income_tax_parameters("DC").deductions.itemized.phase_out
-    assert (
-        f"by {phase_out.rate:.0%} of DC adjusted gross income (AGI) above "
-        f"${phase_out.start.SINGLE:,.0f}" in text
+    says(
+        "DC",
+        f"DC reduces itemized deductions by {phase_out.rate:.0%} of DC "
+        f"adjusted gross income (AGI) above ${phase_out.start.SINGLE:,.0f}.",
+        "From 2026, DC law also follows a federal rule that trims itemized "
+        "deductions for filers in the top federal tax bracket.",
     )
     irs = system.parameters("2026-01-01").gov.irs
     top = irs.income.bracket.thresholds["6"]
     assert irs.income.bracket.rates["7"] == 0.37
-    assert (
-        f"federal AGI above ${top.SINGLE:,.0f} "
-        f"(${top.JOINT:,.0f} for joint filers) in 2026" in text
+    says(
+        "DC",
+        "GiveCalc does not apply that rule to DC tax, so it can overstate DC "
+        f"savings for filers with federal AGI above ${top.SINGLE:,.0f} "
+        f"(${top.JOINT:,.0f} for joint filers) in 2026.",
     )
-    assert "GiveCalc does not apply that cut to DC tax" in text
     cut = "itemized_taxable_income_deductions_reduction"
 
     def added(variable):
@@ -366,39 +457,64 @@ def test_hawaii_floor_uses_state_agi_and_high_incomes_lose_deductions(filers):
     assert filers[2026].get(reduction, "HI", "owner", 10_000) > 0
 
 
-@pytest.mark.parametrize("state", ["KS", "NC"])
-def test_the_non_itemizer_cap_does_not_limit_state_itemizers(filers, state):
-    """A capped gift would leave these filers on the standard deduction."""
-    text = SITE_STATES[state]["description"]
-    assert "but not the federal $1,000 cap for non-itemizers" in text
-    case = ("nc renter", 13_800) if state == "NC" else ("renter", 10_000)
-    standard = state_income_tax_parameters(state).deductions.standard
-    amount = standard.base_amount if state == "KS" else standard.amount
-    assert amount.SINGLE > 1_000
-    assert filers[2026].saved(state, *case) > 0
+@pytest.mark.parametrize("state", STATE_ONLY)
+def test_the_state_only_itemizer_warning_holds_both_ways(filers, state):
+    """Counting the first $1,000 instead would save more, then less."""
+    says(
+        state,
+        "The state has not said whether filers who take the federal standard "
+        "deduction should instead count their first $1,000 of gifts ($2,000 "
+        "for joint filers). If so, GiveCalc understates their savings on "
+        "small gifts and overstates them on larger ones.",
+    )
+    # 26 U.S.C. 170(p).
+    cap = 1_000
+    rate = {"KS": 0.0558, "NC": 0.0399}[state]
+    filer = filers[2026]
+    for gift in (0, 1_000, 1_500):
+        assert not filer.itemizes(state, "state only", gift)
+    small = filer.saved(state, "state only", 1_000)
+    larger = filer.saved(state, "state only", 1_500)
+    # The floor takes 0.5% of $50,000 off each gift.
+    assert small == pytest.approx(rate * 750, abs=0.1)
+    assert larger == pytest.approx(rate * 1_250, abs=0.1)
+    assert small < rate * cap < larger
 
 
 def test_maine_cap_and_phase_out(filers):
-    text = SITE_STATES["ME"]["description"]
-    cap = state_income_tax_parameters("ME", 2025).deductions.itemized.cap
-    assert f"(${cap:,.0f} in 2025)" in text
-    assert filers[2025].get("me_deductions", "ME", "couple", 10_000) == cap
-    phase_out = state_income_tax_parameters("ME").deductions.phase_out
-    start, width = phase_out.start, phase_out.width
-    assert (
-        f"above ${start.SINGLE:,.0f} of Maine adjusted gross income for "
-        f"single filers (${start.HEAD_OF_HOUSEHOLD:,.0f} for heads of "
-        f"household, ${start.JOINT:,.0f} for joint filers)" in text
+    """The amounts are on Maine's 2026 Estimated Tax Worksheet, line 6a.
+
+    maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/
+    26_item_stand_%20ded_phaseout_wksht_0.pdf (revised December 2025)
+    """
+    cap = 37_100
+    start = {"SINGLE": 102_250, "HEAD_OF_HOUSEHOLD": 153_400, "JOINT": 204_550}
+    width = {"SINGLE": 75_000, "HEAD_OF_HOUSEHOLD": 112_500, "JOINT": 150_000}
+    p = state_income_tax_parameters("ME").deductions
+    assert p.itemized.cap == cap
+    for status in start:
+        assert p.phase_out.start[status] == start[status]
+        assert p.phase_out.width[status] == width[status]
+    single, head, joint = (
+        (f"${start[status]:,.0f}", f"${start[status] + width[status]:,.0f}")
+        for status in start
     )
-    head_end = start.HEAD_OF_HOUSEHOLD + width.HEAD_OF_HOUSEHOLD
-    assert (
-        f"ends at ${start.SINGLE + width.SINGLE:,.0f} (${head_end:,.0f} for "
-        f"heads of household, ${start.JOINT + width.JOINT:,.0f} for joint "
-        "filers)" in text
+    says(
+        "ME",
+        "gifts count toward Maine's cap on itemized deductions "
+        f"(${cap:,.0f} in 2026).",
+        f"In 2026, for single filers, it starts to shrink at {single[0]} of "
+        f"Maine adjusted gross income and ends at {single[1]}.",
+        f"The range is {head[0]} to {head[1]} for heads of household and "
+        f"{joint[0]} to {joint[1]} for joint filers.",
     )
-    for year in (2025, 2026):
+    for year in YEARS:
         assert filers[year].itemizes("ME", "owner", 10_000)
+    # The owner earns more than the 2026 end of the range.
+    assert OWNER["wages_and_salaries"] > start["SINGLE"] + width["SINGLE"]
+    for year in YEARS:
         assert filers[year].saved("ME", "owner", 10_000) == 0
+    assert filers[2026].get("me_deductions", "ME", "couple", 10_000) == cap
 
 
 def test_maryland_phase_out_and_county_tax(filers):
@@ -414,10 +530,34 @@ def test_maryland_phase_out_and_county_tax(filers):
     assert filers[2026].saved("MD", "owner", 10_000, county) > 0
 
 
-@pytest.mark.parametrize("state", ["ID", "MT", "NM"])
-def test_state_income_tax_does_not_count_toward_itemizing(filers, state):
+@pytest.mark.parametrize(
+    "state, claim",
+    [
+        (
+            "ID",
+            "Idaho filers can deduct their federal itemized deductions, less "
+            "state and local income or sales taxes, when that exceeds the "
+            "standard deduction.",
+        ),
+        (
+            "MT",
+            "Itemizers add back state income tax, so an itemized gift lowers "
+            "Montana tax only once the remaining itemized deductions exceed "
+            "the federal standard deduction.",
+        ),
+        (
+            "NM",
+            "New Mexico leaves out state and local income or sales taxes, so "
+            "a gift lowers New Mexico tax only once the remaining itemized "
+            "deductions exceed the federal standard deduction.",
+        ),
+    ],
+)
+def test_state_income_tax_does_not_count_toward_itemizing(
+    filers, state, claim
+):
     """The couple's $30,000 is below the $31,500 standard deduction."""
-    assert "standard deduction" in SITE_STATES[state]["description"]
+    says(state, claim)
     assert filers[2025].itemizes(state, "couple", 0)
     assert filers[2025].saved(state, "couple", 1_000) == 0
     assert filers[2025].saved(state, "couple", 5_000) > 0
@@ -450,37 +590,69 @@ def test_oklahoma_limit_leaves_out_gifts(filers):
 
 
 def test_oregon_federal_tax_subtraction_offsets_savings(filers):
-    text = SITE_STATES["OR"]["description"]
-    assert "shrink Oregon's subtraction for federal tax" in text
+    says(
+        "OR",
+        "A gift that lowers your federal tax can also shrink Oregon's "
+        "subtraction for federal tax, which offsets some of the savings.",
+    )
     subtraction = "or_federal_tax_liability_subtraction"
     assert filers[2026].saved("OR", "or owner", 5_000, subtraction) > 0
 
 
+def test_oregon_itemizers_lose_the_non_itemizer_amount(filers):
+    says(
+        "OR",
+        "GiveCalc assumes that filers who itemize only on the Oregon return "
+        "cannot claim that amount as well, which the state has not confirmed.",
+    )
+    case = ("OR", "renter", 10_000)
+    assert not filers[2026].itemizes(*case)
+    amount = "charitable_deduction_for_non_itemizers"
+    assert filers[2026].get(amount, *case) == 1_000
+    assert filers[2026].get("or_deductions", *case) == filers[2026].get(
+        "or_itemized_deductions", *case
+    )
+
+
 def test_south_carolina_drops_the_deduction_in_2026(filers):
-    text = SITE_STATES["SC"]["description"]
-    assert "In 2025, South Carolina taxes federal taxable income" in text
-    assert "generally lowers South Carolina tax too" in text
+    says(
+        "SC",
+        "In 2025, South Carolina taxes federal taxable income, so an itemized "
+        "federal deduction for gifts generally lowers South Carolina tax too.",
+        "From 2026, South Carolina starts from federal adjusted gross income "
+        "and allows no deduction for gifts.",
+        "GiveCalc does not include South Carolina's credits for gifts to "
+        "certain organizations.",
+    )
     # This renter itemizes only because of the gift and the state income tax,
     # which South Carolina adds back.
     assert filers[2025].itemizes("SC", "renter", 14_000)
     assert filers[2025].saved("SC", "renter", 14_000) == 0
-    assert "allows no deduction for gifts" in text
     assert filers[2025].saved("SC", "owner", 10_000) > 0
-    assert filers[2026].itemizes("SC", "owner", 10_000)
-    assert filers[2026].saved("SC", "owner", 10_000) == 0
+    for year in (2026, 2027):
+        assert filers[year].itemizes("SC", "owner", 10_000)
+        assert filers[year].saved("SC", "owner", 10_000) == 0
 
 
 def test_utah_credit_counts_federal_itemized_deductions(filers):
-    text = SITE_STATES["UT"]["description"]
-    rate = state_income_tax_parameters("UT").credits.taxpayer.rate
-    assert f"equals {rate:.0%} of federal itemized deductions" in text
+    says(
+        "UT",
+        "Utah allows no deduction for gifts, but gifts can raise its taxpayer "
+        "tax credit if you itemize on the federal return.",
+        "Once you itemize, each extra dollar you deduct for gifts on the "
+        "federal return adds six cents to the credit.",
+        "The credit phases out as income rises, so higher-income filers may "
+        "save nothing.",
+    )
+    assert state_income_tax_parameters("UT").credits.taxpayer.rate == 0.06
+    filer = filers[2026]
+    assert filer.itemizes("UT", "couple", 0)
     # The floor takes $750 off the couple's gift.
-    saved = filers[2026].saved("UT", "couple", 5_000)
-    assert saved == pytest.approx(rate * 4_250, abs=1)
-    assert filers[2026].saved("UT", "renter", 10_000) == 0
-    assert "higher-income filers may save nothing" in text
-    assert filers[2026].itemizes("UT", "top", 100_000)
-    assert filers[2026].saved("UT", "top", 100_000) == 0
+    saved = filer.saved("UT", "couple", 5_000)
+    assert saved == pytest.approx(0.06 * 4_250, abs=1)
+    assert filer.saved("UT", "renter", 10_000) == 0
+    assert filer.itemizes("UT", "top", 100_000)
+    assert filer.saved("UT", "top", 100_000) == 0
 
 
 def test_virginia_reduction_uses_the_wrong_federal_cap(filers):
@@ -489,9 +661,13 @@ def test_virginia_reduction_uses_the_wrong_federal_cap(filers):
     Virginia's 2026 Schedule A instructions reduce the cap on state and local
     taxes above $505,000, as federal law does. The model uses the full cap.
     """
-    text = SITE_STATES["VA"]["description"]
-    assert "misapplies the federal cap on state and local taxes" in text
-    assert "Above about $500,000" in text
+    says(
+        "VA",
+        "Above about $500,000 of federal adjusted gross income, an error in "
+        "how GiveCalc calculates that reduction can overstate Virginia "
+        "savings by hundreds of dollars, or understate them if you also "
+        "deduct mortgage interest or property tax.",
+    )
     p = system.parameters("2026-01-01").gov.irs.deductions.itemized
     assert p.salt_and_real_estate.phase_out.threshold.SINGLE == 505_000
     limit = state_income_tax_parameters("VA").deductions.itemized
@@ -526,7 +702,5 @@ def test_virginia_reduction_uses_the_wrong_federal_cap(filers):
         return saved - 0.0575 * added
 
     assert overstated("va owner") == pytest.approx(0, abs=5)
-    assert "overstate Virginia savings there by hundreds of dollars" in text
     assert 200 < overstated("top") < 1_000
-    assert "understate them if you also deduct mortgage interest" in text
     assert -1_000 < overstated("top owner") < -50
