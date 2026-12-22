@@ -30,7 +30,6 @@ person.
 import copy
 import math
 from enum import Enum
-from typing import NamedTuple
 
 from policyengine_us import Simulation
 from policyengine_us.system import system
@@ -84,67 +83,6 @@ WIZARD_COMPUTED_INPUTS = frozenset(
         *SOCIAL_SECURITY_COMPONENTS,
     }
 )
-
-# Direct V1 clients could set these unemployment insurance inputs at
-# policyengine-us 2.156.4. Use the new names once the old ones disappear.
-RENAMED_INPUTS = {
-    "al_ui_weekly_earnings": "al_ui_gross_weekly_earnings",
-    "nj_unemployment_insurance_base_period_wages": "nj_ui_base_period_wages",
-    "nj_unemployment_insurance_base_period_weeks": "nj_ui_base_weeks",
-    "nj_unemployment_insurance_qualifying_dependents": "nj_ui_dependent_count",
-    "nj_unemployment_insurance_weekly_gross_wages": "nj_ui_gross_weekly_earnings",
-    "ok_ui_base_period_total_wages": "ok_ui_base_period_wages",
-    "ok_ui_high_quarter_total_wages": "ok_ui_high_quarter_wages",
-    "pa_uc_base_year_wages": "pa_ui_base_period_wages",
-    "pa_uc_credit_weeks": "pa_ui_credit_weeks",
-    "pa_uc_gross_weekly_earnings": "pa_ui_gross_weekly_earnings",
-    "pa_uc_highest_quarter_wages": "pa_ui_high_quarter_wages",
-}
-
-
-class _RetiredInput(NamedTuple):
-    """Keep the old entity and type checks even after a variable disappears."""
-
-    entity: str
-    value_type: type
-
-
-RETIRED_INPUTS = {
-    # Unused even before 2.167.0. Qualified tuition is a separate input.
-    "tuition_and_fees": _RetiredInput("tax_unit", float),
-    # The state UI rewrites dropped these inputs. NJ and UT now read
-    # weeks_unemployed, an existing national input with a different meaning.
-    "al_ui_quarters_with_wages": _RetiredInput("person", int),
-    "nj_unemployment_insurance_spouse_employed_when_claim_established": _RetiredInput(
-        "person", bool
-    ),
-    "nj_unemployment_insurance_weeks_claimed": _RetiredInput("person", int),
-    "nj_unemployment_insurance_working_less_than_full_time": _RetiredInput(
-        "person", bool
-    ),
-    "ny_ui_weekly_hours_worked": _RetiredInput("person", float),
-    "ut_ui_weekly_hours_worked": _RetiredInput("person", float),
-    "ut_ui_weeks_unemployed": _RetiredInput("person", int),
-    # These names now denote calculations. Never override the formula or
-    # route a total to a component (e.g. ok_other_adjustments).
-    "average_home_energy_use_in_state": _RetiredInput("household", float),
-    "ga_investment_in_529_plan_deduction": _RetiredInput("tax_unit", float),
-    "mt_federal_itemized_personal_property_taxes": _RetiredInput(
-        "tax_unit", float
-    ),
-    "ny_pass_through_entity_tax_credit_claimed": _RetiredInput(
-        "tax_unit", bool
-    ),
-    "offered_aca_disqualifying_esi": _RetiredInput("person", bool),
-    "ok_adjustments": _RetiredInput("tax_unit", float),
-    "pell_grant_dependent_available_income": _RetiredInput("person", float),
-    "pell_grant_dependent_other_allowances": _RetiredInput("person", float),
-    "pell_grant_head_allowances": _RetiredInput("person", float),
-    "pell_grant_primary_income": _RetiredInput("tax_unit", float),
-    "sc_tuition_credit": _RetiredInput("person", float),
-    "sc_tuition_credit_eligible": _RetiredInput("person", bool),
-    "tax_unit_income_ami_ratio": _RetiredInput("tax_unit", float),
-}
 
 # Inputs the API accepted at policyengine-us 2.49.2 that later releases
 # replaced, with what to send instead. Sixteen state additions totals became
@@ -265,7 +203,8 @@ def _type_error(variable, value):
     return "has a type GiveCalc does not accept"
 
 
-def _values_errors(where: str, name: str, values, year: str, variable) -> list:
+def _values_errors(where: str, name: str, values, year: str) -> list:
+    variable = system.variables[name]
     if not isinstance(values, dict) or not values:
         return [f"{where}.{name} must map the year to a value"]
     errors = []
@@ -287,20 +226,6 @@ def _values_errors(where: str, name: str, values, year: str, variable) -> list:
     return errors
 
 
-def _model_name(name: str) -> str | None:
-    """Name to send to the installed model, or None for an ignored input."""
-    variable = system.variables.get(name)
-    if name in RETIRED_INPUTS and (
-        name == "tuition_and_fees"
-        or variable is None
-        or not variable.is_input_variable()
-    ):
-        return None
-    if variable is None:
-        return RENAMED_INPUTS.get(name, name)
-    return name
-
-
 def _record_errors(
     where: str, record: dict, entity: str, year: str, skip=()
 ) -> list:
@@ -308,38 +233,30 @@ def _record_errors(
     for name, values in record.items():
         if name in skip:
             continue
-        current = _model_name(name)
-        variable = system.variables.get(current)
-        if current is None:
-            variable = RETIRED_INPUTS[name]
-            owner = variable.entity
-        elif variable is None:
+        variable = system.variables.get(name)
+        if variable is None:
             errors.append(
                 f"{where}: {name} is not a policyengine-us variable"
                 + _replacement_hint(name)
             )
-            continue
-        else:
-            owner = variable.entity.key
-        if current != name and current in record:
-            errors.append(f"{where}: send only one of {name} and {current}")
         elif name == DONATION_VARIABLE:
             errors.append(f"{where}: {name} is set from donation_amount")
-        elif owner != entity:
-            errors.append(f"{where}: {name} belongs to {owner}, not {entity}")
-        elif current is not None and not (
+        elif variable.entity.key != entity:
+            errors.append(
+                f"{where}: {name} belongs to {variable.entity.key}, "
+                f"not {entity}"
+            )
+        elif not (
             variable.is_input_variable() or name in WIZARD_COMPUTED_INPUTS
         ):
             errors.append(
                 f"{where}: {name} is computed by policyengine-us"
                 + _replacement_hint(name)
             )
-        elif current is not None and (
-            problem := _period_error(variable, year)
-        ):
+        elif problem := _period_error(variable, year):
             errors.append(f"{where}: {name} {problem}")
         else:
-            errors.extend(_values_errors(where, name, values, year, variable))
+            errors.extend(_values_errors(where, name, values, year))
     return errors
 
 
@@ -500,27 +417,13 @@ def household_errors(household, year: int) -> list:
     return errors
 
 
-def _model_household(household: dict) -> dict:
-    """Copy a validated household, translating or dropping legacy inputs."""
-    result = copy.deepcopy(household)
-    for collection in ("people", *GROUP_ENTITIES):
-        for record in result[collection].values():
-            for name in list(record):
-                current = _model_name(name)
-                if current is None:
-                    del record[name]
-                elif current != name:
-                    record[current] = record.pop(name)
-    return result
-
-
 def household_gross_income(household: dict, year: int) -> float:
     """Market income plus benefits, which ends the donation curve.
 
     Benefits count so that a household living on Social Security or
     unemployment compensation still gets a curve that can reach its gift.
     """
-    simulation = Simulation(situation=_model_household(household))
+    simulation = Simulation(situation=copy.deepcopy(household))
 
     def total(variable):
         return float(
@@ -562,7 +465,7 @@ def household_for_year(household: dict, from_year: int, to_year: int) -> dict:
     """
     shift = to_year - from_year
     old_key, new_key = str(from_year), str(to_year)
-    moved = _model_household(household)
+    moved = copy.deepcopy(household)
     for collection in ("people", *GROUP_ENTITIES):
         for record in (moved.get(collection) or {}).values():
             for name, values in record.items():
@@ -585,7 +488,7 @@ def situation_from_household(
     the household's gross income; the API takes it from its no-gift run
     instead.
     """
-    situation = _model_household(household)
+    situation = copy.deepcopy(household)
     top = curve_top(household_gross_income(household, year), donation_amount)
     situation["axes"] = donation_axes(year, top)
     return situation
