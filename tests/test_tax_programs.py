@@ -245,6 +245,19 @@ OR_OWNER = {
     "mortgage_interest": 12_000,
     "real_estate_taxes": 6_000,
 }
+# Itemizes on the Oregon return only.
+OR_STATE_ONLY = {
+    "wages_and_salaries": 75_000,
+    "mortgage_interest": 6_000,
+    "real_estate_taxes": 3_000,
+}
+ND_COUPLE = {"wages_and_salaries": 100_000, "is_married": True}
+SC_COUPLE = {
+    "wages_and_salaries": 150_000,
+    "is_married": True,
+    "mortgage_interest": 18_000,
+    "real_estate_taxes": 3_000,
+}
 VA_OWNER = {**OWNER, "wages_and_salaries": 490_000}
 UT_OWNER = {
     "wages_and_salaries": 100_000,
@@ -270,8 +283,11 @@ HOUSEHOLDS = [
     (["CA"], "renter", RENTER, [60_000]),
     (["CA", "DC", "UT"], "top", TOP, [0, 100_000, 110_000]),
     (["NC"], "nc renter", NC_RENTER, [0, 13_800]),
-    (["SC"], "renter", RENTER, [14_000]),
+    (["ND"], "nd couple", ND_COUPLE, [0, 2_000]),
+    (["SC"], "renter", RENTER, [14_000, 16_000]),
+    (["SC"], "sc couple", SC_COUPLE, [0, 5_000, 10_000]),
     (["OR"], "or owner", OR_OWNER, [0, 5_000]),
+    (["OR"], "or state only", OR_STATE_ONLY, [0, 300]),
     (["UT"], "ut owner", UT_OWNER, [0, 1_000, 5_000]),
     (["VA"], "va owner", VA_OWNER, [0, 50_000]),
     (["VA"], "top", TOP, [0, 50_000]),
@@ -391,9 +407,9 @@ def test_special_deductions_open_to_non_itemizers_are_named():
     says(
         "MD",
         "Whether or not they itemize, filers can also subtract up to $1,000 "
-        "of diapers and hygiene products, or cash designated to buy them, "
-        "given to qualifying charities. GiveCalc does not include this "
-        "subtraction.",
+        "of diapers and children's or feminine hygiene products, or cash "
+        "designated to buy them, given to qualifying charities. GiveCalc does "
+        "not include this subtraction.",
     )
     says(
         "VA",
@@ -677,14 +693,38 @@ def test_oklahoma_limit_leaves_out_gifts(filers):
     assert deductions(10_000) - deductions(0) == 9_000
 
 
+def test_north_dakota_does_not_tax_the_first_income(filers):
+    rates = state_income_tax_parameters("ND").rates
+    single, head, joint = (
+        round(scale.thresholds[1], -3)
+        for scale in (rates.single, rates.head_of_household, rates.joint)
+    )
+    says(
+        "ND",
+        "In 2026, North Dakota does not tax about the first "
+        f"${single:,.0f} of taxable income (${head:,.0f} for heads of "
+        f"household, ${joint:,.0f} for joint filers), so gifts save no North "
+        "Dakota tax for filers below that.",
+    )
+    amount = "charitable_deduction_for_non_itemizers"
+    for year in (2026, 2027):
+        assert filers[year].get(amount, "ND", "nd couple", 2_000) == 2_000
+        assert filers[year].saved("ND", "nd couple", 2_000) == 0
+
+
 def test_oregon_federal_tax_subtraction_offsets_savings(filers):
     says(
         "OR",
         "A gift that lowers your federal tax can also shrink Oregon's "
-        "subtraction for federal tax, which offsets some of the savings.",
+        "subtraction for federal tax, which can reduce the Oregon savings or "
+        "even raise your Oregon tax.",
     )
     subtraction = "or_federal_tax_liability_subtraction"
     assert filers[2026].saved("OR", "or owner", 5_000, subtraction) > 0
+    assert filers[2026].saved("OR", "or owner", 5_000) > 0
+    # The floor leaves nothing of this gift, but federal tax falls by $66.
+    saved = filers[2026].saved("OR", "or state only", 300)
+    assert saved == pytest.approx(-0.0875 * 66, abs=0.5)
 
 
 def test_oregon_itemizers_lose_the_non_itemizer_amount(filers):
@@ -703,10 +743,15 @@ def test_oregon_itemizers_lose_the_non_itemizer_amount(filers):
 
 
 def test_south_carolina_drops_the_deduction_in_2026(filers):
+    additions = state_income_tax_parameters("SC", 2025).additions
+    standard = additions.obbba.pre_obbba_standard_deduction
     says(
         "SC",
-        "In 2025, South Carolina taxes federal taxable income, so an itemized "
-        "federal deduction for gifts generally lowers South Carolina tax too.",
+        "In 2025, South Carolina taxes federal taxable income but adds back "
+        "state income tax. An itemized gift then lowers South Carolina tax "
+        "only once the remaining itemized deductions exceed "
+        f"${standard.SINGLE:,.0f} (${standard.HEAD_OF_HOUSEHOLD:,.0f} for "
+        f"heads of household, ${standard.JOINT:,.0f} for joint filers).",
         "From 2026, South Carolina starts from federal adjusted gross income "
         "and allows no deduction for gifts.",
         "GiveCalc does not include South Carolina's credits for gifts to "
@@ -716,6 +761,13 @@ def test_south_carolina_drops_the_deduction_in_2026(filers):
     # which South Carolina adds back.
     assert filers[2025].itemizes("SC", "renter", 14_000)
     assert filers[2025].saved("SC", "renter", 14_000) == 0
+    # The top rate, on the $1,000 above the amount in the text.
+    saved = filers[2025].saved("SC", "renter", 16_000)
+    assert saved == pytest.approx(0.06 * 1_000, abs=1)
+    assert filers[2025].itemizes("SC", "sc couple", 5_000)
+    assert filers[2025].saved("SC", "sc couple", 5_000) == 0
+    saved = filers[2025].saved("SC", "sc couple", 10_000)
+    assert saved == pytest.approx(0.06 * 1_000, abs=1)
     assert filers[2025].saved("SC", "owner", 10_000) > 0
     for year in (2026, 2027):
         assert filers[year].itemizes("SC", "owner", 10_000)
@@ -731,8 +783,8 @@ def test_utah_credit_counts_federal_itemized_deductions(filers):
         "federal return adds six cents to the credit, before a reduction that "
         "grows with income.",
         "In 2026, that reduction can wipe out the credit for a single filer "
-        "with about $100,000 of income. A small gift then saves nothing, "
-        "though a larger one can bring some of the credit back.",
+        "with about $100,000 of income. A small gift may then save no Utah "
+        "tax, though a larger one can bring some of the credit back.",
     )
     assert state_income_tax_parameters("UT").credits.taxpayer.rate == 0.06
     filer = filers[2026]
@@ -757,8 +809,8 @@ def test_virginia_reduction_uses_the_wrong_federal_cap(filers):
         "VA",
         "Above about $500,000 of federal "
         "adjusted gross income, an error in how GiveCalc calculates that "
-        "reduction can overstate Virginia savings by hundreds of dollars, or "
-        "understate them if you also deduct mortgage interest or property "
+        "reduction can overstate Virginia savings by hundreds of dollars or "
+        "more, or understate them if you also deduct mortgage interest or property "
         "tax.",
     )
     p = system.parameters("2026-01-01").gov.irs.deductions.itemized
