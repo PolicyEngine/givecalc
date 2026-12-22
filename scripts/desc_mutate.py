@@ -5,15 +5,19 @@ import textwrap, json
 C, T = Path("config.yaml"), Path("frontend/src/lib/taxPrograms.ts")
 c0, t0 = C.read_text(), T.read_text()
 M = [
- ("ME", "$177,250", "$187,250"), ("ME", "$37,100 in 2026", "$36,300 in 2026"), ("ME", "$265,900", "$256,900"),
+ ("ME", "reaches zero at $177,250", "reaches zero at $187,250"), ("ME", "$37,100 in 2026", "$36,300 in 2026"), ("ME", "$265,900", "$256,900"),
  ("UT", "six cents", "five cents"), ("UT", "if you itemize on the federal return", "whether or not you itemize on the federal return"),
  ("VA", "can generally deduct", "can deduct"), ("VA", ", which does not require itemizing", ""), ("MD", "$1,000 of diaper", "$2,000 of diaper"),
  ("KS", "understates their savings on small gifts and overstates", "overstates their savings on small gifts and understates"), ("NC", "$2,000 for joint", "$3,000 for joint"),
  ("OR", "cannot claim that amount as well", "can claim that amount as well"), ("SC", "From 2026, South Carolina", "From 2027, South Carolina"), ("SC", "does not include South Carolina's credits", "includes South Carolina's credits"),
  ("MS", ", which the state has not confirmed", ""), ("MS", "does not include Mississippi's", "includes Mississippi's"),
  ("DE", "including the 0.5% floor", "except the 0.5% floor"), ("KY", "follows the federal limits", "does not follow the federal limits"), ("ID", "lowers Idaho tax too", "does not lower Idaho tax"),
- ("IA", "generally lowers Iowa", "does not lower Iowa"), ("MT", "exceed the federal standard", "fall below the federal standard"), ("DC", "does not apply that rule", "applies that rule"),
+ ("IA", "generally lowers Iowa", "does not lower Iowa"), ("MT", "deductions exceed the federal standard", "deductions fall below the federal standard"), ("DC", "does not apply that rule", "applies that rule"),
+ ("ID", "GiveCalc also counts it", "GiveCalc does not count it"), ("VA", "Virginia reduces itemized", "Virginia raises itemized"), ("ME", "also shrinks as", "also grows as"),
+ ("MD", "counts gifts at the federal amount", "counts gifts at half the federal amount"), ("OK", "do not count toward", "count toward"), ("UT", "about $100,000", "about $200,000"),
+ ("KS", "Kansas itemizers who take", "filers who take"), ("CA", "does not apply the 2026", "applies the 2026"), ("NM", "leaves out state", "counts state"), ("ND", "generally lowers North", "never lowers North"),
 ]
+shard = int(sys.argv[1]); M = M[shard::4]
 bad = []
 for s, a, b in M:
     m = re.search(rf'\n  {s}: \{{\n    title: [^\n]+\n    description:\n      ("(?:[^"\\]|\\.)*"),\n', t0); old = json.loads(m[1]); assert old.count(a) == 1, (s, a)

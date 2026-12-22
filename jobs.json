@@ -1,14 +1,32 @@
 [
  {
-  "name": "desc-r2-tests",
-  "ref": "5809aed28a4d5d482149e687ccbbe24719e81788",
-  "cmd": "set -e\nblack --check .\nisort --check-only .\npython -m pytest tests/test_tax_programs.py -q --durations=5",
+  "name": "desc-r3-tests",
+  "ref": "dbe0c578d464f881919957552b9e66c15ae0281d",
+  "cmd": "set -e\nblack --check .\nisort --check-only .\npython -m pytest tests/test_tax_programs.py -q",
   "minutes": 30
  },
  {
-  "name": "desc-r2-mutate",
-  "ref": "5809aed28a4d5d482149e687ccbbe24719e81788",
-  "cmd": "python \"$RUNS/scripts/desc_mutate.py\"",
-  "minutes": 60
+  "name": "desc-r3-mutate-0",
+  "ref": "dbe0c578d464f881919957552b9e66c15ae0281d",
+  "cmd": "python \"$RUNS/scripts/desc_mutate.py\" 0",
+  "minutes": 40
+ },
+ {
+  "name": "desc-r3-mutate-1",
+  "ref": "dbe0c578d464f881919957552b9e66c15ae0281d",
+  "cmd": "python \"$RUNS/scripts/desc_mutate.py\" 1",
+  "minutes": 40
+ },
+ {
+  "name": "desc-r3-mutate-2",
+  "ref": "dbe0c578d464f881919957552b9e66c15ae0281d",
+  "cmd": "python \"$RUNS/scripts/desc_mutate.py\" 2",
+  "minutes": 40
+ },
+ {
+  "name": "desc-r3-mutate-3",
+  "ref": "dbe0c578d464f881919957552b9e66c15ae0281d",
+  "cmd": "python \"$RUNS/scripts/desc_mutate.py\" 3",
+  "minutes": 40
  }
 ]
