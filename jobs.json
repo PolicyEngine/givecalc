@@ -1,13 +1,13 @@
 [
  {
   "name": "inputs-tests-payload",
-  "ref": "2f5b87c2bc260c1d6aa2e1e83af9405af4859d10",
+  "ref": "8b13c40653c8479c23ab74abdafa8edf2abe0d38",
   "cmd": "set -e\nblack --check .\nisort --check-only .\npython \"$RUNS/scripts/print_hints.py\"\npython -m pytest tests/test_household_payload.py -q --tb=short",
   "minutes": 60
  },
  {
   "name": "inputs-tests-model",
-  "ref": "2f5b87c2bc260c1d6aa2e1e83af9405af4859d10",
+  "ref": "8b13c40653c8479c23ab74abdafa8edf2abe0d38",
   "cmd": "python -m pytest tests/test_model_contract.py -q --tb=short",
   "minutes": 60
  }
