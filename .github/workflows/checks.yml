@@ -45,6 +45,7 @@ jobs:
         with:
           python-version: "3.13"
       - uses: astral-sh/setup-uv@v8.1.0
+      - uses: oven-sh/setup-bun@v2
       - name: Install what uv.lock pins
         working-directory: code
         run: |
