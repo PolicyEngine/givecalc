@@ -1,11 +1,5 @@
 [
  {
-  "name": "descriptions-tests",
-  "ref": "b904e12ecada0f516996644715c403d93b1f9320",
-  "cmd": "pytest tests/test_tax_programs.py -q --durations=10",
-  "minutes": 45
- },
- {
   "name": "inputs-tests-old",
   "ref": "ea45a8df59c104b0e6d1459510a5e14c5c3cb4b3",
   "cmd": "pytest tests/test_household_payload.py tests/test_model_contract.py -q --durations=10",
