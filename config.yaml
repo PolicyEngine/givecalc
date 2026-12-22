@@ -73,11 +73,13 @@ state_programs:
       to.
 
   MS:
-    title: "Mississippi Foster Care Charitable Tax Credit"
+    title: "Mississippi Itemized Deduction and Credits"
     description: >-
-      Mississippi offers a dollar-for-dollar credit, up to an annual cap, for gifts to certified
-      foster care charitable organizations. GiveCalc does not include this credit, which depends
-      on which organizations you give to.
+      Mississippi filers can deduct gifts if they itemize on the Mississippi return, whether or
+      not they itemize on the federal return. GiveCalc applies the federal limits on gifts,
+      including the 0.5% floor from 2026, which the state has not confirmed. It does not include
+      Mississippi's dollar-for-dollar credits for gifts to certain certified charities, such as
+      foster care organizations.
 
   VT:
     title: "Vermont Charitable Contributions Credit"
@@ -123,48 +125,85 @@ state_programs:
       point to this limit, which the state has not confirmed.
 
   CA:
-    title: "California Itemized Deduction Match"
-    description: "California matches the federal itemized deduction amount."
+    title: "California Itemized Deduction"
+    description: >-
+      California filers can deduct gifts if they itemize on the California return, whether or
+      not they itemize on the federal return. California does not apply the 2026 federal 0.5%
+      floor, and it limits cash gifts to 50% of federal adjusted gross income (AGI). It reduces
+      itemized deductions at higher incomes.
 
   DC:
-    title: "DC Itemized Deduction Match"
-    description: "DC matches the federal itemized deduction amount."
+    title: "DC Itemized Deduction"
+    description: >-
+      DC filers can deduct gifts only if they itemize on the federal return, and DC reduces
+      itemized deductions by 5% of DC adjusted gross income (AGI) above $200,000. From 2026, DC
+      also follows the federal cut in itemized deductions for the 37% bracket. GiveCalc does not
+      apply that cut to DC tax, so it can overstate DC savings for filers with federal AGI above
+      $640,600 ($768,700 for joint filers) in 2026.
 
   DE:
-    title: "Delaware Itemized Deduction Match"
-    description: "Delaware matches the federal itemized deduction amount."
+    title: "Delaware Itemized Deduction"
+    description: >-
+      Delaware filers can deduct gifts if they itemize on the Delaware return, whether or not
+      they itemize on the federal return. Delaware applies the federal limits on gifts,
+      including the 0.5% floor from 2026.
 
   GA:
     title: "Georgia Itemized Deduction Match"
     description: "Georgia matches the federal itemized deduction amount."
 
   HI:
-    title: "Hawaii Itemized Deduction Match"
-    description: "Hawaii matches the federal itemized deduction amount."
+    title: "Hawaii Charitable Deduction"
+    description: >-
+      Hawaii filers can deduct gifts if they itemize on the Hawaii return, whether or not they
+      itemize on the federal return. From 2026, GiveCalc counts itemized gifts only above 0.5%
+      of Hawaii adjusted gross income, and filers who take Hawaii's standard deduction can
+      deduct up to $1,000 of cash gifts ($2,000 for joint filers). Hawaii reduces itemized
+      deductions at higher incomes.
 
   IA:
-    title: "Iowa Itemized Deduction Match"
-    description: "Iowa matches the federal itemized deduction amount."
+    title: "Iowa Charitable Deduction"
+    description: >-
+      Iowa taxes federal taxable income, so a federal charitable deduction generally lowers Iowa
+      tax too. From 2026, that includes the federal deduction for non-itemizers.
 
   ID:
-    title: "Idaho Itemized Deduction Match"
-    description: "Idaho matches the federal itemized deduction amount."
+    title: "Idaho Charitable Deduction"
+    description: >-
+      Idaho filers can deduct their federal itemized deductions, less state and local income or
+      sales taxes, when that exceeds the standard deduction. From 2026, the federal deduction
+      for non-itemizers lowers Idaho tax too.
 
   KS:
-    title: "Kansas Itemized Deduction Match"
-    description: "Kansas matches the federal itemized deduction amount."
+    title: "Kansas Itemized Deduction"
+    description: >-
+      Kansas filers can deduct gifts if they itemize on the Kansas return, whether or not they
+      itemize on the federal return. From 2026, GiveCalc applies the federal 0.5% floor but not
+      the federal $1,000 cap for non-itemizers ($2,000 for joint filers). The state has not said
+      whether that cap applies, so GiveCalc may overstate savings on larger gifts for filers who
+      take the federal standard deduction.
 
   KY:
-    title: "Kentucky Itemized Deduction Match"
-    description: "Kentucky matches the federal itemized deduction amount."
+    title: "Kentucky Itemized Deduction"
+    description: >-
+      Kentucky filers can deduct gifts if they itemize on the Kentucky return, whether or not
+      they itemize on the federal return. Kentucky follows the federal limits on gifts,
+      including the 0.5% floor from 2026.
 
   MD:
-    title: "Maryland Itemized Deduction Match"
-    description: "Maryland matches the federal itemized deduction amount."
+    title: "Maryland Itemized Deduction"
+    description: >-
+      Maryland filers can deduct gifts only if they itemize on the federal return, and the
+      deduction lowers county tax too. Maryland starts from the federal amount and reduces
+      itemized deductions by 7.5% of federal adjusted gross income above $200,000.
 
   ME:
-    title: "Maine Itemized Deduction Match"
-    description: "Maine matches the federal itemized deduction amount."
+    title: "Maine Itemized Deduction"
+    description: >-
+      Maine filers can deduct gifts only if they itemize on the federal return, and gifts count
+      toward Maine's cap on itemized deductions ($36,300 in 2025). In 2026, the deduction
+      shrinks above $102,250 of Maine adjusted gross income for single filers ($204,550 for
+      joint filers) and ends at $177,250 ($354,550 for joint filers).
 
   MN:
     title: "Minnesota Reduced Itemized Deductions"
@@ -182,24 +221,39 @@ state_programs:
     description: "Missouri matches the federal itemized deduction amount."
 
   MT:
-    title: "Montana Itemized Deduction Match"
-    description: "Montana matches the federal itemized deduction amount."
+    title: "Montana Charitable Deduction"
+    description: >-
+      Montana taxes federal taxable income, so a federal charitable deduction generally lowers
+      Montana tax too. From 2026, that includes the federal deduction for non-itemizers.
+      Itemizers add back state income tax, so an itemized gift lowers Montana tax only once the
+      remaining itemized deductions exceed the federal standard deduction.
 
   NC:
-    title: "North Carolina Itemized Deduction Match"
-    description: "North Carolina matches the federal itemized deduction amount."
+    title: "North Carolina Itemized Deduction"
+    description: >-
+      North Carolina filers can deduct gifts if they itemize on the North Carolina return,
+      whether or not they itemize on the federal return. From 2026, GiveCalc applies the federal
+      0.5% floor but not the federal $1,000 cap for non-itemizers ($2,000 for joint filers). The
+      state has not said whether that cap applies, so GiveCalc may overstate savings on larger
+      gifts for filers who take the federal standard deduction.
 
   ND:
-    title: "North Dakota Itemized Deduction Match"
-    description: "North Dakota matches the federal itemized deduction amount."
+    title: "North Dakota Charitable Deduction"
+    description: >-
+      North Dakota taxes federal taxable income, so a federal charitable deduction generally
+      lowers North Dakota tax too. From 2026, that includes the federal deduction for
+      non-itemizers.
 
   NE:
     title: "Nebraska Itemized Deduction Match"
     description: "Nebraska matches the federal itemized deduction amount."
 
   NM:
-    title: "New Mexico Itemized Deduction Match"
-    description: "New Mexico matches the federal itemized deduction amount and is reduced by the standard deduction amount."
+    title: "New Mexico Itemized Deduction"
+    description: >-
+      New Mexico filers can deduct gifts only if they itemize on the federal return. New Mexico
+      leaves out state and local income or sales taxes, so a gift lowers New Mexico tax only
+      once the remaining itemized deductions exceed the federal standard deduction.
 
   NY:
     title: "New York Itemized Deduction"
@@ -211,15 +265,22 @@ state_programs:
       of your allowable charitable deductions, and above $10 million it is 25%.
 
   OR:
-    title: "Oregon Itemized Deduction Match"
-    description: "Oregon matches the federal itemized deduction amount."
+    title: "Oregon Charitable Deduction"
+    description: >-
+      Oregon filers can deduct gifts if they itemize on the Oregon return, whether or not they
+      itemize on the federal return. From 2026, the federal 0.5% floor applies, and filers who
+      take the standard deduction on both returns can deduct up to $1,000 of cash gifts ($2,000
+      for joint filers). A gift that lowers your federal tax can also shrink Oregon's
+      subtraction for federal tax, which offsets some of the savings.
 
   VA:
-    title: "Virginia Reduced Itemized Deductions"
+    title: "Virginia Itemized Deduction"
     description: >-
-      In 2026, GiveCalc models a limit on Virginia itemized deductions when federal adjusted gross
-      income exceeds $408,900 for joint filers and qualifying surviving spouses, $374,800 for heads
-      of household, $340,750 for single filers, or $204,450 for married filers filing separately.
+      Virginia filers can deduct gifts only if they itemize on the federal return, and Virginia
+      reduces itemized deductions at higher incomes. Above about $500,000 of federal adjusted
+      gross income, GiveCalc misapplies the federal cap on state and local taxes in that
+      reduction. It can overstate Virginia savings there by hundreds of dollars, or understate
+      them if you also deduct mortgage interest or property tax.
 
   SD:
     title: "South Dakota Deduction"
@@ -274,8 +335,11 @@ state_programs:
       scholarship-organization credit are not in GiveCalc.
 
   OK:
-    title: "Oklahoma Deduction"
-    description: "Oklahoma does not provide a state specific deduction amount for charitable contributions."
+    title: "Oklahoma Itemized Deduction"
+    description: >-
+      Oklahoma filers can deduct gifts only if they itemize on the federal return. Gifts count
+      at the federal amount, after the 0.5% floor from 2026, and fall outside Oklahoma's $17,000
+      limit on itemized deductions.
 
   PA:
     title: "Pennsylvania Deduction"
@@ -283,7 +347,11 @@ state_programs:
 
   SC:
     title: "South Carolina Deduction"
-    description: "South Carolina does not provide a state specific deduction amount for charitable contributions."
+    description: >-
+      In 2025, South Carolina taxes federal taxable income, so gifts you itemize on the federal
+      return lower South Carolina tax too. From 2026, South Carolina starts from federal
+      adjusted gross income and allows no deduction for gifts. GiveCalc does not include South
+      Carolina's credits for gifts to certain organizations.
 
   TN:
     title: "Tennessee Deduction"
@@ -294,8 +362,12 @@ state_programs:
     description: "Texas does not provide a state specific deduction amount for charitable contributions."
 
   UT:
-    title: "Utah Deduction"
-    description: "Utah does not provide a state specific deduction amount for charitable contributions."
+    title: "Utah Taxpayer Tax Credit"
+    description: >-
+      Utah allows no deduction for gifts, but federal itemizers can count them toward its
+      taxpayer tax credit, which equals 6% of federal itemized deductions other than state
+      income tax. The credit phases out as income rises, so higher-income filers may save
+      nothing.
 
   WV:
     title: "West Virginia Deduction"
