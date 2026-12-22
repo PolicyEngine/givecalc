@@ -913,13 +913,17 @@ def test_the_expected_messages_cover_every_successor():
 def said_to_send(message):
     """The inputs a message says to send, by the collection it names. Fails
     on a message that says anything else."""
-    if message.endswith("; leave it out, since no input replaces it"):
-        assert "send" not in message
-        return {}
-    sent = re.search(
-        r"; send instead: (.*)\. The amounts may differ, so check each "
-        r"definition in policyengine-us$",
+    advice = re.fullmatch(
+        r"\w+\.[\w-]+: \w+ (?:is not a policyengine-us variable|is computed by "
+        r"policyengine-us|does not count in \d{4}); (.*)",
         message,
+    )[1]
+    if advice == "leave it out, since no input replaces it":
+        return {}
+    sent = re.fullmatch(
+        r"send instead: (.*)\. The amounts may differ, so check each "
+        r"definition in policyengine-us",
+        advice,
     )[1]
     by_place = {}
     for part in sent.split("; "):
@@ -927,8 +931,28 @@ def said_to_send(message):
             r"(\w+(?:, \w+)*) \(in (\w+)\)", part
         ).groups()
         assert place not in by_place, message
-        by_place[place] = set(names.split(", "))
+        names = names.split(", ")
+        by_place[place] = set(names)
+        assert len(names) == len(by_place[place]), message
     return by_place
+
+
+def test_said_to_send_fails_on_contradictory_advice():
+    where = "people.adult-1: old is not a policyengine-us variable"
+    end = ". The amounts may differ, so check each definition in "
+    end += "policyengine-us"
+    good = f"{where}; send instead: age (in people){end}"
+    assert said_to_send(good) == {"people": {"age"}}
+    for bad in (
+        f"{where}; send other instead; send instead: age (in people){end}",
+        f"{where}; leave it out, since no input replaces it; send instead: "
+        f"age (in people){end}",
+        f"{where}; send instead: age, age (in people){end}",
+        f"{where}; send instead: age (in people); sex (in people){end}",
+        f"{where}; send instead: {end}",
+    ):
+        with pytest.raises((AssertionError, AttributeError, TypeError)):
+            said_to_send(bad)
 
 
 def single_in(year):
@@ -1035,14 +1059,14 @@ def test_a_2025_bunching_request_counts_a_state_benefit_in_2026():
         "ok_ui_high_quarter_taxable_wages": 9_000,
     }
 
-    def savings(**inputs):
+    def savings(bunching=True, **inputs):
         household = single_in(2025)
         household["households"]["household"]["state_name"] = {"2025": "OK"}
         household["people"]["adult-1"].update(
             {name: {"2025": value} for name, value in inputs.items()}
         )
         body = {"household": household, "donation_amount": 1_000, "year": 2025}
-        return client.post("/api/savings", json=dict(body, bunching=True))
+        return client.post("/api/savings", json=dict(body, bunching=bunching))
 
     without = savings(weeks_unemployed=11).json()
     response = savings(**claim)
@@ -1058,12 +1082,7 @@ def test_a_2025_bunching_request_counts_a_state_benefit_in_2026():
     # The $3,910 benefit, less the tax on it.
     assert -3_910 < change < -2_500
 
-    household = single_in(2025)
-    household["people"]["adult-1"].update(
-        {name: {"2025": value} for name, value in claim.items()}
-    )
-    body = {"household": household, "donation_amount": 1_000, "year": 2025}
-    refused = client.post("/api/savings", json=body)
+    refused = savings(bunching=False, **claim)
     assert refused.status_code == 422
     message = refused.json()["detail"][0]["msg"]
     assert message.count("does not count in 2025") == 4
