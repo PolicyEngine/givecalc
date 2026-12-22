@@ -16,7 +16,7 @@ M = [
  ("CA", "It reduces itemized", "It never reduces itemized"), ("UT", "can bring some of the credit back", "cannot bring any of the credit back"),
  ("MD", "or cash designated", "but not cash designated"), ("ME", "other than medical and dental expenses", "including medical and dental expenses"),
  ("NE", "exceed Nebraska's standard deduction", "fall below Nebraska's standard deduction"), ("MO", "adds Social Security", "leaves out Social Security"), ("GA", "does not lower Georgia tax", "lowers Georgia tax"),
- ("CO", "save less Colorado tax", "save more Colorado tax"), ("CO", "$12,000", "$21,000"), ("NY", "and overstate them on larger", "and understate them on larger"), ("NY", "becomes 25%", "becomes 75%"), ("NY", "leaves out the tuition", "includes the tuition"), ("NY", "plus any college", "less any college"), ("MN", "above 1% of", "above 2% of"),
+ ("CO", "save less Colorado tax", "save more Colorado tax"), ("CO", "$12,000", "$21,000"), ("NY", "and overstate them on larger", "and understate them on larger"), ("NY", "becomes 25%", "becomes 75%"), ("NY", "so it leaves that deduction out", "but it includes that deduction"), ("DC", "$384,350", "$348,350"), ("NY", "plus any college", "less any college"), ("MN", "above 1% of", "above 2% of"),
  ("WI", "equals 5% of", "equals 7% of"), ("WA", "gains above $290,000", "gains above $920,000"), ("TX", "has no individual income tax", "has an individual income tax"), ("PA", "they do not lower", "they can lower"),
  ("AL", "or even raise", "but never raise"), ("AR", "floor does not apply", "floor applies"), ("AZ", "floor applies to those", "floor does not apply to those"), ("SC", "any property tax above $10,000", "all property tax"),
  ("WI", "cannot claim the credit", "can also claim the credit"), ("SC", "or more from age 65", "or less from age 65"),
@@ -28,7 +28,8 @@ M = [
  ("UT", "after all federal limits", "before all federal limits"), ("WI", "$48,000", "$84,000"), ("DC", "$100,000 for married", "$200,000 for married"), ("MD", "$100,000 for married", "$200,000 for married"), ("MN", "$122,200", "$221,200"),
  ("NE", "cover only amounts not deducted", "cover only amounts deducted"), ("IA", "It also leaves out", "It also includes"), ("WV", "does not include West Virginia's credits for gifts", "includes West Virginia's credits for gifts"),
  # Whole sentences added beside true ones.
- ("CA", "It reduces itemized", "California never reduces itemized deductions. It reduces itemized"), ("VT", "GiveCalc applies neither.", "GiveCalc applies neither. GiveCalc applies both."), ("TX", "so a gift can lower only your federal tax.", "so a gift can lower only your federal tax. Texas taxes gifts."),
+ ("CA", "It reduces itemized", "California never reduces itemized deductions. It reduces itemized"), ("VT", "GiveCalc applies neither.", "GiveCalc applies neither. GiveCalc applies both."), ("SC", "An itemized gift then lowers", "From 2026, South Carolina starts from federal adjusted gross income and allows no deduction for gifts. An itemized gift then lowers"), ("AR", "GiveCalc does not include Arkansas credits", "GiveCalc does not include Arkansas credits for gifts to certain organizations or funds. GiveCalc does not include Arkansas credits"),
+ ("TX", "so a gift can lower only your federal tax.", "so a gift can lower only your federal tax. Texas taxes gifts."),
 ]
 shard = int(sys.argv[1]); M = M[shard::6]
 bad = []
