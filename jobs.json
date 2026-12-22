@@ -1,14 +1,8 @@
 [
  {
-  "name": "inputs-verify-sim-new",
-  "ref": "f26afecd8927ae551d16bf6c1344a22e846e0caa",
-  "cmd": "python $RUNS/scripts/inputs-verify-sim.py new",
-  "minutes": 45
- },
- {
-  "name": "inputs-verify-sim-old",
-  "ref": "f26afecd8927ae551d16bf6c1344a22e846e0caa",
-  "cmd": "uv pip install -q policyengine-us==2.156.4 policyengine-core==3.38.0 && python $RUNS/scripts/inputs-verify-sim.py old",
-  "minutes": 45
+  "name": "descriptions-tests-3",
+  "ref": "cbdbdaf01180e667dbc791d3389d3204d1d38280",
+  "cmd": "python -m pytest -q -p no:cacheprovider tests/test_tax_programs.py",
+  "minutes": 40
  }
 ]
