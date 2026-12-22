@@ -19,6 +19,7 @@ import {
   type Issue,
   type StepId,
 } from "../lib/household";
+import { FORM_ACTION } from "../lib/householdAddress";
 import type { FormState, StateInfo } from "../lib/types";
 import GiftStep from "./household/GiftStep";
 import HomeStep from "./household/HomeStep";
@@ -130,6 +131,7 @@ export default function InputForm({
 
   return (
     <form
+      action={FORM_ACTION}
       noValidate
       onSubmit={(event) => {
         if (isCalculating) event.preventDefault();

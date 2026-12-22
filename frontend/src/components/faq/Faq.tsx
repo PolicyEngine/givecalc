@@ -16,8 +16,9 @@ export default function Faq() {
     >
       <h2
         id={FAQ_HEADING_ID}
+        tabIndex={-1}
         // Clears the sticky PolicyEngine header when a link jumps here.
-        className="text-lg font-semibold text-gray-900 scroll-mt-24"
+        className="text-lg font-semibold text-gray-900 scroll-mt-24 focus:outline-none"
       >
         Questions
       </h2>

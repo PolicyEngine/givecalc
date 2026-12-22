@@ -8,7 +8,7 @@
  * - Invalid values never change the form.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import fc from "fast-check";
 import {
   addPerson,
@@ -16,6 +16,7 @@ import {
   type USHouseholdDraft,
 } from "policyengine-household-wizard/us-household";
 import { isReadyToCalculate, toCalculateRequest } from "../household";
+import { HOUSEHOLD } from "../householdAddress";
 import {
   LINK_ADULT_AGE,
   LINK_CHILD_AGE,
@@ -32,6 +33,15 @@ import {
 } from "../types";
 
 describe("applySearchParams", () => {
+  it("reads only parameters that mark an address as holding a household", () => {
+    const get = vi.spyOn(URLSearchParams.prototype, "get");
+    applySearchParams(DEFAULT_FORM_STATE, "?state=NY&married=1");
+    const names = get.mock.calls.map(([name]) => name);
+    get.mockRestore();
+    expect(names).toContain("children");
+    expect(HOUSEHOLD).toEqual(expect.arrayContaining(names));
+  });
+
   it.each([
     ["IA", 114_150, 10],
     ["KS", 30_000, 100],
@@ -148,6 +158,14 @@ describe("applySearchParams", () => {
   it("shares a Yes to home costs with no amounts, which a link reads as No", () => {
     const form = applySearchParams(blankForm(2026), "?amount=1000&income=50000&state=TX");
     expect(isShareable({ ...form, hasHomeCosts: true })).toBe(true);
+  });
+
+  it.each([
+    [100_000_000, true],
+    [100_000_001, false],
+  ])("shares a gift of $%i only if a link can carry it", (donation_amount, shared) => {
+    const form = applySearchParams(blankForm(2026), "?amount=500&income=50000&state=TX");
+    expect(isShareable({ ...form, donation_amount })).toBe(shared);
   });
 
   it("does not share a fractional age, which links do not carry", () => {

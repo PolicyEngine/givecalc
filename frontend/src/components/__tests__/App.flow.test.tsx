@@ -82,6 +82,7 @@ describe("App result publishing", () => {
 
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
     window.history.replaceState(null, "", "/");
   });
 
@@ -138,8 +139,24 @@ describe("App result publishing", () => {
         screen.getByText("Your $16,000 gift costs you $14,400 in 2026."),
       ).toBeInTheDocument(),
     );
-    expect(window.location.search).toContain("amount=16000");
-    expect(window.location.search).not.toContain("pledge=");
+    expect(window.location.hash).toContain("amount=16000");
+    expect(window.location.hash).not.toContain("pledge=");
+  });
+
+  it("keeps a link opened during a calculation in the address", async () => {
+    window.history.replaceState(null, "", "/#amount=1000&income=75000&state=TX&year=2026");
+    const App = (await import("../../App")).default;
+    render(<App />);
+    await waitFor(() => expect(calls.length).toBe(1));
+
+    // jsdom can't reload for the new link, so check the step just before it.
+    const beforeReload = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+    const opened = "#amount=2000&income=90000&state=CA&year=2026";
+    window.location.hash = opened;
+    await resolveMain(0, 100);
+    await waitFor(() => expect(beforeReload).toHaveBeenCalledTimes(1));
+    expect(screen.getByText("Your $1,000 gift costs you $900 in 2026.")).toBeInTheDocument();
+    expect(window.location.hash).toBe(opened);
   });
 
   it("points the URL at a restored cached result", async () => {
@@ -185,7 +202,7 @@ describe("App result publishing", () => {
     );
     await resolveMain(second, 2_000);
     await waitFor(() =>
-      expect(window.location.search).toContain("income=200000"),
+      expect(window.location.hash).toContain("income=200000"),
     );
 
     // Back to $100,000: the cached result returns and the URL follows it.
@@ -196,6 +213,6 @@ describe("App result publishing", () => {
         "Giving 10% of your income ($10,000) costs you $9,500 in 2026.",
       ),
     ).toBeInTheDocument();
-    expect(window.location.search).toContain("income=100000");
+    expect(window.location.hash).toContain("income=100000");
   });
 });
