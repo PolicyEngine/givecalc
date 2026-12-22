@@ -191,13 +191,8 @@ without an age keeps the model's default).
 The older fields (`income`, `state_code`, `is_married`, `num_children`,
 `in_nyc`, `deductions`) still work in place of `household`.
 
-For inputs accepted at policyengine-us 2.156.4, the API translates renamed
-fields and ignores retired ones after checking their entity, year and type.
-`RENAMED_INPUTS` and `RETIRED_INPUTS` in `givecalc/core/household.py` list
-these fields. The API always ignores `tuition_and_fees`.
-
-For earlier replacements the API still returns a 422 that names what to
-send instead. policyengine-us replaced 22 inputs the API accepted at
+A value for an input that policyengine-us has replaced gets a 422 that names
+what to send instead. policyengine-us replaced 22 inputs the API accepted at
 2.49.2: the additions totals of 16 states, which now add each state's other
 additions input (send `ny_other_additions`, not `ny_additions`); five state
 inputs it removed for new ones (such as `il_schedule_m_additions`, now

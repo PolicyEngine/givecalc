@@ -49,13 +49,10 @@ from givecalc.core.household import (  # noqa: E402
     GROUP_ENTITIES,
     MAX_PEOPLE,
     MOVED_TOTALS,
-    RENAMED_INPUTS,
     REPLACED_INPUTS,
     REPLACEMENT_HINTS,
-    RETIRED_INPUTS,
     _period_error,
     household_errors,
-    household_for_year,
     household_gross_income,
     situation_from_household,
 )
@@ -753,66 +750,6 @@ def with_value(household, name, entity):
 
 def entity_of(name):
     return system.variables[name].entity.key
-
-
-def test_tuition_and_fees_is_a_no_op():
-    request = copy.deepcopy(SINGLE)
-    tax_unit = request["household"]["tax_units"]["tax_unit"]
-    tax_unit["tuition_and_fees"] = {"2026": 500}
-    with_tuition = client.post("/api/savings", json=request)
-    without = client.post("/api/savings", json=SINGLE)
-    assert with_tuition.status_code == without.status_code == 200
-    assert with_tuition.json() == without.json()
-    situation = situation_from_household(request["household"], 2026)
-    assert "tuition_and_fees" not in situation["tax_units"]["tax_unit"]
-    assert tax_unit["tuition_and_fees"] == {"2026": 500}
-
-
-@pytest.mark.parametrize("name", sorted(RETIRED_INPUTS))
-def test_retired_input_keeps_its_checks_but_cannot_override_a_formula(name):
-    owner, value_type = RETIRED_INPUTS[name]
-    household = copy.deepcopy(SINGLE["household"])
-    collection = "people" if owner == "person" else COLLECTIONS[owner]
-    record = next(iter(household[collection].values()))
-    value = True if value_type is bool else 500
-    record[name] = {"2026": value}
-    assert household_errors(household, 2026) == []
-
-    variable = system.variables.get(name)
-    if variable is not None:
-        assert variable.entity.key == owner
-        assert variable.value_type is value_type
-    moved = household_for_year(household, 2026, 2027)
-    if (
-        name == "tuition_and_fees"
-        or variable is None
-        or not variable.is_input_variable()
-    ):
-        assert moved == household_for_year(SINGLE["household"], 2026, 2027)
-    else:
-        assert next(iter(moved[collection].values()))[name] == {"2027": value}
-
-    record[name] = {"2025": value}
-    assert household_errors(household, 2026)
-    record[name] = {"2026": "invalid"}
-    assert household_errors(household, 2026)
-    del record[name]
-    with_value(household, name, "tax_unit" if owner == "person" else "person")
-    assert "belongs to" in household_errors(household, 2026)[0]
-
-
-@pytest.mark.parametrize("old,new", sorted(RENAMED_INPUTS.items()))
-def test_renamed_input_reaches_the_installed_models_person_input(old, new):
-    current = old if old in system.variables else new
-    assert system.variables[current].is_input_variable()
-    assert entity_of(current) == "person"
-    household = mutated(lambda h: with_value(h, old, "person"))
-    assert household_errors(household, 2026) == []
-    expected = mutated(lambda h: with_value(h, current, "person"))
-    assert household_for_year(household, 2026, 2026) == expected
-    if current == new:
-        with_value(household, new, "person")
-        assert "send only one" in household_errors(household, 2026)[0]
 
 
 @pytest.mark.parametrize("old", sorted(REPLACEMENT_HINTS))
