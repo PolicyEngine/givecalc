@@ -1,7 +1,7 @@
 [
  {
   "name": "frontend-124-on-main",
-  "ref": "82489f8c01eb1b223c84e1d7153eeee6d635ea89",
+  "ref": "7e51be855bdcbc891e6f88bb2ed053ba560d6ee7",
   "cmd": "cd frontend && bun install --frozen-lockfile && bun run build && bun run test && bun run lint",
   "minutes": 30
  }
