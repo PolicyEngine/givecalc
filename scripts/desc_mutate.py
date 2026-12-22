@@ -21,6 +21,8 @@ M = [
 ]
 shard = int(sys.argv[1]); M = M[shard::4]
 bad = []
+RUN = [sys.executable, "-m", "pytest", "tests/test_tax_programs.py", "-q", "-x", "--no-header", "-p", "no:cacheprovider"]
+assert subprocess.run(RUN).returncode == 0, "the tests must pass before any wording is changed"
 for s, a, b in M:
     m = re.search(rf'\n  {s}: \{{\n    title: [^\n]+\n    description:\n      ("(?:[^"\\]|\\.)*"),\n', t0); old = json.loads(m[1]); assert old.count(a) == 1, (s, a)
     new = old.replace(a, b)
