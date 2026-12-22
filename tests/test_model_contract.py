@@ -8,6 +8,7 @@ silently.
 
 import copy
 import re
+from operator import attrgetter
 
 import pytest
 from policyengine_us import Simulation
@@ -29,8 +30,9 @@ from givecalc.core.household import (
     _period_error,
     donation_axes,
 )
+from givecalc.core.simulation import create_donation_simulation
 
-# Every variable the vendored wizard's V1 adapter can emit, and its entity.
+# Every variable the pinned wizard's V1 adapter can emit, and its entity.
 WIZARD_VARIABLES = {
     "age": "person",
     "is_tax_unit_dependent": "person",
@@ -136,7 +138,8 @@ PERSON_AT_2_49_2 = {"de_additions", "ky_additions", "oh_other_add_backs"}
 def test_a_replaced_input_names_an_input_in_its_place(old, new):
     """The API refuses ``old`` and tells the caller to send ``new``: an
     input on the entity ``old`` was on. Where ``old`` remains, it is a total
-    that adds ``new`` and nothing else a caller can send."""
+    that adds ``new``. Any other input the caller can send must be named
+    separately in the hint."""
     replacement = system.variables[new]
     assert replacement.is_input_variable()
     assert _period_error(replacement, "2026") is None
@@ -146,9 +149,20 @@ def test_a_replaced_input_names_an_input_in_its_place(old, new):
     if total is not None:
         assert not total.is_input_variable()
         assert old not in WIZARD_COMPUTED_INPUTS
-        assert new in total.adds
-        others = [name for name in total.adds if name != new]
-        assert not any(system.variables[n].is_input_variable() for n in others)
+        sources = total.adds
+        if isinstance(sources, str):
+            # New York's additions now come from a dated parameter.
+            sources = attrgetter(sources)(system.parameters("2026-01-01"))
+        assert new in sources
+        others = {
+            name
+            for name in sources
+            if name != new and system.variables[name].is_input_variable()
+        }
+        if others:
+            assert old == "ok_additions"
+            assert others == {"form_4972_lumpsum_distributions"}
+            assert "form_4972_lumpsum_distributions" in REPLACEMENT_HINTS[old]
 
 
 OHIO_MILITARY_PAY = (
@@ -284,3 +298,103 @@ def test_net_tax_leaves_out_the_premium_tax_credit(
     twin_figures = _givecalc_figures(twin)
     for name, value in figures.items():
         assert value == pytest.approx(twin_figures[name], abs=0.01), name
+
+
+def _single(state, wages, **person):
+    """A single earner in ``state``, with any other person inputs."""
+    household = _nevada_single(wages)
+    household["households"]["household"]["state_name"] = {"2026": state}
+    for name, value in person.items():
+        household["people"]["adult-1"][name] = {"2026": value}
+    return household
+
+
+USE_TAX_ESTIMATES = system.parameters(
+    "2026-01-01"
+).gov.states.household.state_use_tax
+
+
+@pytest.mark.parametrize("estimate", USE_TAX_ESTIMATES)
+def test_net_tax_leaves_out_each_states_use_tax_estimate(estimate):
+    """GiveCalc's net tax and net income do not depend on the use tax a
+    state estimates. If a release stops counting an estimate in
+    household_tax, or counts it twice, they do."""
+    state = estimate.removesuffix("_use_tax").upper()
+    net_tax, net_income = [], []
+    for amount in (0, 500):
+        household = _single(state, 75_000)
+        household["tax_units"]["tax_unit"][estimate] = {"2026": amount}
+        household["axes"] = donation_axes(2026, 1)
+        metrics = calculate_donation_metrics(household, 0)
+        net_tax.append(float(metrics["baseline_income_tax"][0]))
+        net_income.append(float(metrics["baseline_net_income"][0]))
+    assert net_tax[1] == pytest.approx(net_tax[0], abs=0.01)
+    assert net_income[1] == pytest.approx(net_income[0], abs=0.01)
+
+
+# North Carolina estimates use tax from taxable income, which a gift
+# lowers, and California from AGI, which it does not.
+@pytest.mark.parametrize(
+    "state,wages,home_costs,gifts,gift_lowers_estimate",
+    [
+        pytest.param("NC", 200_000, True, [10_000], True, id="NC-200k"),
+        pytest.param(
+            "NC", 1_000_000, False, [100_000, 110_000], True, id="NC-1m"
+        ),
+        pytest.param("CA", 200_000, True, [10_000], False, id="CA-200k"),
+    ],
+)
+def test_a_gift_saves_income_tax_but_no_use_tax(
+    state, wages, home_costs, gifts, gift_lowers_estimate
+):
+    """The savings GiveCalc reports are the federal and state income tax
+    the gift saves, from single runs and along the donation curve, and net
+    income rises by the same amount."""
+    costs = (
+        {"home_mortgage_interest": 20_000, "real_estate_taxes": 8_000}
+        if home_costs
+        else {}
+    )
+    household = _single(state, wages, **costs)
+    household["axes"] = donation_axes(2026, wages)
+
+    def model(gift):
+        simulation = create_donation_simulation(household, gift)
+
+        def total(name):
+            values = simulation.calculate(name, 2026, map_to="household")
+            return float(values[0])
+
+        income_tax = total("income_tax") + total("state_income_tax")
+        return income_tax, total("state_use_tax"), total("household_tax")
+
+    def givecalc(gift):
+        metrics = calculate_donation_metrics(household, gift)
+        return (
+            float(metrics["baseline_income_tax"][0]),
+            float(metrics["baseline_net_income"][0]),
+        )
+
+    income_tax, use_tax, household_tax = model(0)
+    net_tax, net_income = givecalc(0)
+    curve = calculate_donation_effects(household)
+    assert use_tax > 0
+    for gift in gifts:
+        income_tax_after, use_tax_after, household_tax_after = model(gift)
+        saved = income_tax - income_tax_after
+        if gift_lowers_estimate:
+            assert use_tax_after < use_tax - 1
+        else:
+            # Leaving the estimate out changes no savings here.
+            assert use_tax_after == use_tax
+            assert household_tax - household_tax_after == pytest.approx(
+                saved, abs=0.1
+            )
+        net_tax_after, net_income_after = givecalc(gift)
+        assert net_tax - net_tax_after == pytest.approx(saved, abs=0.1)
+        assert net_income_after - net_income == pytest.approx(saved, abs=0.1)
+        point = curve.iloc[gift * (len(curve) - 1) // wages]
+        assert point["charitable_cash_donations"] == pytest.approx(gift)
+        assert curve["income_tax"][0] - point["income_tax"] == pytest.approx(
+            saved, abs=0.1
+        )

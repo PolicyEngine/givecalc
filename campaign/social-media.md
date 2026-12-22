@@ -1,3 +1,5 @@
+> As of Giving Tuesday, December 2, 2025: GiveCalc computed these figures then with policyengine-us; model version not recorded. They predate GiveCalc's mortgage-interest fix (#85, October 2026), and GiveCalc's current answers differ, so don't reuse them.
+
 # GiveCalc Social Media Posts - Giving Tuesday 2025
 
 ## LinkedIn (Global)

@@ -5,6 +5,7 @@
 
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { ukApiRequest } from "../../lib/api";
 import UKInputForm from "../UKInputForm";
 import { DEFAULT_UK_FORM_STATE, type UKFormState } from "../../lib/types";
 
@@ -20,6 +21,28 @@ function confirmBothSections() {
 }
 
 describe("UKInputForm", () => {
+  it.each([
+    ["England", "ENGLAND", "LONDON"],
+    ["Scotland", "SCOTLAND", "SCOTLAND"],
+    ["Wales", "WALES", "WALES"],
+    ["Northern Ireland", "NORTHERN_IRELAND", "NORTHERN_IRELAND"],
+  ])("sends the selected nation for %s", (name, region, apiRegion) => {
+    const setFormState = vi.fn();
+    render(
+      <UKInputForm
+        formState={FORM}
+        setFormState={setFormState}
+        onCalculate={() => {}}
+        isCalculating={false}
+        active
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Enter household info" }));
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(setFormState).toHaveBeenCalledWith({ ...FORM, region });
+    expect(ukApiRequest(setFormState.mock.calls[0][0]).region).toBe(apiRegion);
+  });
+
   it("calculates on Enter anywhere while it is on screen", () => {
     const onCalculate = vi.fn();
     render(

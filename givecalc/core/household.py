@@ -91,8 +91,8 @@ WIZARD_COMPUTED_INPUTS = frozenset(
 # in the same place (policyengine-us#10302 and policyengine-us#10354).
 # policyengine-us moves no value sent under an old name, so the API refuses
 # each one and its message names the replacement. A caller enters what the
-# replacement's documentation describes; eight of them leave out lines the
-# model computes itself.
+# replacement's documentation describes. Some leave out lines the model
+# computes itself.
 REPLACED_INPUTS = {
     "az_additions": "az_other_additions",
     "de_additions": "de_other_additions",
@@ -129,10 +129,16 @@ REPLACEMENT_HINTS = {
         "policyengine-us computes the deduction from it"
     ),
 }
+if "form_4972_lumpsum_distributions" in (
+    getattr(system.variables.get("ok_additions"), "adds", None) or ()
+):
+    REPLACEMENT_HINTS[
+        "ok_additions"
+    ] += ", with form_4972_lumpsum_distributions reported separately"
 
-# policyengine-us's Simulation moves an input on each of these totals onto
-# the input beside it for the whole household, so a value sent for that
-# input on anyone is overwritten, even on a person who sent no total. A
+# policyengine-us's Simulation stores each of these totals on the input
+# beside it. For wages, self-employment income and capital gains it now does
+# so person by person, and a person's total wins over their own input. A
 # Social Security component sent with its ``_reported`` input stays a final
 # override for everyone instead, so the ``_reported`` values are lost.
 MOVED_TOTALS = {

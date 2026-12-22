@@ -10,8 +10,9 @@ GiveCalc helps donors understand the true cost of their charitable contributions
 - Calculate tax savings for any donation amount
 - Find the donation needed to achieve a target net income reduction
 - Support for all 50 states + DC (including NYC local taxes)
-- State-specific charitable tax credit programs (AZ, MS, VT, CO, NH)
 - Interactive charts showing tax impact across donation levels
+
+GiveCalc leaves out state tax credits that depend on which charity you give to, such as Arizona's and Mississippi's. The site's FAQ lists everything it leaves out.
 
 ## Architecture
 
@@ -89,7 +90,8 @@ versions. Commit the artifact from the job's run on the PR's latest commit,
 then merge. Untested here: Dependabot's first run; whether it proposes a
 core release without a model release; what it does to its PR after someone
 pushes that commit, or when a newer release supersedes it; and whether the
-image's uv 0.11.7 reads a lock that Dependabot's uv writes.
+image's uv (the `uv_version` pin in `modal_app.py`) reads a lock that
+Dependabot's uv writes.
 
 Dependabot targets those three packages, but its relock can also move
 packages a new release needs. Nothing else moves the other packages in
@@ -157,7 +159,7 @@ the first person, so the household must not set that variable.
 The API checks the household's shape before simulating: at most 12 people;
 input variables (and those reviewed computed ones) on their own entities,
 read for `year`, and no total sent while anyone sends the input it is moved
-onto (the model moves it for the whole household);
+onto (the model can move it for the whole household);
 values of each variable's type for `year` only; one household, family, tax
 unit and SPM unit holding everyone, a `marital_units` collection (`{}` gives
 everyone their own unit; groups may not reuse a person's id), and a

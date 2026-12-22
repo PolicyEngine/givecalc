@@ -3,7 +3,6 @@ import "@policyengine/ui-kit/styles.css";
 import "policyengine-household-wizard/styles.css";
 
 import type { Metadata, Viewport } from 'next';
-import Script from 'next/script';
 import './globals.css';
 const TITLE = 'GiveCalc - Charitable Donation Tax Calculator';
 const DESCRIPTION =
@@ -12,6 +11,8 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
+  // Pages reached from here must not get the household in the address.
+  referrer: 'strict-origin',
   authors: [{ name: 'PolicyEngine' }],
   icons: {
     icon: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/favicon.svg`,
@@ -32,24 +33,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <PolicyEngineShell country="us">
+        <PolicyEngineShell country="us" headerProps={{ countries: [] }}>
         {children}
               </PolicyEngineShell>
-        {/* Google Analytics: policyengine.org's GA4 property; this app is served at policyengine.org/us/givecalc through a rewrite, where the main site's GA does not reach. */}
-        {process.env.NODE_ENV === 'production' && (
-          <>
-            <Script
-              src="https://www.googletagmanager.com/gtag/js?id=G-2YHG89FY0N"
-              strategy="afterInteractive"
-            />
-            <Script id="google-analytics" strategy="afterInteractive">
-              {`window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'G-2YHG89FY0N');`}
-            </Script>
-          </>
-        )}
       </body>
     </html>
   );

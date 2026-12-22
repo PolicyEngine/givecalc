@@ -39,6 +39,11 @@
     "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+/* Review cards that change an answer in place span the card's width. */
+.givecalc-review div.pe-wizard-review-item {
+  align-items: stretch;
+}
+
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
