@@ -1,44 +1,8 @@
 [
  {
-  "name": "desc-r17-coverage",
+  "name": "ui-claims",
   "ref": "d3f2f858a7a1c6683de60d38aef799e71862e6d0",
-  "cmd": "set -e\nblack --check .\nisort --check-only .\npython \"$RUNS/scripts/desc_coverage.py\"",
+  "cmd": "python \"$RUNS/scripts/ui_claims.py\"",
   "minutes": 30
- },
- {
-  "name": "desc-r17-mutate-0",
-  "ref": "d3f2f858a7a1c6683de60d38aef799e71862e6d0",
-  "cmd": "python \"$RUNS/scripts/desc_mutate.py\" 0",
-  "minutes": 90
- },
- {
-  "name": "desc-r17-mutate-1",
-  "ref": "d3f2f858a7a1c6683de60d38aef799e71862e6d0",
-  "cmd": "python \"$RUNS/scripts/desc_mutate.py\" 1",
-  "minutes": 90
- },
- {
-  "name": "desc-r17-mutate-2",
-  "ref": "d3f2f858a7a1c6683de60d38aef799e71862e6d0",
-  "cmd": "python \"$RUNS/scripts/desc_mutate.py\" 2",
-  "minutes": 90
- },
- {
-  "name": "desc-r17-mutate-3",
-  "ref": "d3f2f858a7a1c6683de60d38aef799e71862e6d0",
-  "cmd": "python \"$RUNS/scripts/desc_mutate.py\" 3",
-  "minutes": 90
- },
- {
-  "name": "desc-r17-mutate-4",
-  "ref": "d3f2f858a7a1c6683de60d38aef799e71862e6d0",
-  "cmd": "python \"$RUNS/scripts/desc_mutate.py\" 4",
-  "minutes": 90
- },
- {
-  "name": "desc-r17-mutate-5",
-  "ref": "d3f2f858a7a1c6683de60d38aef799e71862e6d0",
-  "cmd": "python \"$RUNS/scripts/desc_mutate.py\" 5",
-  "minutes": 90
  }
 ]
