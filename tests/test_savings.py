@@ -139,8 +139,8 @@ US_HOUSEHOLDS = {
 def oracle(body):
     """The headline from policyengine-us directly, without api.simulations:
     net tax (household tax minus benefits) and net income at $0 and the
-    gift, both without the premium tax credit, which GiveCalc leaves out
-    (see givecalc.calculations.tax)."""
+    gift, both without the premium tax credit and states' use tax
+    estimates, which GiveCalc leaves out (see givecalc.calculations.tax)."""
     situation = us_situation(CalculateRequest(**body))
     del situation["axes"]
     year = body["year"]
@@ -152,13 +152,15 @@ def oracle(body):
         credit = sim.calculate(
             "premium_tax_credit_in_force", year, map_to="household"
         )[0]
+        use_tax = sim.calculate("state_use_tax", year, map_to="household")[0]
         net_tax = float(
             sim.calculate("household_tax", year)[0]
             - sim.calculate("household_benefits", year)[0]
             + credit
+            - use_tax
         )
         net_income = float(
-            sim.calculate("household_net_income", year)[0] - credit
+            sim.calculate("household_net_income", year)[0] - credit + use_tax
         )
         return net_tax, net_income
 

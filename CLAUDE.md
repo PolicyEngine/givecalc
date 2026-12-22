@@ -50,7 +50,7 @@ unset MODAL_TOKEN_ID MODAL_TOKEN_SECRET && modal deploy modal_app.py
 
 Key dependencies:
 - Frontend: React 19, Recharts, Tailwind CSS v4, TanStack React Query, Axios, Vite, Vitest
-- Backend: `policyengine-us>=1.155.0`, `policyengine-uk>=2.72.3`, FastAPI, scipy
+- Backend: `policyengine-us>=2.239.23`, `policyengine-uk>=2.134.6`, FastAPI, scipy
 
 ## Architecture
 
@@ -173,8 +173,8 @@ All entities must have consistent member lists.
 
 - `household_tax`: Total taxes (federal + state + local)
 - `household_benefits`: Total benefits (EITC, CTC, SNAP, etc.)
-- Net taxes = `household_tax - household_benefits + premium_tax_credit_in_force`
-  (GiveCalc leaves the premium tax credit out; see `givecalc/calculations/tax.py`)
+- Net taxes = `household_tax - household_benefits + premium_tax_credit_in_force - state_use_tax`
+  (GiveCalc leaves out the premium tax credit and states' use tax estimates; see `givecalc/calculations/tax.py`)
 
 ### Marginal tax savings
 

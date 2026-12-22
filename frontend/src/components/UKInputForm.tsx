@@ -7,6 +7,13 @@ import type { UKFormState, UKIncome } from "../lib/types";
 import { TAX_YEAR_OPTIONS } from "../lib/types";
 import { formatCurrency } from "../lib/format";
 
+const NATIONS: Record<string, string> = {
+  ENGLAND: "England",
+  SCOTLAND: "Scotland",
+  WALES: "Wales",
+  NORTHERN_IRELAND: "Northern Ireland",
+};
+
 interface Props {
   formState: UKFormState;
   setFormState: (state: UKFormState) => void;
@@ -139,9 +146,6 @@ export default function UKInputForm({
     (a, b) => a + b,
     0,
   );
-
-  // For tax purposes, only Scotland differs from rest of UK
-  const isScotland = formState.region === "SCOTLAND";
 
   // Section completion checks
   const donationComplete = formState.gift_aid > 0;
@@ -285,7 +289,7 @@ export default function UKInputForm({
         state={detailsState}
         summary={
           detailsComplete
-            ? `${formatCurrency(totalIncome, "GBP")} income${isScotland ? ", Scotland" : ""}`
+            ? `${formatCurrency(totalIncome, "GBP")} income, ${NATIONS[formState.region]}`
             : undefined
         }
         onEdit={() => {
@@ -370,40 +374,33 @@ export default function UKInputForm({
           </div>
 
           {/* Nation Selection */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+          <fieldset>
+            <legend className="block text-sm font-medium text-gray-700 mb-2">
               Nation
-            </label>
-            <div className="flex rounded-lg border border-gray-300 overflow-hidden">
-              <button
-                type="button"
-                onClick={() => updateField("region", "ENGLAND")}
-                className={`flex-1 py-2 px-3 text-sm font-medium transition-colors ${
-                  !isScotland
-                    ? "bg-primary-600 text-white"
-                    : "bg-white text-gray-700 hover:bg-gray-50"
-                }`}
-              >
-                England, Wales, NI
-              </button>
-              <button
-                type="button"
-                onClick={() => updateField("region", "SCOTLAND")}
-                className={`flex-1 py-2 px-3 text-sm font-medium border-l border-gray-300 transition-colors ${
-                  isScotland
-                    ? "bg-primary-600 text-white"
-                    : "bg-white text-gray-700 hover:bg-gray-50"
-                }`}
-              >
-                Scotland
-              </button>
+            </legend>
+            <div className="grid grid-cols-2 gap-2">
+              {Object.entries(NATIONS).map(([region, name]) => (
+                <button
+                  key={region}
+                  type="button"
+                  aria-pressed={formState.region === region}
+                  onClick={() => updateField("region", region)}
+                  className={`rounded-lg border border-gray-300 py-2 px-3 text-sm font-medium transition-colors ${
+                    formState.region === region
+                      ? "bg-primary-600 text-white"
+                      : "bg-white text-gray-700 hover:bg-gray-50"
+                  }`}
+                >
+                  {name}
+                </button>
+              ))}
             </div>
-            {isScotland && (
+            {formState.region === "SCOTLAND" && (
               <p className="text-xs text-amber-600 mt-1">
                 Scottish income tax rates apply (19%-48%)
               </p>
             )}
-          </div>
+          </fieldset>
 
           {/* Marital Status */}
           <div>

@@ -72,7 +72,6 @@ export const US_BUNCHING_CASES: ReadonlySet<USFaqCase> = new Set(["newYork"]);
 function ukDonor(employmentIncome: number): UKCalculateRequest {
   return {
     income: { employment_income: employmentIncome, self_employment_income: 0 },
-    // The form's "England, Wales, NI".
     region: "ENGLAND",
     gift_aid: 1_000,
     is_married: false,
