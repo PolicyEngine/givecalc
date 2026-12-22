@@ -1065,7 +1065,8 @@ def test_a_2025_bunching_request_counts_a_state_benefit_in_2026():
     body = {"household": household, "donation_amount": 1_000, "year": 2025}
     refused = client.post("/api/savings", json=body)
     assert refused.status_code == 422
-    assert refused.text.count("does not count in 2025") == 4
+    message = refused.json()["detail"][0]["msg"]
+    assert message.count("does not count in 2025") == 4
 
 
 @pytest.mark.parametrize(
