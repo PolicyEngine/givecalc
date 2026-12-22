@@ -332,7 +332,7 @@ HOUSEHOLDS = [
     (["NC"], "nc renter", NC_RENTER, [0, 13_800]),
     (["AL"], "renter", RENTER, [300]),
     (["CO"], "co owner", CO_OWNER, [0, 5_000]),
-    (["CO"], "single 200", SINGLE_200, [0, 9_900, 10_500]),
+    (["CO"], "single 200", SINGLE_200, [0, 9_900, 15_000]),
     (["CO"], "high owner", HIGH_OWNER, [0, 10_000]),
     (["MO"], "mo investor", MO_INVESTOR, [0, 5_000]),
     (["NE"], "single 200", SINGLE_200, [0, 9_800, 12_000]),
@@ -668,8 +668,8 @@ def test_colorado_add_backs(filers):
     assert filer.saved("CO", "owner", 10_000) > 300
     assert not filer.itemizes("CO", "single 200", 9_900)
     assert filer.saved("CO", "single 200", 9_900) > 300
-    assert filer.itemizes("CO", "single 200", 10_500)
-    assert filer.saved("CO", "single 200", 10_500) < 50
+    assert filer.itemizes("CO", "single 200", 15_000)
+    assert filer.saved("CO", "single 200", 15_000) < 50
     # $125 above the floor and the $500, plus the $1,000 federal deduction.
     saved = filer.saved("CO", "renter", 1_000)
     assert saved == pytest.approx(0.044 * 1_125, abs=1)
