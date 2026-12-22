@@ -296,7 +296,7 @@ SINGLE_200 = {"wages_and_salaries": 200_000}
 SINGLE_300 = {"wages_and_salaries": 300_000}
 MO_WORKER = {"wages_and_salaries": 150_000, "mortgage_interest": 8_000}
 MN_STATE_ONLY = {
-    "wages_and_salaries": 60_000,
+    "wages_and_salaries": 40_000,
     "is_married": True,
     "mortgage_interest": 30_000,
 }
@@ -345,7 +345,8 @@ HOUSEHOLDS = [
     (["MD"], "renter", RENTER, [5_000]),
     (["GA"], "renter", RENTER, [13_000]),
     (["MO"], "renter", RENTER, [12_000]),
-    (["DC", "ME", "UT"], "renter", RENTER, [14_700]),
+    (["DC", "ME"], "renter", RENTER, [14_700]),
+    (["UT"], "renter", RENTER, [15_500]),
     (["OK"], "single 300", SINGLE_300, [0, 5_700]),
     (["VA"], "single 200", SINGLE_200, [0, 8_000]),
     (["MN"], "mn state only", MN_STATE_ONLY, [0, 2_000]),
@@ -664,7 +665,7 @@ def test_states_that_allow_no_deduction(filers, state):
     [
         ("DC", "renter", 14_700),
         ("OK", "single 300", 5_700),
-        ("UT", "renter", 14_700),
+        ("UT", "renter", 15_500),
         ("VA", "single 200", 8_000),
     ],
 )
