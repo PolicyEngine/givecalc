@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import Page from "@/app/page";
-import { reloadOnHouseholdLink, setHouseholdParams } from "../householdAddress";
+import { householdParams, reloadOnHouseholdLink, setHouseholdParams } from "../householdAddress";
 
 vi.mock("@/App", () => ({ default: () => null }));
 
@@ -31,6 +31,11 @@ it.each([
     `?${HOUSEHOLD}&utm_source=newsletter&gclid=abc&msclkid=def`,
     `?utm_source=newsletter&gclid=abc&msclkid=def#${HOUSEHOLD}`,
   ],
+  ...["gbraid", "wbraid", "dclid", "fbclid", "_gl"].map((tag) => [
+    `an older link with ${tag}`,
+    `?${HOUSEHOLD}&${tag}=abc`,
+    `?${tag}=abc#${HOUSEHOLD}`,
+  ]),
   ["an older embedded link", `?embedded=true&${HOUSEHOLD}`, `?embedded=true#${HOUSEHOLD}`],
   ["an older link with an unknown tag", `?${HOUSEHOLD}&mc_cid=1`, `#${HOUSEHOLD}&mc_cid=1`],
   ["an older link to a section", `?${HOUSEHOLD}#questions`, `#${HOUSEHOLD}`],
@@ -92,4 +97,21 @@ it("reloads for another household link in the same tab, but not for an anchor", 
   expect(reloadsAfter("#state=NY")).toBe(2);
   stop();
   expect(reloadsAfter(`#${HOUSEHOLD}`)).toBe(2);
+});
+
+it("reloads the plain page when Back leaves a household link, but not after the page clears it", () => {
+  const reloadsOnBack = () => {
+    const location = { hash: "", reload: vi.fn() };
+    vi.stubGlobal("window", Object.assign(new EventTarget(), { location, scrollTo: vi.fn() }));
+    const stop = reloadOnHouseholdLink();
+    window.dispatchEvent(new Event("hashchange"));
+    stop();
+    vi.unstubAllGlobals();
+    return location.reload.mock.calls.length;
+  };
+  open(`${PATH}#${HOUSEHOLD}`);
+  householdParams();
+  expect(reloadsOnBack()).toBe(1);
+  setHouseholdParams("");
+  expect(reloadsOnBack()).toBe(0);
 });

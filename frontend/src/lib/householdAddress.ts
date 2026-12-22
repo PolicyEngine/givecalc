@@ -1,7 +1,9 @@
 /**
  * The household goes after the # in the address. Browsers never send that part
- * to a server or to the next page. Google Analytics leaves it out of the page
- * address, but records the ? part, where older links keep the household.
+ * to a server or to the next page. The ? part, where older links keep the
+ * household, goes to both, and Google Analytics records it. Analytics can still
+ * read the whole address when someone comes Back to a page the browser kept in
+ * memory, so test that before turning Analytics on here.
  */
 
 /**
@@ -75,12 +77,14 @@ export function setHouseholdParams(params: string): void {
 }
 
 /**
- * Load the household when a link to one opens in the same tab. Only the part
- * after the # changes then, so the browser doesn't load the page again itself.
+ * Load the household when a link to one opens in the same tab, and the plain
+ * page when Back leaves one. Only the part after the # changes then, so the
+ * browser doesn't load the page again itself.
  */
 export function reloadOnHouseholdLink(): () => void {
   const reload = () => {
-    if (!HOUSEHOLD.test(window.location.hash)) return;
+    const { hash } = window.location;
+    if (!HOUSEHOLD.test(hash || known)) return;
     window.scrollTo(0, 0);
     window.location.reload();
   };
