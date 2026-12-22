@@ -1,8 +1,8 @@
 [
  {
-  "name": "frontend-124-on-main",
-  "ref": "7e51be855bdcbc891e6f88bb2ed053ba560d6ee7",
-  "cmd": "cd frontend && bun install --frozen-lockfile && bun run build && bun run test && bun run lint",
-  "minutes": 30
+  "name": "live-check-124",
+  "ref": "d0b16a82384442c14c8309b28a5d7a200c590a3b",
+  "cmd": "sleep 60\ncd \"$RUNS/after\"\nexport OUT\ncurl -s https://policyengine--givecalc-fastapi-app.modal.run/api/health; echo\ndate -u; python live_sweep.py \"$OUT/live-after-124.jsonl\"; date -u\npython after_merge.py \"$OUT/live-after-124.jsonl\"; a=$?\npython uk_live.py \"$OUT/uk-after-124.json\"; python uk_compare.py uk-before-124.json \"$OUT/uk-after-124.json\"; u=$?\ndate -u; exit $((a+u))",
+  "minutes": 60
  }
 ]
