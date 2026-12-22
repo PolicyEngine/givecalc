@@ -46,10 +46,10 @@ from api.simulations import clear_caches  # noqa: E402
 from givecalc import create_situation  # noqa: E402
 from givecalc.calculations.tax import calculate_donation_metrics  # noqa: E402
 from givecalc.core.household import (  # noqa: E402
+    BENEFIT_YEAR_START,
     DONATION_VARIABLE,
     GROUP_ENTITIES,
     MAX_PEOPLE,
-    BENEFIT_YEAR_START,
     MOVED_TOTALS,
     RENAMED_INPUTS,
     REPLACED_INPUTS,
