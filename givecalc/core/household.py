@@ -194,9 +194,9 @@ REPLACEMENT_HINTS = {
 if "form_4972_lumpsum_distributions" in (
     getattr(system.variables.get("ok_additions"), "adds", None) or ()
 ):
-    REPLACEMENT_HINTS["ok_additions"] += (
-        ", with form_4972_lumpsum_distributions reported separately"
-    )
+    REPLACEMENT_HINTS[
+        "ok_additions"
+    ] += ", with form_4972_lumpsum_distributions reported separately"
 
 # policyengine-us's Simulation can move totals onto their inputs for the
 # whole household, overwriting values even on a person who sent no total.
