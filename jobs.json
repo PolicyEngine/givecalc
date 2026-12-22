@@ -1,116 +1,14 @@
 [
  {
-  "name": "uk-old",
-  "ref": "0da07f33273ab48bac520312f88761caac452c9d",
-  "cmd": "python $RUNS/scripts/uk-measure.py $OUT/uk-measure-old.json",
-  "minutes": 45
- },
- {
-  "name": "memory-old",
-  "ref": "0da07f33273ab48bac520312f88761caac452c9d",
-  "cmd": "python $RUNS/scripts/tests_mem.py $OUT/tests-mem-old.json 4",
-  "minutes": 45
- },
- {
-  "name": "repro-old",
-  "ref": "0da07f33273ab48bac520312f88761caac452c9d",
-  "cmd": "python $RUNS/scripts/tests_repro.py $OUT/tests-repro-old.json",
-  "minutes": 30
- },
- {
   "name": "inputs-old",
   "ref": "0da07f33273ab48bac520312f88761caac452c9d",
   "cmd": "python $RUNS/scripts/usinputs_sweep.py old $OUT/usinputs-sweep-old.csv",
-  "minutes": 45
- },
- {
-  "name": "cases-old",
-  "ref": "0da07f33273ab48bac520312f88761caac452c9d",
-  "cmd": "python $RUNS/scripts/usinputs_cases.py compat",
-  "minutes": 30
- },
- {
-  "name": "uk-new",
-  "ref": "0b43de6b56872128b7f23ec28fdb79a9abc8ba92",
-  "cmd": "python $RUNS/scripts/uk-measure.py $OUT/uk-measure-new.json",
-  "minutes": 45
- },
- {
-  "name": "memory-new",
-  "ref": "0b43de6b56872128b7f23ec28fdb79a9abc8ba92",
-  "cmd": "python $RUNS/scripts/tests_mem.py $OUT/tests-mem-new.json 4",
-  "minutes": 45
- },
- {
-  "name": "repro-new",
-  "ref": "0b43de6b56872128b7f23ec28fdb79a9abc8ba92",
-  "cmd": "python $RUNS/scripts/tests_repro.py $OUT/tests-repro-new.json",
-  "minutes": 30
+  "minutes": 60
  },
  {
   "name": "inputs-new",
   "ref": "0b43de6b56872128b7f23ec28fdb79a9abc8ba92",
   "cmd": "python $RUNS/scripts/usinputs_sweep.py new $OUT/usinputs-sweep-new.csv",
-  "minutes": 45
- },
- {
-  "name": "cases-new",
-  "ref": "0b43de6b56872128b7f23ec28fdb79a9abc8ba92",
-  "cmd": "python $RUNS/scripts/usinputs_cases.py bump",
-  "minutes": 30
- },
- {
-  "name": "points-old",
-  "ref": "0da07f33273ab48bac520312f88761caac452c9d",
-  "cmd": "python -I $RUNS/scripts/copy-points.py $OUT/copy-points-2.156.4.csv",
-  "minutes": 45
- },
- {
-  "name": "curves-2026-a",
-  "ref": "0b43de6b56872128b7f23ec28fdb79a9abc8ba92",
-  "cmd": "python -I $RUNS/scripts/copy-curves.py $OUT/copy-curves-2.239.23-2026-a.csv.gz 2026 AL,AK,AZ,AR,CA,CO,CT,DE,DC,FL,GA,HI,ID,IL,IN,IA,KS,KY,LA,ME,MD,MA,MI,MN,MS,MO",
-  "minutes": 45
- },
- {
-  "name": "curves-2026-b",
-  "ref": "0b43de6b56872128b7f23ec28fdb79a9abc8ba92",
-  "cmd": "python -I $RUNS/scripts/copy-curves.py $OUT/copy-curves-2.239.23-2026-b.csv.gz 2026 MT,NE,NV,NH,NJ,NM,NY,NC,ND,OH,OK,OR,PA,RI,SC,SD,TN,TX,UT,VT,VA,WA,WV,WI,WY",
-  "minutes": 45
- },
- {
-  "name": "curves-2025-a",
-  "ref": "0b43de6b56872128b7f23ec28fdb79a9abc8ba92",
-  "cmd": "python -I $RUNS/scripts/copy-curves.py $OUT/copy-curves-2.239.23-2025-a.csv.gz 2025 AL,AK,AZ,AR,CA,CO,CT,DE,DC,FL,GA,HI,ID,IL,IN,IA,KS,KY,LA,ME,MD,MA,MI,MN,MS,MO",
-  "minutes": 45
- },
- {
-  "name": "curves-2025-b",
-  "ref": "0b43de6b56872128b7f23ec28fdb79a9abc8ba92",
-  "cmd": "python -I $RUNS/scripts/copy-curves.py $OUT/copy-curves-2.239.23-2025-b.csv.gz 2025 MT,NE,NV,NH,NJ,NM,NY,NC,ND,OH,OK,OR,PA,RI,SC,SD,TN,TX,UT,VT,VA,WA,WV,WI,WY",
-  "minutes": 45
- },
- {
-  "name": "api-0",
-  "ref": "0b43de6b56872128b7f23ec28fdb79a9abc8ba92",
-  "cmd": "SHARD=0/4 python $RUNS/scripts/numbers-run.py",
-  "minutes": 60
- },
- {
-  "name": "api-1",
-  "ref": "0b43de6b56872128b7f23ec28fdb79a9abc8ba92",
-  "cmd": "SHARD=1/4 python $RUNS/scripts/numbers-run.py",
-  "minutes": 60
- },
- {
-  "name": "api-2",
-  "ref": "0b43de6b56872128b7f23ec28fdb79a9abc8ba92",
-  "cmd": "SHARD=2/4 python $RUNS/scripts/numbers-run.py",
-  "minutes": 60
- },
- {
-  "name": "api-3",
-  "ref": "0b43de6b56872128b7f23ec28fdb79a9abc8ba92",
-  "cmd": "SHARD=3/4 python $RUNS/scripts/numbers-run.py",
   "minutes": 60
  }
 ]
