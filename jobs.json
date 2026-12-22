@@ -1,8 +1,8 @@
 [
  {
-  "name": "ui-claims",
-  "ref": "d3f2f858a7a1c6683de60d38aef799e71862e6d0",
-  "cmd": "python \"$RUNS/scripts/ui_claims.py\"",
-  "minutes": 30
+  "name": "inputs-tests",
+  "ref": "dd4584ac29b3e8cd7b80fa137bd701c047540a87",
+  "cmd": "set -e\nblack --check .\nisort --check-only .\npython -m pytest tests/test_household_payload.py tests/test_model_contract.py -q --tb=short",
+  "minutes": 60
  }
 ]
