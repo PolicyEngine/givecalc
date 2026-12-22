@@ -31,6 +31,20 @@ def _premium_tax_credit(simulation, year):
     )
 
 
+def _state_use_tax(simulation, year):
+    """States' estimates of consumer use tax, by household.
+
+    policyengine-us counts each estimate once in household_tax and takes
+    it out of household_net_income. An estimate stands in for the tax due
+    on purchases made without sales tax, which GiveCalc does not ask about
+    and a gift does not change. But since 2.237.0 North Carolina's estimate
+    reads state taxable income, as the state's table does, so a gift
+    lowers it. GiveCalc leaves every state's estimate out of net tax and
+    net income, so none of that counts as tax saved.
+    """
+    return simulation.calculate("state_use_tax", year, map_to="household")
+
+
 def calculate_donation_metrics(situation, donation_amount):
     """
     Calculate baseline metrics with specified donation.
@@ -50,16 +64,19 @@ def calculate_donation_metrics(situation, donation_amount):
         "household_benefits", year, map_to="household"
     )
     premium_tax_credit = _premium_tax_credit(baseline_simulation, year)
+    state_use_tax = _state_use_tax(baseline_simulation, year)
     return {
         "baseline_income_tax": baseline_simulation.calculate(
             "household_tax", year, map_to="household"
         )
         - benefits
-        + premium_tax_credit,
+        + premium_tax_credit
+        - state_use_tax,
         "baseline_net_income": baseline_simulation.calculate(
             "household_net_income", year, map_to="household"
         )
-        - premium_tax_credit,
+        - premium_tax_credit
+        + state_use_tax,
         # Market income and benefits end a wizard household's donation
         # curve (see givecalc.core.household.household_gross_income).
         "household_market_income": baseline_simulation.calculate(
@@ -95,6 +112,7 @@ def calculate_donation_effects(situation):
             "household_benefits", period=year, map_to="household"
         )
         + _premium_tax_credit(simulation, year)
+        - _state_use_tax(simulation, year)
     )
 
     return create_donation_dataframe(
