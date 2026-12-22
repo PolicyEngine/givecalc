@@ -1,14 +1,14 @@
 [
  {
-  "name": "live-check-118",
-  "ref": "670208d120ef01c042303fa456de99b4bc952353",
-  "cmd": "cd \"$RUNS/after\"\nexport OUT\ncurl -s https://policyengine--givecalc-fastapi-app.modal.run/api/health; echo\ndate -u; python live_sweep.py \"$OUT/live-after-118.jsonl\"; date -u\npython after_merge.py \"$OUT/live-after-118.jsonl\"; a=$?\npython uk_live.py \"$OUT/uk-after-118.json\"; python uk_compare.py uk-before-118.json \"$OUT/uk-after-118.json\"; u=$?\ndate -u; exit $((a+u))",
-  "minutes": 60
+  "name": "desc-r2-tests",
+  "ref": "5809aed28a4d5d482149e687ccbbe24719e81788",
+  "cmd": "set -e\nblack --check .\nisort --check-only .\npython -m pytest tests/test_tax_programs.py -q --durations=5",
+  "minutes": 30
  },
  {
-  "name": "descriptions-on-new-main",
-  "ref": "ccc3ac12ec8d5c9046195b07ebaf66308d36aad8",
-  "cmd": "set -e\ngit fetch -q --depth 1 origin 670208d120ef01c042303fa456de99b4bc952353 && git show FETCH_HEAD:uv.lock > uv.lock && uv sync --locked --extra dev -q\nblack --version; grep -nE 'black|isort' .github/workflows/*.yml Makefile || true\nblack --check .\nisort --check-only . || isort --profile black --check-only .\npython -m pytest tests/test_tax_programs.py -q",
-  "minutes": 30
+  "name": "desc-r2-mutate",
+  "ref": "5809aed28a4d5d482149e687ccbbe24719e81788",
+  "cmd": "python \"$RUNS/scripts/desc_mutate.py\"",
+  "minutes": 60
  }
 ]
