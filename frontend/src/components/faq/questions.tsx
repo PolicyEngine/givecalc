@@ -147,10 +147,10 @@ export const FAQ_ITEMS: FaqItem[] = [
           dollar over the next {usd(us.next_dollars)} above your gift. The range
           widens when the gap between your taxes and benefits at your gift is
           about $500,000 or more. A negative rate means the model estimates
-          that giving more increases net taxes. In DC, Montana, Utah and
-          Virginia, this can happen where GiveCalc has you itemize because that
-          lowers your federal tax, even though it raises your state tax by
-          more. Taking the federal standard deduction could then cost you less.
+          that giving more increases net taxes. In some states, such as DC,
+          Montana, Utah and Virginia, this can happen where GiveCalc has you
+          itemize because that lowers your federal tax, even though it raises
+          your state tax by more. Taking the federal standard deduction could then cost you less.
           In Oregon, from 2026, it can happen where itemizing on the state
           return replaces the deduction for people who do not itemize.
           {/* 26 U.S.C. 170(b)(1)(G) and (H) define the cash limit and
