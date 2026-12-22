@@ -1,8 +1,8 @@
 [
  {
-  "name": "relock-118",
-  "ref": "d0b16a82384442c14c8309b28a5d7a200c590a3b",
-  "cmd": "set -e\ncp uv.lock \"$OUT/uv.lock.main\"\nUV=\"uvx uv@0.11.7\"; $UV --version\n$UV lock --upgrade-package aiohttp==3.14.4 --upgrade-package black==26.10.1 --upgrade-package cbor2==5.9.0 --upgrade-package multidict==6.9.1 --upgrade-package protobuf==6.33.5 --upgrade-package starlette==1.3.1 --upgrade-package fastapi==0.133.0\ncp uv.lock \"$OUT/uv.lock\"; git diff --stat; $UV lock --check\npython - <<'P'\nimport tomllib,os\no=os.environ[\"OUT\"]; a,b=({p[\"name\"]:p[\"version\"] for p in tomllib.load(open(f\"{o}/{f}\",\"rb\"))[\"package\"] if \"version\" in p} for f in (\"uv.lock.main\",\"uv.lock\"))\nfor n in sorted(a.keys()|b.keys()):\n    if a.get(n)!=b.get(n): print(\"MOVED\",n,a.get(n),b.get(n))\nP\necho \"== image packages that move\"; git show HEAD:uv.lock > /tmp/m.lock\n$UV export --frozen --no-emit-project --no-hashes -q > \"$OUT/image-new.txt\"\ncp /tmp/m.lock uv.lock; $UV export --frozen --no-emit-project --no-hashes -q > \"$OUT/image-main.txt\"; cp \"$OUT/uv.lock\" uv.lock\ndiff \"$OUT/image-main.txt\" \"$OUT/image-new.txt\" || true\n$UV sync --locked --extra dev -q\nblack --check givecalc/ tests/ api/ --line-length 79 || echo BLACK_FAIL\nisort --check givecalc/ tests/ api/ || echo ISORT_FAIL\npython -m pytest -q -p no:cacheprovider tests/",
-  "minutes": 90
+  "name": "http-118",
+  "ref": "b3b7f8f814d63bf3e8e79d8556a3a7e0b6618ac9",
+  "cmd": "set -e\ncp uv.lock /tmp/new.lock\npython \"$RUNS/scripts/http_probe.py\" \"$OUT/http-new.json\"\ngit fetch -q --depth 1 origin d0b16a82384442c14c8309b28a5d7a200c590a3b && git show FETCH_HEAD:uv.lock > uv.lock && uv sync --locked --extra dev -q\npython \"$RUNS/scripts/http_probe.py\" \"$OUT/http-old.json\"\npython \"$RUNS/scripts/http_diff.py\" \"$OUT/http-old.json\" \"$OUT/http-new.json\"",
+  "minutes": 40
  }
 ]
