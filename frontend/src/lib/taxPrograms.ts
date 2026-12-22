@@ -29,7 +29,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   CO: {
     title: "Colorado Charitable Contribution Subtraction",
     description:
-      "Colorado taxes federal taxable income but adds back state income tax, so an itemized gift lowers Colorado tax only once the remaining itemized deductions exceed the federal standard deduction. Filers who take the federal standard deduction can subtract gifts above $500, after the federal limits and, from 2026, the federal 0.5% floor. From 2026, the federal deduction for non-itemizers lowers Colorado tax too. A gift large enough to make you itemize can save less Colorado tax than a smaller one, because you lose the subtraction. Filers with federal adjusted gross income (AGI) of $300,000 or more add back itemized deductions, or the standard deduction, above $12,000 ($16,000 for joint filers) in 2025 and $1,000 ($2,000 for joint filers) from 2026, so further itemized gifts can stop lowering their Colorado tax.",
+      "Colorado taxes federal taxable income but adds back state income tax, so an itemized gift lowers Colorado tax only once the remaining itemized deductions, gifts included, exceed the federal standard deduction. Filers who take the federal standard deduction can subtract gifts above $500, after the federal limits and, from 2026, the federal 0.5% floor. From 2026, the federal deduction for non-itemizers generally lowers Colorado tax too. A gift large enough to make you itemize can save less Colorado tax than a smaller one, because you lose the subtraction. Filers with federal adjusted gross income (AGI) of $300,000 or more add back itemized deductions, or the standard deduction, above $12,000 ($16,000 for joint filers) in 2025 and $1,000 ($2,000 for joint filers) from 2026, so itemized gifts do not lower their Colorado tax. GiveCalc does not include Colorado credits for gifts to certain organizations or funds.",
   },
   NH: {
     title: "New Hampshire Education Tax Credit",
@@ -39,32 +39,32 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   AL: {
     title: "Alabama Itemized Deduction",
     description:
-      "Alabama filers can deduct gifts if they itemize on the Alabama return, whether or not they itemize on the federal return. Alabama applies the federal charitable deduction limits, including the 0.5% floor from 2026, to Alabama adjusted gross income. A gift that lowers your federal tax can also shrink Alabama's deduction for federal income tax, which can reduce the Alabama savings or even raise your Alabama tax.",
+      "Alabama filers can deduct gifts if they itemize on the Alabama return, whether or not they itemize on the federal return. Alabama applies the federal charitable deduction limits, including the 0.5% floor from 2026, to Alabama adjusted gross income. A gift that lowers your federal tax can also shrink Alabama's deduction for federal income tax, which can reduce the Alabama savings or even raise your Alabama tax. GiveCalc does not include Alabama credits for gifts to certain organizations or funds.",
   },
   AR: {
     title: "Arkansas Itemized Deduction",
     description:
-      "Arkansas filers can deduct gifts if they itemize on the Arkansas return, whether or not they itemize on the federal return. Arkansas follows the federal rules on gifts as they stood on January 1, 2019, so the 2026 federal 0.5% floor does not apply. From 2026, GiveCalc limits cash gifts to 50% of Arkansas adjusted gross income (AGI). The 2019 rules point to this limit, which the state has not confirmed.",
+      "Arkansas filers can deduct gifts if they itemize on the Arkansas return, whether or not they itemize on the federal return. Arkansas follows the federal rules on gifts as they stood on January 1, 2019, so the 2026 federal 0.5% floor does not apply. From 2026, GiveCalc limits cash gifts to 50% of Arkansas adjusted gross income (AGI). The 2019 rules point to this limit, which the state has not confirmed. GiveCalc does not include Arkansas credits for gifts to certain organizations or funds.",
   },
   CA: {
     title: "California Itemized Deduction",
     description:
-      "California filers can deduct gifts if they itemize on the California return, whether or not they itemize on the federal return. California does not apply the 2026 federal 0.5% floor, and it limits cash gifts to 50% of federal adjusted gross income (AGI). It reduces itemized deductions at higher incomes.",
+      "California filers can deduct gifts if they itemize on the California return, whether or not they itemize on the federal return. California does not apply the 2026 federal 0.5% floor, and it limits cash gifts to 50% of federal adjusted gross income (AGI). It reduces itemized deductions at higher incomes. GiveCalc does not include California credits for gifts to certain organizations or funds.",
   },
   DC: {
     title: "DC Itemized Deduction",
     description:
-      "DC filers can deduct gifts only if they itemize on the federal return, and DC reduces itemized deductions by 5% of DC adjusted gross income (AGI) above $200,000. From 2026, DC law also follows a federal rule that trims itemized deductions for filers in the top federal tax bracket. GiveCalc does not apply that rule to DC tax, so it can overstate DC savings for filers with federal AGI above $640,600 ($768,700 for joint filers) in 2026.",
+      "DC filers can deduct gifts only if they itemize on the federal return, and DC reduces itemized deductions by 5% of DC adjusted gross income (AGI) above $200,000. Gifts count at the federal amount, after the 0.5% floor from 2026. DC leaves out state and local income taxes and makes federal itemizers itemize on the DC return too, so a gift that moves you from the federal standard deduction to itemizing can raise your DC tax. From 2026, DC law also follows a federal rule that trims itemized deductions for filers in the top federal tax bracket. GiveCalc does not apply that rule to DC tax, so it can overstate DC savings for filers with federal AGI above $640,600 ($768,700 for joint filers) in 2026.",
   },
   DE: {
     title: "Delaware Itemized Deduction",
     description:
-      "Delaware filers can deduct gifts if they itemize on the Delaware return, whether or not they itemize on the federal return. GiveCalc applies the federal limits on gifts, including the 0.5% floor from 2026, which the state has not confirmed for filers who itemize only on the Delaware return.",
+      "Delaware filers can deduct gifts if they itemize on the Delaware return, whether or not they itemize on the federal return. GiveCalc applies the federal limits on gifts, including the 0.5% floor from 2026, which the state has not confirmed for filers who itemize only on the Delaware return. GiveCalc does not include Delaware credits for gifts to certain organizations or funds.",
   },
   GA: {
     title: "Georgia Itemized Deduction Match",
     description:
-      "Georgia filers can deduct gifts only if they itemize on the federal return. GiveCalc counts gifts at the federal amount, after the 0.5% floor from 2026, which the state has not confirmed. The federal deduction for non-itemizers does not lower Georgia tax.",
+      "Georgia filers can deduct gifts only if they itemize on the federal return. GiveCalc counts gifts at the federal amount, after the 0.5% floor from 2026, which the state has not confirmed. The federal deduction for non-itemizers does not lower Georgia tax. GiveCalc does not include Georgia credits for gifts to certain organizations or funds.",
   },
   HI: {
     title: "Hawaii Charitable Deduction",
@@ -74,47 +74,47 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   IA: {
     title: "Iowa Charitable Deduction",
     description:
-      "Iowa taxes federal taxable income, so a federal charitable deduction generally lowers Iowa tax too. From 2026, that includes the federal deduction for non-itemizers.",
+      "Iowa taxes federal taxable income, so a federal charitable deduction generally lowers Iowa tax too. From 2026, that includes the federal deduction for non-itemizers. GiveCalc does not include Iowa credits for gifts to certain organizations or funds.",
   },
   ID: {
     title: "Idaho Charitable Deduction",
     description:
-      "Idaho filers can deduct gifts as part of their federal itemized deductions, less state and local income or sales taxes, when that total exceeds the standard deduction. From 2026, the federal deduction for non-itemizers lowers Idaho tax too. GiveCalc also counts it for federal itemizers who take Idaho's standard deduction, which the state has not confirmed.",
+      "Idaho filers can deduct gifts as part of their federal itemized deductions, less state and local income or sales taxes, when that total exceeds the standard deduction. From 2026, the federal deduction for non-itemizers lowers Idaho tax too. GiveCalc also counts it for federal itemizers who take Idaho's standard deduction, which the state has not confirmed. GiveCalc does not include Idaho credits for gifts to certain organizations or funds.",
   },
   KS: {
     title: "Kansas Itemized Deduction",
     description:
-      "Kansas filers can deduct gifts if they itemize on the Kansas return, whether or not they itemize on the federal return. From 2026, GiveCalc counts only the part of their gifts above 0.5% of federal adjusted gross income. The state has not said whether Kansas itemizers who take the federal standard deduction should instead count their first $1,000 of gifts ($2,000 for joint filers). If so, GiveCalc understates their savings on small gifts and overstates them on larger ones.",
+      "Kansas filers can deduct gifts if they itemize on the Kansas return, whether or not they itemize on the federal return. From 2026, GiveCalc counts only the part of their gifts above 0.5% of federal adjusted gross income. The state has not said whether Kansas itemizers who take the federal standard deduction should instead count their first $1,000 of gifts ($2,000 for joint filers). If so, GiveCalc understates their savings on small gifts and overstates them on larger ones. GiveCalc does not include Kansas credits for gifts to certain organizations or funds.",
   },
   KY: {
     title: "Kentucky Itemized Deduction",
     description:
-      "Kentucky filers can deduct gifts if they itemize on the Kentucky return, whether or not they itemize on the federal return. Kentucky law follows the federal limits on gifts, including the 0.5% floor from 2026.",
+      "Kentucky filers can deduct gifts if they itemize on the Kentucky return, whether or not they itemize on the federal return. Kentucky law follows the federal limits on gifts, including the 0.5% floor from 2026. GiveCalc does not include Kentucky credits for gifts to certain organizations or funds.",
   },
   MD: {
     title: "Maryland Itemized Deduction",
     description:
-      "Maryland filers can generally deduct gifts only if they itemize on the federal return, and the deduction lowers county tax too. Maryland counts gifts at the federal amount and reduces itemized deductions by 7.5% of federal adjusted gross income above $200,000. Whether or not they itemize, filers can also subtract up to $1,000 of diapers and children's or feminine hygiene products, or cash designated to buy them, given to qualifying charities. GiveCalc does not include this subtraction.",
+      "Maryland filers can generally deduct gifts only if they itemize on the federal return, and the deduction lowers county tax too. Maryland counts gifts at the federal amount, after the 0.5% floor from 2026, and reduces itemized deductions by 7.5% of federal adjusted gross income above $200,000. Whether or not they itemize, filers can also subtract up to $1,000 of diapers and children's or feminine hygiene products, or cash designated to buy them, given to qualifying charities. GiveCalc does not include this subtraction or Maryland credits for gifts to certain organizations or funds.",
   },
   ME: {
     title: "Maine Itemized Deduction",
     description:
-      "Maine filers can deduct gifts only if they itemize on the federal return, and gifts count toward Maine's cap on itemized deductions other than medical and dental expenses ($37,100 in 2026). The deduction also shrinks as income rises. In 2026, for single filers, it starts to shrink at $102,250 of Maine adjusted gross income and reaches zero at $177,250. The range is $153,400 to $265,900 for heads of household and $204,550 to $354,550 for joint filers.",
+      "Maine filers can deduct gifts only if they itemize on the federal return, and gifts count toward Maine's cap on itemized deductions other than medical and dental expenses ($37,100 in 2026). Gifts count at the federal amount, after the 0.5% floor from 2026. Maine leaves out state and local income or sales taxes, so a gift lowers Maine tax only once the remaining itemized deductions, gifts included, exceed Maine's standard deduction. The deduction also shrinks as income rises. In 2026, for single filers, it starts to shrink at $102,250 of Maine adjusted gross income and reaches zero at $177,250. The range is $153,400 to $265,900 for heads of household and $204,550 to $354,550 for joint filers.",
   },
   MN: {
     title: "Minnesota Reduced Itemized Deductions",
     description:
-      "Minnesota filers can deduct gifts if they itemize on the Minnesota return, whether or not they itemize on the federal return. Filers who take Minnesota's standard deduction can instead subtract half of their gifts above $500. From 2026, only the part of your gifts above 1% of federal adjusted gross income (AGI) generally counts either way, in place of the federal 0.5% floor. Minnesota also reduces itemized deductions at higher incomes, starting at $244,400 of AGI in 2026.",
+      "Minnesota filers can deduct gifts if they itemize on the Minnesota return, whether or not they itemize on the federal return. Filers who take Minnesota's standard deduction can instead subtract half of their gifts above $500. From 2026, only the part of your gifts above 1% of federal adjusted gross income (AGI) generally counts either way, in place of the federal 0.5% floor. Minnesota also reduces itemized deductions at higher incomes, starting at $244,400 of AGI in 2026. GiveCalc does not include Minnesota credits for gifts to certain organizations or funds.",
   },
   MO: {
     title: "Missouri Itemized Deduction Match",
     description:
-      "Missouri filers can deduct gifts only if they itemize on the federal return. Gifts count at the federal amount, after the 0.5% floor from 2026. Missouri leaves out state income tax and adds Social Security and Medicare taxes, so a gift lowers Missouri tax only once that total exceeds the standard deduction. A gift that lowers your federal tax can also shrink Missouri's deduction for federal income tax, which can reduce the Missouri savings or even raise your Missouri tax.",
+      "Missouri filers can deduct gifts only if they itemize on the federal return. Gifts count at the federal amount, after the 0.5% floor from 2026. Missouri takes state income tax out of itemized deductions and adds Social Security and Medicare taxes, so a gift lowers Missouri tax only once the adjusted total, gifts included, exceeds the standard deduction. A gift that lowers your federal tax can also shrink Missouri's deduction for federal income tax, which can reduce the Missouri savings or even raise your Missouri tax. GiveCalc does not include Missouri credits for gifts to certain organizations or funds.",
   },
   MT: {
     title: "Montana Charitable Deduction",
     description:
-      "Montana taxes federal taxable income, so a federal charitable deduction generally lowers Montana tax too. From 2026, that includes the federal deduction for non-itemizers. Montana generally does not let itemizers deduct state income tax, so an itemized gift lowers Montana tax only once the remaining itemized deductions exceed the federal standard deduction.",
+      "Montana taxes federal taxable income, so a federal charitable deduction generally lowers Montana tax too. From 2026, that includes the federal deduction for non-itemizers. Montana generally does not let itemizers deduct state income tax, so an itemized gift lowers Montana tax only once the remaining itemized deductions, gifts included, exceed the federal standard deduction. GiveCalc does not include Montana credits for gifts to certain organizations or funds.",
   },
   NC: {
     title: "North Carolina Itemized Deduction",
@@ -124,32 +124,32 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   ND: {
     title: "North Dakota Charitable Deduction",
     description:
-      "North Dakota taxes federal taxable income, so a federal charitable deduction generally lowers North Dakota tax too. From 2026, that includes the federal deduction for non-itemizers. In 2026, North Dakota does not tax about the first $50,000 of taxable income ($66,000 for heads of household, $83,000 for joint filers), so gifts save no North Dakota tax for filers below that.",
+      "North Dakota taxes federal taxable income, so a federal charitable deduction generally lowers North Dakota tax too. From 2026, that includes the federal deduction for non-itemizers. In 2026, North Dakota does not tax about the first $50,000 of taxable income ($66,000 for heads of household, $83,000 for joint filers), so gifts save no North Dakota tax for filers below that. GiveCalc does not include North Dakota credits for gifts to certain organizations or funds.",
   },
   NE: {
     title: "Nebraska Itemized Deduction Match",
     description:
-      "Nebraska filers can deduct gifts only if they itemize on the federal return. Gifts count at the federal amount, after the 0.5% floor from 2026. Nebraska leaves out state and local income taxes, so a gift lowers Nebraska tax only once the remaining itemized deductions exceed Nebraska's standard deduction.",
+      "Nebraska filers can generally deduct gifts only if they itemize on the federal return. Gifts count at the federal amount, after the 0.5% floor from 2026. Nebraska leaves out state and local income taxes, so a gift lowers Nebraska tax only once the remaining itemized deductions, gifts included, exceed Nebraska's standard deduction. GiveCalc does not include Nebraska credits for gifts to certain organizations or funds.",
   },
   NM: {
     title: "New Mexico Itemized Deduction",
     description:
-      "New Mexico filers can deduct gifts only if they itemize on the federal return. New Mexico leaves out state and local income or sales taxes, so a gift lowers New Mexico tax only once the remaining itemized deductions exceed the federal standard deduction.",
+      "New Mexico filers can deduct gifts only if they itemize on the federal return. Gifts count at the federal amount, after the 0.5% floor from 2026. New Mexico leaves out state and local income or sales taxes, so a gift lowers New Mexico tax only once the remaining itemized deductions, gifts included, exceed the federal standard deduction.",
   },
   NY: {
     title: "New York Itemized Deduction",
     description:
-      "New York filers can deduct gifts if they itemize on the New York return, whether or not they itemize on the federal return. New York counts gifts at the federal amount, after the 0.5% floor from 2026. From 2026, the state has not said whether New York itemizers who take the federal standard deduction can deduct more than $1,000 of gifts ($2,000 for joint filers). GiveCalc assumes they can. New York limits its itemized deductions at higher incomes. The limits begin above $100,000 of New York adjusted gross income (AGI) for single filers, $150,000 for heads of household and $200,000 for joint filers. Above $1 million, the itemized deduction is 50% of your allowable charitable deductions, and above $10 million it is 25%.",
+      "New York filers can deduct gifts if they itemize on the New York return, whether or not they itemize on the federal return. New York counts gifts at the federal amount, after the 0.5% floor from 2026. The state has not said whether New York itemizers who take the federal standard deduction should instead count their first $1,000 of gifts ($2,000 for joint filers). If so, GiveCalc understates their savings on small gifts and overstates them on larger ones. New York limits its itemized deductions at higher incomes. The limits begin above $100,000 of New York adjusted gross income (AGI) for single filers, $150,000 for heads of household and $200,000 for joint filers. Above $1 million, the itemized deduction is 50% of your allowable charitable deductions, and above $10 million it is 25%. GiveCalc does not include New York credits for gifts to certain organizations or funds.",
   },
   OR: {
     title: "Oregon Charitable Deduction",
     description:
-      "Oregon filers can deduct gifts if they itemize on the Oregon return, whether or not they itemize on the federal return. From 2026, the federal 0.5% floor applies to itemized gifts, and filers who take the standard deduction on both returns can deduct up to $1,000 of cash gifts ($2,000 for joint filers). GiveCalc assumes that filers who itemize only on the Oregon return cannot claim that amount as well, which the state has not confirmed. A gift that lowers your federal tax can also shrink Oregon's subtraction for federal tax, which can reduce the Oregon savings or even raise your Oregon tax.",
+      "Oregon filers can deduct gifts if they itemize on the Oregon return, whether or not they itemize on the federal return. From 2026, the federal 0.5% floor applies to itemized gifts, and filers who take the standard deduction on both returns can deduct up to $1,000 of cash gifts ($2,000 for joint filers). GiveCalc assumes that filers who itemize only on the Oregon return cannot claim that amount as well, which the state has not confirmed. A gift that lowers your federal tax can also shrink Oregon's subtraction for federal tax, which can reduce the Oregon savings or even raise your Oregon tax. GiveCalc does not include Oregon credits for gifts to certain organizations or funds.",
   },
   VA: {
     title: "Virginia Itemized Deduction",
     description:
-      "Virginia filers can generally deduct gifts only if they itemize on the federal return, and Virginia reduces itemized deductions at higher incomes. Above about $500,000 of federal adjusted gross income, an error in how GiveCalc calculates that reduction can overstate Virginia savings by hundreds of dollars or more, or understate them if you also deduct mortgage interest or property tax. GiveCalc does not include Virginia's separate deduction for gifts to its public school construction fund, which does not require itemizing.",
+      "Virginia filers can generally deduct gifts only if they itemize on the federal return, and Virginia reduces itemized deductions at higher incomes. Gifts count at the federal amount, after the 0.5% floor from 2026. Virginia leaves out state and local income taxes and makes federal itemizers itemize on the Virginia return too, so a gift that moves you from the federal standard deduction to itemizing can raise your Virginia tax. Above about $500,000 of federal adjusted gross income, an error in how GiveCalc calculates that reduction can overstate Virginia savings by hundreds of dollars or more, or understate them if you also deduct mortgage interest or property tax. GiveCalc does not include Virginia credits for gifts to certain organizations, or Virginia's separate deduction for gifts to its public school construction fund. None of these requires itemizing.",
   },
   SD: {
     title: "South Dakota Deduction",
@@ -184,7 +184,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   MA: {
     title: "Massachusetts Charitable Deduction",
     description:
-      "Massachusetts lets filers deduct charitable gifts from Part B income, which includes wages, whether or not they itemize on the federal return. The 2026 federal 0.5% floor and the federal caps for non-itemizers do not apply to it. From 2026, GiveCalc limits cash gifts to 50% of federal adjusted gross income (AGI). The federal rules Massachusetts follows point to this limit, which the state has not confirmed.",
+      "Massachusetts lets filers deduct charitable gifts from Part B income, which includes wages, whether or not they itemize on the federal return. The 2026 federal 0.5% floor and the federal caps for non-itemizers do not apply to it. From 2026, GiveCalc limits cash gifts to 50% of federal adjusted gross income (AGI). The federal rules Massachusetts follows point to this limit, which the state has not confirmed. GiveCalc does not include Massachusetts credits for gifts to certain organizations or funds.",
   },
   MI: {
     title: "Michigan Deduction",
@@ -199,17 +199,17 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   NJ: {
     title: "New Jersey Deduction",
     description:
-      "New Jersey allows no deduction for cash gifts to charity.",
+      "New Jersey allows no deduction for cash gifts to charity, so they do not lower New Jersey tax, whether or not you itemize. GiveCalc does not include New Jersey's credit for businesses that give to approved neighborhood projects.",
   },
   OH: {
     title: "Ohio Deduction",
     description:
-      "Ohio allows no deduction for general charitable gifts. Its deduction of up to $750 per taxpayer for gifts to qualifying pregnancy resource centers and its scholarship-organization credit are not in GiveCalc.",
+      "Ohio allows no deduction for general charitable gifts, so they do not lower Ohio tax, whether or not you itemize. Its deduction of up to $750 per taxpayer for gifts to qualifying pregnancy resource centers and its scholarship-organization credit are not in GiveCalc.",
   },
   OK: {
     title: "Oklahoma Itemized Deduction",
     description:
-      "Oklahoma filers can deduct gifts only if they itemize on the federal return. Gifts count at the federal amount, after the 0.5% floor from 2026, and do not count toward Oklahoma's $17,000 limit on itemized deductions.",
+      "Oklahoma filers can deduct gifts only if they itemize on the federal return. Oklahoma leaves out state income tax and makes federal itemizers itemize on the Oklahoma return too, so a gift that moves you from the federal standard deduction to itemizing can raise your Oklahoma tax. Gifts count at the federal amount, after the 0.5% floor from 2026, and do not count toward Oklahoma's $17,000 limit on itemized deductions. GiveCalc does not include Oklahoma credits for gifts to certain organizations or funds.",
   },
   PA: {
     title: "Pennsylvania Deduction",
@@ -219,7 +219,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   SC: {
     title: "South Carolina Deduction",
     description:
-      "In 2025, South Carolina taxes federal taxable income but adds back state income tax and any property tax above $10,000. An itemized gift then lowers South Carolina tax only once the remaining itemized deductions exceed $15,000 ($22,500 for heads of household, $30,000 for joint filers). From 2026, South Carolina starts from federal adjusted gross income and allows no deduction for gifts. GiveCalc does not include South Carolina's credits for gifts to certain organizations.",
+      "In 2025, South Carolina taxes federal taxable income but adds back state income tax and any property tax above $10,000. An itemized gift then lowers South Carolina tax only once the remaining itemized deductions, gifts included, exceed $15,000 ($22,500 for heads of household, $30,000 for joint filers). From 2026, South Carolina starts from federal adjusted gross income and allows no deduction for gifts. GiveCalc does not include South Carolina's credits for gifts to certain organizations.",
   },
   TN: {
     title: "Tennessee Deduction",
@@ -234,7 +234,7 @@ export const STATE_PROGRAMS: Record<string, { title: string; description: string
   UT: {
     title: "Utah Taxpayer Tax Credit",
     description:
-      "Utah allows no deduction for gifts, but gifts can raise its taxpayer tax credit if you itemize on the federal return. Once you itemize, each extra dollar you deduct for gifts on the federal return adds six cents to the credit, before a reduction that grows with income. In 2026, that reduction can wipe out the credit for a single filer with about $100,000 of income. A small gift may then save no Utah tax, though a larger one can bring some of the credit back.",
+      "Utah allows no deduction for gifts, but gifts can raise its taxpayer tax credit if you itemize on the federal return. Once you itemize, each extra dollar you deduct for gifts on the federal return adds six cents to the credit, before a reduction that grows with income. The credit leaves out state income tax, so a gift that moves you from the federal standard deduction to itemizing can lower it and raise your Utah tax. In 2026, that reduction can wipe out the credit for a single filer with about $100,000 of income. A small gift may then save no Utah tax, though a larger one can bring some of the credit back. GiveCalc does not include Utah credits for gifts to certain organizations or funds.",
   },
   WV: {
     title: "West Virginia Deduction",

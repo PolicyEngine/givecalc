@@ -12,7 +12,7 @@ GiveCalc helps donors understand the true cost of their charitable contributions
 - Support for all 50 states + DC (including NYC local taxes)
 - Interactive charts showing tax impact across donation levels
 
-GiveCalc leaves out state tax credits that depend on which charity you give to, such as Arizona's and Mississippi's. The site's FAQ lists everything it leaves out.
+GiveCalc leaves out state tax credits and deductions that depend on which charity or fund you give to, such as Arizona's and Mississippi's credits. The site's FAQ lists the main things it leaves out, and some states' descriptions name others.
 
 ## Architecture
 

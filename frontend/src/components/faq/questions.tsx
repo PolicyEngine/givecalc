@@ -201,7 +201,7 @@ export const FAQ_ITEMS: FaqItem[] = [
       <>
         <p>
           Three federal rules took effect in {us.year}, and GiveCalc applies
-          all three.
+          all three to federal tax.
         </p>
         <ul className="list-disc pl-5 space-y-1">
           <li>
@@ -337,8 +337,9 @@ export const FAQ_ITEMS: FaqItem[] = [
             gross income;
           </li>
           <li>
-            state tax credits that depend on which charity you give to, such
-            as Arizona&apos;s and Mississippi&apos;s;
+            state tax credits and deductions that depend on which charity or
+            fund you give to, such as Arizona&apos;s and Mississippi&apos;s
+            credits;
           </li>
           <li>
             US charitable deduction carryforwards. For itemizers, federal
