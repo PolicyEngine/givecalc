@@ -136,10 +136,9 @@ if "form_4972_lumpsum_distributions" in (
         "ok_additions"
     ] += ", with form_4972_lumpsum_distributions reported separately"
 
-# policyengine-us's Simulation can move totals onto their inputs for the
-# whole household, overwriting values even on a person who sent no total.
-# Since 2.224.6 wages are merged per person. Keep the same API check on
-# both versions so a mixed request cannot lose income on older models. A
+# policyengine-us's Simulation stores each of these totals on the input
+# beside it. For wages, self-employment income and capital gains it now does
+# so person by person, and a person's total wins over their own input. A
 # Social Security component sent with its ``_reported`` input stays a final
 # override for everyone instead, so the ``_reported`` values are lost.
 MOVED_TOTALS = {

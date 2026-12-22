@@ -826,16 +826,23 @@ def test_rejects_a_total_and_its_component_on_different_people(
     assert any(f"is set from {total}" in e for e in errors), errors
 
 
-def test_a_total_overwrites_its_component_on_everyone():
-    """Why the check spans people: policyengine-us moves the total onto
-    the component for the whole household. Since 2.224.6 wages are an
-    exception, but self-employment income is still lost."""
-    household = split_total(
-        "self_employment_income", "self_employment_income_before_lsr"
-    )
-    sim = Simulation(situation=household)
-    amounts = sim.calculate("self_employment_income_before_lsr", 2026)
-    assert list(amounts[:2]) == [150_000, 0]
+@pytest.mark.parametrize(
+    "total,component",
+    [
+        ("employment_income", "employment_income_before_lsr"),
+        ("self_employment_income", "self_employment_income_before_lsr"),
+        (
+            "long_term_capital_gains",
+            "long_term_capital_gains_before_response",
+        ),
+    ],
+)
+def test_a_total_and_its_component_combine_by_person(total, component):
+    """policyengine-us keeps each person's own amount for these pairs. The
+    API still asks for one name, so that every pair follows one rule; the
+    Social Security pairs below still lose an amount."""
+    sim = Simulation(situation=split_total(total, component))
+    assert list(sim.calculate(component, 2026)[:2]) == [150_000, 100_000]
 
 
 def test_a_benefit_overrides_its_reported_input_on_everyone():

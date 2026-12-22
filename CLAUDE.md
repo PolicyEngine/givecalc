@@ -50,7 +50,7 @@ unset MODAL_TOKEN_ID MODAL_TOKEN_SECRET && modal deploy modal_app.py
 
 Key dependencies:
 - Frontend: React 19, Recharts, Tailwind CSS v4, TanStack React Query, Axios, Vite, Vitest
-- Backend: `policyengine-us>=2.156.4`, `policyengine-uk>=2.134.6`, FastAPI, scipy
+- Backend: `policyengine-us>=2.239.23`, `policyengine-uk>=2.134.6`, FastAPI, scipy
 
 ## Architecture
 

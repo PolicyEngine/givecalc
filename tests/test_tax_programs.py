@@ -7,12 +7,10 @@ file taxPrograms.test.ts checks the site's getter against its state picker.
 
 import json
 import re
-from importlib.metadata import version
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from packaging.version import Version
 from policyengine_us.system import system
 
 from api.main import CONFIG, STATE_NAMES, app
@@ -74,14 +72,7 @@ def test_the_api_serves_the_description_the_site_shows(code):
     }
 
 
-def require_us(release):
-    """The descriptions anticipate the separate model lock update."""
-    if Version(version("policyengine-us")) < Version(release):
-        pytest.skip(f"State rule first modeled in policyengine-us {release}")
-
-
 def test_arizona_standard_deduction_counts_the_whole_gift():
-    require_us("2.166.7")
     text = SITE_STATES["AZ"]["description"]
     assert "without applying the federal 0.5% floor" in text
     p = system.parameters("2026-01-01").gov.states.az.tax.income.deductions
@@ -96,7 +87,6 @@ def test_arizona_standard_deduction_counts_the_whole_gift():
 
 
 def test_alabama_floor_uses_state_agi():
-    require_us("2.183.1")
     assert "Alabama adjusted gross income" in SITE_STATES["AL"]["description"]
     situation = create_situation(60_000, state_code="AL", year=2026)
     situation["tax_units"]["tax unit"]["al_other_subtractions"] = {
@@ -115,7 +105,6 @@ def test_alabama_floor_uses_state_agi():
     ],
 )
 def test_state_cash_ceiling(state, variable, base):
-    require_us("2.187.3")
     text = SITE_STATES[state]["description"]
     assert f"50% of {base} adjusted gross income" in text
     situation = create_situation(100_000, state_code=state, year=2026)
@@ -124,7 +113,6 @@ def test_state_cash_ceiling(state, variable, base):
 
 
 def test_colorado_subtracts_the_federal_deduction_above_500():
-    require_us("2.187.5")
     assert "GiveCalc applies both" in SITE_STATES["CO"]["description"]
     situation = create_situation(10_000, state_code="CO", year=2026)
     sim = create_donation_simulation(situation, 8_000)
@@ -134,7 +122,6 @@ def test_colorado_subtracts_the_federal_deduction_above_500():
 
 
 def test_wisconsin_limits_the_credit_at_high_incomes():
-    require_us("2.187.3")
     text = SITE_STATES["WI"]["description"]
     assert "GiveCalc applies the pre-2018 limit" in text
     situation = create_situation(600_000, state_code="WI", year=2026)
@@ -144,7 +131,6 @@ def test_wisconsin_limits_the_credit_at_high_incomes():
 
 
 def test_washington_capital_gains_charitable_deduction():
-    require_us("2.222.1")
     text = SITE_STATES["WA"]["description"]
     p = system.parameters("2026-01-01").gov.states.wa.tax.income.capital_gains
     charity = p.deductions.charitable
