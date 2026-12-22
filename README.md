@@ -203,19 +203,19 @@ Enter what each replacement's documentation in policyengine-us describes;
 some leave out lines the model computes itself. `REPLACEMENT_HINTS` in
 `givecalc/core/household.py` lists them.
 
-The same list covers 35 inputs the API accepted at policyengine-us 2.156.4 that
-later releases renamed, removed or now compute, such as `pa_uc_credit_weeks`
-(now `pa_ui_credit_weeks`) and `ok_adjustments`. Each gets a 422 that names the
-inputs to send and the part of the request each one goes in, or says to leave
-the input out.
+35 more inputs, accepted at policyengine-us 2.156.4, have since been renamed,
+removed or turned into computed values, such as `pa_uc_credit_weeks` (now
+`pa_ui_credit_weeks`) and `ok_adjustments`. Each gets a 422 that names the
+inputs to send and the part of the request each goes in, or says to leave the
+input out. Don't assume an old amount still fits: check what each new input
+counts in policyengine-us. For example, `weeks_unemployed` now includes the
+unpaid waiting week in New York, Oklahoma and Pennsylvania.
+`SUCCESSOR_INPUTS` in `givecalc/core/household.py` lists them.
 
 policyengine-us counts benefits it works out from a state's unemployment
 insurance inputs, such as `ny_ui_base_period_wages`, only from 2026. For 2024
-and 2025 those inputs get a 422; send the benefits received in the year as
-`unemployment_compensation` instead. `weeks_unemployed` now includes the unpaid
-waiting week in New York, Oklahoma and Pennsylvania, which the model takes off;
-at 2.156.4 it did not. Each state's `<state>_ui` variable in policyengine-us
-says which weeks to count.
+and 2025 those inputs get a 422. Send the benefits received in the year as
+`unemployment_compensation` instead, with `weeks_unemployed`.
 
 ## License
 

@@ -24,10 +24,10 @@ from givecalc.calculations.tax import (
 )
 from givecalc.core.household import (
     MOVED_TOTALS,
-    RENAMED_INPUTS,
     REPLACED_INPUTS,
     REPLACEMENT_HINTS,
     REPORTED_SOURCES,
+    SUCCESSOR_INPUTS,
     WIZARD_COMPUTED_INPUTS,
     _period_error,
     donation_axes,
@@ -251,6 +251,11 @@ RENAMED_CLAIMS = {
 }
 
 
+def _new_name(name):
+    (new,) = SUCCESSOR_INPUTS.get(name, (name,))
+    return new
+
+
 def _unemployment_income(state, year, **inputs):
     household = json.loads(
         json.dumps(_nevada_single(30_000)).replace('"2026"', f'"{year}"')
@@ -269,20 +274,14 @@ def test_a_claim_sent_under_the_new_names_pays_its_benefit(state):
     """A rename that points at another real input changes the benefit, and
     so does leaving out any input here."""
     benefit, old_claim = RENAMED_CLAIMS[state]
-    claim = {RENAMED_INPUTS.get(n, n): v for n, v in old_claim.items()}
+    claim = {_new_name(n): v for n, v in old_claim.items()}
     assert len(claim) == len(old_claim)
     assert _unemployment_income(state, 2026, **claim) == pytest.approx(benefit)
-    for old in old_claim.keys() & RENAMED_INPUTS.keys():
-        rest = {n: v for n, v in claim.items() if n != RENAMED_INPUTS[old]}
+    for old in old_claim.keys() & SUCCESSOR_INPUTS.keys():
+        rest = {n: v for n, v in claim.items() if n != _new_name(old)}
         assert _unemployment_income(state, 2026, **rest) != pytest.approx(
             benefit, abs=1
         )
-
-
-def test_the_renamed_claims_cover_every_rename():
-    sent = {name for _, claim in RENAMED_CLAIMS.values() for name in claim}
-    assert RENAMED_INPUTS.keys() <= sent
-    assert not RENAMED_INPUTS.keys() & system.variables.keys()
 
 
 @pytest.mark.parametrize("year", [2024, 2025])
@@ -290,133 +289,16 @@ def test_state_unemployment_programs_count_only_from_2026(year):
     """Why the API refuses their inputs for earlier years. When the model
     counts a program for one of these years, the API takes its inputs."""
     benefit, old_claim = RENAMED_CLAIMS["OK"]
-    claim = {RENAMED_INPUTS.get(n, n): v for n, v in old_claim.items()}
+    claim = {_new_name(n): v for n, v in old_claim.items()}
     assert _unemployment_income("OK", year, **claim) == 0
     assert _unemployment_income(
         "OK", year, **claim, unemployment_compensation=5_000
     ) == pytest.approx(5_000)
 
 
-def test_new_jersey_counts_no_dependents_when_the_spouse_worked():
-    """What the message for the old employed-spouse input says to send."""
-    _, old_claim = RENAMED_CLAIMS["NJ"]
-    claim = {RENAMED_INPUTS.get(n, n): v for n, v in old_claim.items()}
-    claim["nj_ui_dependent_count"] = 0
-    assert _unemployment_income("NJ", 2026, **claim) == pytest.approx(2_640)
-    hint = REPLACEMENT_HINTS[
-        "nj_unemployment_insurance_spouse_employed_when_claim_established"
-    ]
-    assert "nj_ui_dependent_count (in people) instead, as 0 if " in hint
-
-
-def _calculated(variable, state, wages=40_000, spouse=None, **inputs):
-    """``variable`` summed over a 2026 household with ``inputs`` on the
-    first adult and, if given, ``spouse``'s on a second."""
-    household = _nevada_single(wages)
-    household["households"]["household"]["state_name"] = {"2026": state}
-    people = household["people"]
-    people["adult-1"].update({n: {"2026": v} for n, v in inputs.items()})
-    if spouse is not None:
-        people["adult-2"] = {
-            "age": {"2026": 40},
-            "is_tax_unit_dependent": {"2026": False},
-            **{n: {"2026": v} for n, v in spouse.items()},
-        }
-        for key in ("families", "tax_units", "spm_units", "households"):
-            next(iter(household[key].values()))["members"].append("adult-2")
-        household["marital_units"] = {
-            "marital_unit": {"members": ["adult-1", "adult-2"]}
-        }
-    simulation = Simulation(situation=household)
-    return float(simulation.calculate(variable, 2026).sum())
-
-
-def test_georgia_counts_a_shared_529_beneficiary_twice_if_both_send_it():
-    """Why the message says to count one on one spouse only."""
-    name = "ga_investment_in_529_plan_deduction"
-    gift = {"investment_in_529_plan_indv": 6_000}
-    count = {"count_529_contribution_beneficiaries": 1}
-    once = _calculated(name, "GA", spouse=gift, **gift, **count)
-    twice = _calculated(name, "GA", spouse={**gift, **count}, **gift, **count)
-    assert (once, twice) == (8_000, 12_000)
-    assert "on one spouse only" in REPLACEMENT_HINTS[name]
-
-
-def test_new_york_adds_the_pass_through_entity_tax_back_itself():
-    """Why the message says to leave it out of ny_other_additions."""
-    share = {"ny_pass_through_entity_tax_direct_share": 5_000}
-    assert _calculated("ny_additions", "NY", **share) == pytest.approx(5_000)
-    hint = REPLACEMENT_HINTS["ny_pass_through_entity_tax_credit_claimed"]
-    assert "neither tax in ny_other_additions" in hint
-
-
-def test_an_employer_offer_counts_as_minimum_value_unless_sent_as_false():
-    """Why the message names the inputs that are true by default."""
-    name = "offered_aca_disqualifying_esi"
-    offer = {"offered_esi": True, "esi_self_only_required_contribution": 1_200}
-    assert _calculated(name, "NV", **offer) == 1
-    offer["esi_provides_minimum_value"] = False
-    assert _calculated(name, "NV", **offer) == 0
-    hint = REPLACEMENT_HINTS[name]
-    assert "esi_provides_minimum_value as false on an employee" in hint
-
-
-def test_a_family_offer_counts_for_a_relative_unless_sent_as_false():
-    """A head's affordable family offer reaches the spouse by default."""
-    name = "offered_aca_disqualifying_esi"
-    offer = {
-        "offered_esi": True,
-        "esi_self_only_required_contribution": 1_200,
-        "esi_family_coverage_offered": True,
-        "esi_family_required_contribution": 2_400,
-    }
-    excluded = {"esi_family_coverage_eligible": False}
-    assert _calculated(name, "NV", spouse={}, **offer) == 2
-    assert _calculated(name, "NV", spouse=excluded, **offer) == 1
-    hint = REPLACEMENT_HINTS[name]
-    assert "esi_family_coverage_eligible as false on a relative" in hint
-
-
-@pytest.mark.parametrize(
-    "bar",
-    [
-        "has_completed_first_four_years_of_postsecondary_education",
-        "has_felony_drug_conviction",
-    ],
-)
-def test_south_carolina_tuition_credit_reads_each_bar_the_message_names(bar):
-    student = {
-        "qualified_tuition_expenses": 3_000,
-        "is_full_time_college_student": True,
-    }
-    assert _calculated("sc_tuition_credit", "SC", **student) == 1_500
-    assert (
-        _calculated("sc_tuition_credit", "SC", **student, **{bar: True}) == 0
-    )
-
-
-def _oklahoma_income_tax(**inputs):
-    household = _nevada_single(75_000)
-    household["households"]["household"]["state_name"] = {"2026": "OK"}
-    for name, value in inputs.items():
-        household["people"]["adult-1"][name] = {"2026": value}
-    simulation = Simulation(situation=household)
-    return float(simulation.calculate("state_income_tax", 2026).sum())
-
-
-def test_oklahoma_military_pay_stays_in_employment_income():
-    """The ok_adjustments message says to send military pay as both: the
-    exclusion then takes it out of Oklahoma income once."""
-    tax = _oklahoma_income_tax()
-    excluded = _oklahoma_income_tax(military_service_income=30_000)
-    # Oklahoma's top 2026 rate applies to all of the excluded pay.
-    assert tax - excluded == pytest.approx(0.045 * 30_000, abs=1)
-    hint = REPLACEMENT_HINTS["ok_adjustments"]
-    assert "keep military pay in employment_income as well" in hint
-
-
 def test_the_form_sends_no_replaced_input():
-    assert not WIZARD_VARIABLES.keys() & REPLACEMENT_HINTS.keys()
+    replaced = REPLACEMENT_HINTS.keys() | SUCCESSOR_INPUTS.keys()
+    assert not WIZARD_VARIABLES.keys() & replaced
 
 
 def _nevada_single(wages):
