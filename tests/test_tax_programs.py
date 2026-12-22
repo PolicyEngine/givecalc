@@ -1079,16 +1079,13 @@ def test_dc_leaves_out_the_federal_cut_for_the_top_bracket(filers):
     assert phase_out.rate == 0.05
     assert phase_out.start.SINGLE == phase_out.start.JOINT == 200_000
     assert phase_out.start.SEPARATE == 100_000
-    says(
-        "DC",
-        "From 2026, DC law also follows a federal rule that trims itemized "
-        "deductions for filers in the top federal tax bracket.",
-    )
     irs = system.parameters("2026-01-01").gov.irs
     top = irs.income.bracket.thresholds["6"]
     assert irs.income.bracket.rates["7"] == 0.37
     says(
         "DC",
+        "From 2026, DC law also follows a federal rule that trims itemized "
+        "deductions for filers in the top federal tax bracket. "
         "GiveCalc does not apply that rule to DC tax, so it can overstate DC "
         f"savings for filers with federal AGI above ${top.SINGLE:,.0f} "
         f"(${top.JOINT:,.0f} for joint filers, ${top.SEPARATE:,.0f} for "
@@ -1535,7 +1532,9 @@ def test_every_sentence_is_checked(request):
     Keep this test last. It needs every other test here to have run.
     """
     options = request.config.option
-    part = options.keyword or options.markexpr or options.lf
+    # `lf` is missing when pytest's cache plugin is off.
+    last_failed = getattr(options, "lf", False)
+    part = options.keyword or options.markexpr or last_failed
     if part or any("::" in arg for arg in request.config.args):
         pytest.skip("only some of the tests here ran")
     entries = {**SITE_STATES, "US": SITE_FEDERAL[0]}
