@@ -39,7 +39,7 @@ describe("applySearchParams", () => {
     const names = get.mock.calls.map(([name]) => name);
     get.mockRestore();
     expect(names).toContain("children");
-    for (const name of names) expect(`#${name}=1`).toMatch(HOUSEHOLD);
+    expect(HOUSEHOLD).toEqual(expect.arrayContaining(names));
   });
 
   it.each([
