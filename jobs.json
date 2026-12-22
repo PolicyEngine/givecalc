@@ -1,50 +1,32 @@
 [
  {
-  "name": "uk-usonly",
-  "cmd": "python $RUNS/scripts/uk-measure.py $OUT/uk-measure-usonly.json",
-  "minutes": 45,
-  "ref": "3ae70a6278692ea2414ff6a08e0d1d8188bd98e1"
+  "name": "descriptions-tests",
+  "ref": "b904e12ecada0f516996644715c403d93b1f9320",
+  "cmd": "pytest tests/test_tax_programs.py -q --durations=10",
+  "minutes": 45
  },
  {
-  "name": "memory-usonly",
-  "cmd": "python $RUNS/scripts/tests_mem.py $OUT/tests-mem-usonly.json 4",
-  "minutes": 45,
-  "ref": "3ae70a6278692ea2414ff6a08e0d1d8188bd98e1"
+  "name": "inputs-tests-old",
+  "ref": "ea45a8df59c104b0e6d1459510a5e14c5c3cb4b3",
+  "cmd": "pytest tests/test_household_payload.py tests/test_model_contract.py -q --durations=10",
+  "minutes": 45
  },
  {
-  "name": "leak-uk-usonly",
-  "cmd": "python $RUNS/scripts/leak.py uk 60 $OUT/leak-uk-usonly.json",
-  "minutes": 40,
-  "ref": "3ae70a6278692ea2414ff6a08e0d1d8188bd98e1"
+  "name": "inputs-tests-new",
+  "ref": "137b723a0a17c05c1cf84c632fcf6452e227de6a",
+  "cmd": "pytest tests/test_household_payload.py tests/test_model_contract.py -q --durations=10",
+  "minutes": 45
  },
  {
-  "name": "repro-usonly",
-  "cmd": "python $RUNS/scripts/tests_repro.py $OUT/tests-repro-usonly.json",
-  "minutes": 30,
-  "ref": "3ae70a6278692ea2414ff6a08e0d1d8188bd98e1"
+  "name": "inputs-effects-old",
+  "ref": "ea45a8df59c104b0e6d1459510a5e14c5c3cb4b3",
+  "cmd": "python $RUNS/scripts/inputs-effects.py old",
+  "minutes": 45
  },
  {
-  "name": "api-0",
-  "cmd": "SHARD=0/4 python $RUNS/scripts/numbers-run.py",
-  "minutes": 60,
-  "ref": "3ae70a6278692ea2414ff6a08e0d1d8188bd98e1"
- },
- {
-  "name": "api-1",
-  "cmd": "SHARD=1/4 python $RUNS/scripts/numbers-run.py",
-  "minutes": 60,
-  "ref": "3ae70a6278692ea2414ff6a08e0d1d8188bd98e1"
- },
- {
-  "name": "api-2",
-  "cmd": "SHARD=2/4 python $RUNS/scripts/numbers-run.py",
-  "minutes": 60,
-  "ref": "3ae70a6278692ea2414ff6a08e0d1d8188bd98e1"
- },
- {
-  "name": "api-3",
-  "cmd": "SHARD=3/4 python $RUNS/scripts/numbers-run.py",
-  "minutes": 60,
-  "ref": "3ae70a6278692ea2414ff6a08e0d1d8188bd98e1"
+  "name": "inputs-effects-new",
+  "ref": "137b723a0a17c05c1cf84c632fcf6452e227de6a",
+  "cmd": "python $RUNS/scripts/inputs-effects.py new",
+  "minutes": 45
  }
 ]
