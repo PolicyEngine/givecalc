@@ -12,7 +12,7 @@ GiveCalc helps donors understand the true cost of their charitable contributions
 - Support for all 50 states + DC (including NYC local taxes)
 - Interactive charts showing tax impact across donation levels
 
-GiveCalc leaves out state tax credits that depend on which charity you give to, such as Arizona's and Mississippi's. The site's FAQ lists everything it leaves out.
+GiveCalc leaves out state tax credits and deductions that depend on which charity or fund you give to, such as Arizona's and Mississippi's credits. (An API caller can report gifts that earn those two credits as inputs in the `household` payload. The credit then lowers net tax with and without the donation, so it is not part of the savings.) The exception is Washington's capital gains tax deduction, which it includes, assuming the gifts qualify. The site's FAQ lists the main things it leaves out, and some states' descriptions name others.
 
 ## Architecture
 
@@ -191,9 +191,8 @@ without an age keeps the model's default).
 The older fields (`income`, `state_code`, `is_married`, `num_children`,
 `in_nyc`, `deductions`) still work in place of `household`.
 
-A value for an input that policyengine-us has replaced gets a 422 that names
-what to send instead. policyengine-us replaced 22 inputs the API accepted at
-2.49.2: the additions totals of 16 states, which now add each state's other
+A value for one of these 22 inputs, which policyengine-us replaced after
+2.49.2, gets a 422 that names what to send instead: the additions totals of 16 states, which now add each state's other
 additions input (send `ny_other_additions`, not `ny_additions`); five state
 inputs it removed for new ones (such as `il_schedule_m_additions`, now
 `il_other_additions`); and Ohio's uniformed services retirement income
