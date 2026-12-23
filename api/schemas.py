@@ -3,7 +3,13 @@
 from datetime import date
 from typing import Annotated, Any, Optional
 
-from pydantic import AfterValidator, BaseModel, Field, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    model_validator,
+)
 
 from givecalc.core.household import MAX_ABS_VALUE, household_errors
 
@@ -31,7 +37,13 @@ def _check_year(year: int) -> int:
 TaxYear = Annotated[int, Field(ge=MIN_YEAR), AfterValidator(_check_year)]
 
 
-class IncomeInput(BaseModel):
+class RequestModel(BaseModel):
+    """A request body, or part of one, whose numbers must be finite."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
+
+
+class IncomeInput(RequestModel):
     """Income sources input."""
 
     wages_and_salaries: float = Field(
@@ -58,7 +70,7 @@ class IncomeInput(BaseModel):
     )
 
 
-class DeductionsInput(BaseModel):
+class DeductionsInput(RequestModel):
     """Itemized deductions input."""
 
     mortgage_interest: float = Field(
@@ -85,7 +97,7 @@ LEGACY_FIELDS = frozenset(
 )
 
 
-class USHouseholdInputs(BaseModel):
+class USHouseholdInputs(RequestModel):
     """A US household, as the wizard's V1 payload or as legacy fields.
 
     ``household`` is the output of policyengine-household-wizard's
@@ -299,7 +311,7 @@ class TaxProgramsResponse(BaseModel):
 # UK-specific schemas
 
 
-class UKIncomeInput(BaseModel):
+class UKIncomeInput(RequestModel):
     """UK income sources input."""
 
     employment_income: float = Field(
@@ -324,7 +336,7 @@ class UKRegionsResponse(BaseModel):
     regions: list[UKRegionInfo]
 
 
-class UKCalculateRequest(BaseModel):
+class UKCalculateRequest(RequestModel):
     """Request body for UK donation calculation."""
 
     income: UKIncomeInput = Field(..., description="Income sources")
