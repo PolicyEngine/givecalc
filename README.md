@@ -220,7 +220,8 @@ benefits received in the year as `unemployment_compensation` instead, with
 `weeks_unemployed`. A 2025 request to `/api/savings` with `bunching` also
 models 2026, so it takes them, and they count in 2026 only. Where a person also
 has a nonzero `unemployment_compensation`, policyengine-us uses that amount
-instead of working out a state benefit.
+instead of working out a state benefit. `bunching` moves that amount to 2026
+too, so it is used in both years.
 
 ## License
 
