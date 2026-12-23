@@ -354,7 +354,10 @@ def _record_errors(
             )
         elif problem := _period_error(variable, year):
             errors.append(f"{where}: {name} {problem}")
-        elif _is_uncounted_benefit_input(name, years):
+        elif values != {
+            year: variable.default_value
+        } and _is_uncounted_benefit_input(name, years):
+            # The default is what the model reads when the input is left out.
             errors.append(
                 f"{where}: {name} does not count in {year}"
                 + _send(REPORTED_BENEFITS)

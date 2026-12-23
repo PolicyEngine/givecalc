@@ -1034,6 +1034,29 @@ def test_takes_unemployment_program_inputs_only_from_2026(year):
             assert said_to_send(error) == REPORT_BENEFITS
 
 
+def test_takes_an_uncounted_unemployment_input_at_its_default():
+    """A default says the same as leaving the input out, so a client that
+    always sends one is not refused; its type is still checked."""
+    for name in [*state_unemployment_inputs(), BENEFIT_YEAR_START]:
+        variable = system.variables[name]
+        for year in YEARS:
+            household = single_in(year)
+            record = household["people"]["adult-1"]
+            record[name] = {str(year): variable.default_value}
+            assert household_errors(household, year) == []
+            record[name] = {str(year): None}
+            assert household_errors(household, year)
+            record[name] = {str(year + 1): variable.default_value}
+            assert household_errors(household, year)
+    for name, wrong in {
+        "ny_ui_base_period_wages": False,
+        "ct_ui_in_loco_parentis_claimant_id": 0,
+    }.items():
+        household = single_in(2025)
+        household["people"]["adult-1"][name] = {"2025": wrong}
+        assert household_errors(household, 2025), name
+
+
 def test_bunching_takes_the_inputs_that_count_next_year():
     """A bunching request also models the next year, so it takes the inputs
     if either year counts them, and names their successors for old ones."""
