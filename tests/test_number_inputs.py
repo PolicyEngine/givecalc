@@ -7,7 +7,7 @@ them.
 Invariants:
 - Every declared number field of every request body refuses text that isn't a
   number, refuses infinity and NaN, written as text or as a JSON number, and
-  refuses numbers above ``MAX_ABS_VALUE``.
+  refuses numbers above its documented limit, which it takes.
 - Text passes for a household variable only if the variable holds text, or
   names one of an enum's values.
 - Text anywhere a household value goes is refused, whatever its nesting.
@@ -35,7 +35,6 @@ from policyengine_us.system import system  # noqa: E402
 
 import api.main as main  # noqa: E402
 from givecalc.core.household import (  # noqa: E402
-    MAX_ABS_VALUE,
     _type_error,
     household_errors,
 )
@@ -44,9 +43,14 @@ client = TestClient(main.app)
 
 NOT_NUMBERS = ["abc", "12 apples", "1,200", "", " ", "nan", "inf", "-inf"]
 NOT_FINITE = [math.inf, -math.inf, math.nan, "Infinity", "1e999"]
-TOO_LARGE = [math.nextafter(MAX_ABS_VALUE, math.inf), 1e40, 1e308, "1e308"]
-# Fields with a lower limit of their own.
-LOWER_LIMITS = {"wages_and_salaries", "employment_income", "num_children"}
+TOO_LARGE = [1_000_000_001, 1e40, 1e308, "1e308"]
+# The limits the README gives, written out so that a change to one shows here.
+LIMIT = 1_000_000_000
+LOWER_LIMITS = {
+    "wages_and_salaries": 10_000_000,
+    "employment_income": 10_000_000,
+    "num_children": 20,
+}
 
 HOUSEHOLD = json.loads(
     (Path(__file__).parent / "fixtures" / "wizard_households.json").read_text()
@@ -158,8 +162,12 @@ def test_number_fields_take_only_numbers_within_limits(endpoint, path):
             request = getattr(request, key)
         assert request == number and not isinstance(request, str)
 
-    if path[-1] not in LOWER_LIMITS | {"year"}:
-        model.model_validate(with_field(body, path, MAX_ABS_VALUE))
+    if path != ("year",):
+        limit = LOWER_LIMITS.get(path[-1], LIMIT)
+        model.model_validate(with_field(body, path, limit))
+        with pytest.raises(ValidationError) as refusal:
+            model.model_validate(with_field(body, path, limit + 1))
+        assert {error["loc"] for error in refusal.value.errors()} == {path}
 
 
 @pytest.mark.parametrize("text", NOT_NUMBERS)
@@ -198,6 +206,16 @@ def test_household_refuses_text_for_a_number(place, text):
 
     donor["age"] = {"2026": 40}
     assert household_errors(household, 2026) == []
+
+
+def test_household_amounts_have_the_same_limit():
+    household = copy.deepcopy(HOUSEHOLD)
+    donor = next(iter(household["people"].values()))
+    donor["employment_income"] = {"2026": LIMIT}
+    assert household_errors(household, 2026) == []
+
+    donor["employment_income"] = {"2026": LIMIT + 1}
+    assert household_errors(household, 2026)
 
 
 @pytest.mark.parametrize(
