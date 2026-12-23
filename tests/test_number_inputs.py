@@ -1,17 +1,18 @@
-"""Every number a request carries must be a finite number.
+"""Every declared number in a request must be a finite number.
 
 Nothing here runs a simulation: request bodies are checked by their schemas
 and ``household_errors``, and the endpoint test replaces what comes after
 them.
 
 Invariants:
-- Every number field of every request body refuses text that isn't a number,
-  and refuses infinity and NaN, written as text or as a JSON number.
+- Every declared number field of every request body refuses text that isn't a
+  number, and refuses infinity and NaN, written as text or as a JSON number.
 - Text passes for a household variable only if the variable holds text, or
   names one of an enum's values.
 - Text anywhere a household value goes is refused, whatever its nesting.
 - Numbers, and in the typed fields text that writes one, still pass.
-- Each calculation endpoint answers 422, before it builds a situation.
+- Each calculation endpoint answers 422, naming the field, before it builds a
+  situation.
 """
 
 import copy
@@ -161,8 +162,11 @@ def test_only_text_variables_take_text(text):
         if _type_error(variable, text) is None
     }
     for name in takes_text:
-        value_type = system.variables[name].value_type
-        assert value_type is str or issubclass(value_type, Enum), name
+        variable = system.variables[name]
+        if issubclass(variable.value_type, Enum):
+            assert text in variable.possible_values.__members__, name
+        else:
+            assert variable.value_type is str, name
 
 
 @pytest.mark.parametrize("text", NOT_NUMBERS)
@@ -222,4 +226,9 @@ def test_endpoints_answer_422_before_a_situation(
     )
 
     assert response.status_code == 422, response.text
-    assert response.json()["detail"]
+    (error,) = response.json()["detail"]
+    if path[0] == "household":
+        assert error["loc"] == ["body"]
+        assert ".".join(path[1:-1]) in error["msg"]
+    else:
+        assert error["loc"] == ["body", *path]
