@@ -29,6 +29,7 @@ person.
 
 import copy
 import math
+import re
 from enum import Enum
 
 from policyengine_us import Simulation
@@ -136,6 +137,102 @@ if "form_4972_lumpsum_distributions" in (
         "ok_additions"
     ] += ", with form_4972_lumpsum_distributions reported separately"
 
+# Inputs the API accepted at policyengine-us 2.156.4 that later releases
+# renamed, removed or now compute, with the inputs that carry the same facts
+# now; empty if none does. This says where a fact goes, not what amount to
+# enter: many of the new inputs count something slightly different, and their
+# definitions in policyengine-us say what.
+SUCCESSOR_INPUTS = {
+    "al_ui_quarters_with_wages": (
+        "al_ui_base_period_wages",
+        "al_ui_high_quarter_wages",
+        "al_ui_second_high_quarter_wages",
+    ),
+    "al_ui_weekly_earnings": ("al_ui_gross_weekly_earnings",),
+    "average_home_energy_use_in_state": (),
+    "co_ccap_is_in_entry_process": (),
+    "co_ccap_is_in_re_determination_process": (),
+    "ga_investment_in_529_plan_deduction": (
+        "investment_in_529_plan_indv",
+        "count_529_contribution_beneficiaries",
+    ),
+    "mt_federal_itemized_personal_property_taxes": (
+        "personal_property_taxes",
+    ),
+    "nj_non_refundable_credits": (),
+    "nj_unemployment_insurance_base_period_wages": (
+        "nj_ui_base_period_wages",
+    ),
+    "nj_unemployment_insurance_base_period_weeks": ("nj_ui_base_weeks",),
+    "nj_unemployment_insurance_qualifying_dependents": (
+        "nj_ui_dependent_count",
+    ),
+    "nj_unemployment_insurance_spouse_employed_when_claim_established": (
+        "nj_ui_dependent_count",
+    ),
+    "nj_unemployment_insurance_weekly_gross_wages": (
+        "nj_ui_gross_weekly_earnings",
+    ),
+    "nj_unemployment_insurance_weeks_claimed": ("weeks_unemployed",),
+    "nj_unemployment_insurance_working_less_than_full_time": (
+        "weeks_unemployed",
+    ),
+    "ny_pass_through_entity_tax_credit_claimed": (
+        "ny_pass_through_entity_tax_direct_share",
+        "nyc_pass_through_entity_tax_direct_share",
+    ),
+    "ny_ui_weekly_hours_worked": ("ny_ui_gross_weekly_earnings",),
+    "offered_aca_disqualifying_esi": (
+        "offered_esi",
+        "esi_self_only_required_contribution",
+        "esi_provides_minimum_value",
+        "esi_family_coverage_offered",
+        "esi_family_required_contribution",
+        "esi_family_coverage_eligible",
+    ),
+    "ok_adjustments": (
+        "ok_other_adjustments",
+        "military_service_income",
+        "csrs_retirement_pay",
+        "investment_in_529_plan_indv",
+    ),
+    "ok_ui_base_period_total_wages": ("ok_ui_base_period_wages",),
+    "ok_ui_high_quarter_total_wages": ("ok_ui_high_quarter_wages",),
+    "pa_uc_base_year_wages": ("pa_ui_base_period_wages",),
+    "pa_uc_credit_weeks": ("pa_ui_credit_weeks",),
+    "pa_uc_gross_weekly_earnings": ("pa_ui_gross_weekly_earnings",),
+    "pa_uc_highest_quarter_wages": ("pa_ui_high_quarter_wages",),
+    "pell_grant_dependent_available_income": (),
+    "pell_grant_dependent_other_allowances": (
+        "pell_grant_dependent_income_tax_paid",
+    ),
+    "pell_grant_head_allowances": (),
+    "pell_grant_primary_income": (),
+    "sc_tuition_credit": (
+        "qualified_tuition_expenses",
+        "is_full_time_college_student",
+        "has_completed_first_four_years_of_postsecondary_education",
+        "has_felony_drug_conviction",
+    ),
+    "sc_tuition_credit_eligible": (
+        "is_full_time_college_student",
+        "has_completed_first_four_years_of_postsecondary_education",
+        "has_felony_drug_conviction",
+    ),
+    "tax_unit_income_ami_ratio": ("county_fips",),
+    "tuition_and_fees": ("qualified_tuition_expenses",),
+    "ut_ui_weekly_hours_worked": ("weeks_unemployed",),
+    "ut_ui_weeks_unemployed": ("weeks_unemployed",),
+}
+
+# An input to a state's unemployment insurance program, under its current or
+# an earlier name, such as ny_ui_base_period_wages or pa_uc_credit_weeks.
+UNEMPLOYMENT_INPUT = re.compile(r"([a-z]{2})_(ui|uc|unemployment_insurance)_")
+# The one such input that names no state.
+BENEFIT_YEAR_START = "unemployment_insurance_benefit_year_start_day"
+# What policyengine-us counts for a year in which it leaves those programs out.
+REPORTED_BENEFITS = ("unemployment_compensation", "weeks_unemployed")
+
 # policyengine-us's Simulation stores each of these totals on the input
 # beside it. For wages, self-employment income and capital gains it now does
 # so person by person, and a person's total wins over their own input. A
@@ -226,8 +323,11 @@ def _values_errors(where: str, name: str, values, year: str) -> list:
 
 
 def _record_errors(
-    where: str, record: dict, entity: str, year: str, skip=()
+    where: str, record: dict, entity: str, years: tuple, skip=()
 ) -> list:
+    """Problems with one record, whose values are keyed by the first of the
+    ``years`` the request models."""
+    year = years[0]
     errors = []
     for name, values in record.items():
         if name in skip:
@@ -236,7 +336,7 @@ def _record_errors(
         if variable is None:
             errors.append(
                 f"{where}: {name} is not a policyengine-us variable"
-                + _replacement_hint(name)
+                + _replacement_hint(name, years)
             )
         elif name == DONATION_VARIABLE:
             errors.append(f"{where}: {name} is set from donation_amount")
@@ -250,20 +350,71 @@ def _record_errors(
         ):
             errors.append(
                 f"{where}: {name} is computed by policyengine-us"
-                + _replacement_hint(name)
+                + _replacement_hint(name, years)
             )
         elif problem := _period_error(variable, year):
             errors.append(f"{where}: {name} {problem}")
+        elif values != {
+            year: variable.default_value
+        } and _is_uncounted_benefit_input(name, years):
+            # The default is what the model reads when the input is left out.
+            errors.append(
+                f"{where}: {name} does not count in {year}"
+                + _send(REPORTED_BENEFITS)
+            )
         else:
             errors.extend(_values_errors(where, name, values, year))
     return errors
 
 
-def _replacement_hint(name: str) -> str:
-    """What to send instead of ``name``, for an input policyengine-us
-    replaced; empty for any other name."""
-    hint = REPLACEMENT_HINTS.get(name)
-    return f"; {hint}" if hint else ""
+def _is_uncounted_benefit_input(name: str, years: tuple) -> bool:
+    """Whether ``name`` feeds a state unemployment insurance program that
+    policyengine-us leaves out of income in all of ``years``.
+
+    It counts no state's program before 2026, so a value sent for 2024 or
+    2025 would change nothing, unless the request also models 2026.
+    """
+    match = UNEMPLOYMENT_INPUT.match(name)
+    if match is None and name != BENEFIT_YEAR_START:
+        return False
+    counted = {
+        program
+        for year in years
+        for program in system.parameters(
+            f"{year}-01-01"
+        ).gov.states.household.modeled_state_unemployment_compensation
+    }
+    return f"{match[1]}_ui" not in counted if match else not counted
+
+
+def _replacement_hint(name: str, years: tuple) -> str:
+    """What to send instead of ``name`` in a request that models ``years``,
+    for an input policyengine-us replaced; empty for any other name."""
+    if name in REPLACEMENT_HINTS:
+        return f"; {REPLACEMENT_HINTS[name]}"
+    if name not in SUCCESSOR_INPUTS:
+        return ""
+    if _is_uncounted_benefit_input(name, years):
+        return _send(REPORTED_BENEFITS)
+    return _send(SUCCESSOR_INPUTS[name])
+
+
+def _send(names: tuple) -> str:
+    """Say to send ``names``, each with the collection its record is in."""
+    if not names:
+        return "; leave it out, since no input replaces it"
+    places = {entity: key for key, entity in GROUP_ENTITIES.items()}
+    by_place = {}
+    for name in names:
+        place = places.get(system.variables[name].entity.key, "people")
+        by_place.setdefault(place, []).append(name)
+    listed = "; ".join(
+        f"{', '.join(group)} (in {place})" for place, group in by_place.items()
+    )
+    return (
+        f"; send instead: {listed}. The amounts may differ, so check each "
+        "definition in policyengine-us"
+    )
 
 
 def _period_error(variable, year: str):
@@ -323,15 +474,18 @@ def _filer_errors(household: dict) -> list:
     return []
 
 
-def household_errors(household, year: int) -> list:
+def household_errors(
+    household, year: int, also_next_year: bool = False
+) -> list:
     """Problems with a V1 household for ``year``; empty when it is usable.
 
-    The first person is the donor. Returns a list of messages for any JSON
-    value and never raises.
+    ``also_next_year`` says the request models the next year too, from the
+    same values. The first person is the donor. Returns a list of messages
+    for any JSON value and never raises.
     """
     if not isinstance(household, dict):
         return ["household must be an object"]
-    year_key = str(year)
+    years = (str(year), str(year + 1)) if also_next_year else (str(year),)
     allowed = {"people", *GROUP_ENTITIES}
     errors = [
         f"household.{key} is not a PolicyEngine US entity collection"
@@ -348,7 +502,7 @@ def household_errors(household, year: int) -> list:
             errors.append(f"people.{person_id} must be an object")
             continue
         errors.extend(
-            _record_errors(f"people.{person_id}", record, "person", year_key)
+            _record_errors(f"people.{person_id}", record, "person", years)
         )
     records = [r for r in people.values() if isinstance(r, dict)]
     for total, component in MOVED_TOTALS.items():
@@ -396,9 +550,7 @@ def household_errors(household, year: int) -> list:
             if collection == "marital_units" and not 1 <= len(members) <= 2:
                 errors.append(f"{where} must hold one or two people")
             errors.extend(
-                _record_errors(
-                    where, record, entity, year_key, skip=("members",)
-                )
+                _record_errors(where, record, entity, years, skip=("members",))
             )
         if len(seen) != len(set(seen)):
             errors.append(f"household.{collection} repeats a person")

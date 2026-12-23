@@ -7,6 +7,7 @@ silently.
 """
 
 import copy
+import json
 import re
 from operator import attrgetter
 
@@ -26,6 +27,7 @@ from givecalc.core.household import (
     REPLACED_INPUTS,
     REPLACEMENT_HINTS,
     REPORTED_SOURCES,
+    SUCCESSOR_INPUTS,
     WIZARD_COMPUTED_INPUTS,
     _period_error,
     donation_axes,
@@ -201,6 +203,102 @@ def test_ohio_computes_its_uniformed_services_deduction_from_military_pay(
         "oh_uniformed_services_retirement_income_deduction", 2026
     )
     assert float(deduction.sum()) == pytest.approx(20_000)
+
+
+# One claim per state whose inputs were renamed, under the old names where
+# they changed, and its 2026 benefit: ten paid weeks after a waiting week,
+# or in New Jersey, which has none, eleven.
+RENAMED_CLAIMS = {
+    # (7,500 + 7,000) / 2 / 26 is above the $275 maximum; a third of it is
+    # disregarded: 275 - (200 - 91.67), rounded up.
+    "AL": (
+        1_670,
+        {
+            "al_ui_base_period_wages": 26_000,
+            "al_ui_high_quarter_wages": 7_500,
+            "al_ui_second_high_quarter_wages": 7_000,
+            "al_ui_weekly_earnings": 200,
+        },
+    ),
+    "NJ": (
+        3_278,
+        {
+            "nj_unemployment_insurance_base_period_wages": 30_000,
+            "nj_unemployment_insurance_base_period_weeks": 40,
+            "nj_unemployment_insurance_qualifying_dependents": 2,
+            "nj_unemployment_insurance_weekly_gross_wages": 300,
+        },
+    ),
+    # 9,000 / 23 a week, rounded down.
+    "OK": (
+        3_910,
+        {
+            "ok_ui_base_period_total_wages": 36_000,
+            "ok_ui_high_quarter_total_wages": 10_000,
+            "ok_ui_base_period_taxable_wages": 28_200,
+            "ok_ui_high_quarter_taxable_wages": 9_000,
+        },
+    ),
+    "PA": (
+        1_550,
+        {
+            "pa_uc_base_year_wages": 30_000,
+            "pa_uc_highest_quarter_wages": 9_000,
+            "pa_uc_credit_weeks": 30,
+            "pa_uc_gross_weekly_earnings": 300,
+        },
+    ),
+}
+
+
+def _new_name(name):
+    (new,) = SUCCESSOR_INPUTS.get(name, (name,))
+    return new
+
+
+def _unemployment_income(state, year, **inputs):
+    household = json.loads(
+        json.dumps(_nevada_single(30_000)).replace('"2026"', f'"{year}"')
+    )
+    household["households"]["household"]["state_name"] = {str(year): state}
+    for name, value in {"weeks_unemployed": 11, **inputs}.items():
+        household["people"]["adult-1"][name] = {str(year): value}
+    simulation = Simulation(situation=household)
+    return float(
+        simulation.calculate("total_unemployment_compensation", year).sum()
+    )
+
+
+@pytest.mark.parametrize("state", RENAMED_CLAIMS)
+def test_a_claim_sent_under_the_new_names_pays_its_benefit(state):
+    """A rename that points at another real input changes the benefit, and
+    so does leaving out any input here."""
+    benefit, old_claim = RENAMED_CLAIMS[state]
+    claim = {_new_name(n): v for n, v in old_claim.items()}
+    assert len(claim) == len(old_claim)
+    assert _unemployment_income(state, 2026, **claim) == pytest.approx(benefit)
+    for old in old_claim.keys() & SUCCESSOR_INPUTS.keys():
+        rest = {n: v for n, v in claim.items() if n != _new_name(old)}
+        assert _unemployment_income(state, 2026, **rest) != pytest.approx(
+            benefit, abs=1
+        )
+
+
+@pytest.mark.parametrize("year", [2024, 2025])
+def test_state_unemployment_programs_count_only_from_2026(year):
+    """Why the API refuses their inputs for earlier years. When the model
+    counts a program for one of these years, the API takes its inputs."""
+    benefit, old_claim = RENAMED_CLAIMS["OK"]
+    claim = {_new_name(n): v for n, v in old_claim.items()}
+    assert _unemployment_income("OK", year, **claim) == 0
+    assert _unemployment_income(
+        "OK", year, **claim, unemployment_compensation=5_000
+    ) == pytest.approx(5_000)
+
+
+def test_the_form_sends_no_replaced_input():
+    replaced = REPLACEMENT_HINTS.keys() | SUCCESSOR_INPUTS.keys()
+    assert not WIZARD_VARIABLES.keys() & replaced
 
 
 def _nevada_single(wages):

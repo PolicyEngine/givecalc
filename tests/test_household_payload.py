@@ -25,6 +25,7 @@ Invariants:
 """
 
 import copy
+import inspect
 import json
 import os
 import re
@@ -41,16 +42,20 @@ from policyengine_us import Simulation  # noqa: E402
 from policyengine_us.system import system  # noqa: E402
 
 from api.main import NEXT_DOLLARS, _printable, app  # noqa: E402
+from api.schemas import MIN_YEAR, max_year  # noqa: E402
 from api.simulations import clear_caches  # noqa: E402
 from givecalc import create_situation  # noqa: E402
 from givecalc.calculations.tax import calculate_donation_metrics  # noqa: E402
 from givecalc.core.household import (  # noqa: E402
+    BENEFIT_YEAR_START,
     DONATION_VARIABLE,
     GROUP_ENTITIES,
     MAX_PEOPLE,
     MOVED_TOTALS,
     REPLACED_INPUTS,
     REPLACEMENT_HINTS,
+    SUCCESSOR_INPUTS,
+    UNEMPLOYMENT_INPUT,
     _period_error,
     household_errors,
     household_gross_income,
@@ -738,14 +743,19 @@ OHIO_MILITARY_PAY = (
 COLLECTIONS = {entity: key for key, entity in GROUP_ENTITIES.items()}
 
 
-def with_value(household, name, entity):
-    """``household`` with ``name`` on the donor or on the donor's group."""
+def with_value(household, name, entity, year="2026", value=None):
+    """``household`` with ``name`` on the donor or on the donor's group, at
+    ``value`` or a value of its type."""
     record = (
         household["people"]["adult-1"]
         if entity == "person"
         else next(iter(household[COLLECTIONS[entity]].values()))
     )
-    record[name] = {"2026": 1_000}
+    variable = system.variables.get(name)
+    value_type = float if variable is None else variable.value_type
+    if value is None:
+        value = {bool: True, str: "01001"}.get(value_type, 1_000)
+    record[name] = {year: value}
 
 
 def entity_of(name):
@@ -765,7 +775,7 @@ def test_refuses_a_replaced_input_and_names_what_to_send(old):
     )
     assert len(errors) == 1, errors
     assert f": {old} is " in errors[0]
-    assert errors[0].endswith(f"; {REPLACEMENT_HINTS[old]}")
+    assert f"; {REPLACEMENT_HINTS[old]}" in errors[0]
     # Whole names: military_retirement_pay is also the start of
     # military_retirement_pay_survivors.
     assert all(re.search(rf"\b{name}\b", errors[0]) for name in replacements)
@@ -777,6 +787,328 @@ def test_refuses_a_replaced_input_and_names_what_to_send(old):
 def test_takes_what_a_replaced_input_refusal_names(name):
     household = mutated(lambda h: with_value(h, name, entity_of(name)))
     assert household_errors(household, 2026) == []
+
+
+# What each message must say to send and where, worked out from the formulas
+# and definitions at policyengine-us 2.239.23 rather than from the API's own
+# table; empty for an input to leave out.
+SEND_INSTEAD = {
+    "al_ui_quarters_with_wages": {
+        "people": {
+            "al_ui_base_period_wages",
+            "al_ui_high_quarter_wages",
+            "al_ui_second_high_quarter_wages",
+        }
+    },
+    "al_ui_weekly_earnings": {"people": {"al_ui_gross_weekly_earnings"}},
+    "average_home_energy_use_in_state": {},
+    "co_ccap_is_in_entry_process": {},
+    "co_ccap_is_in_re_determination_process": {},
+    "ga_investment_in_529_plan_deduction": {
+        "people": {
+            "investment_in_529_plan_indv",
+            "count_529_contribution_beneficiaries",
+        }
+    },
+    "mt_federal_itemized_personal_property_taxes": {
+        "tax_units": {"personal_property_taxes"}
+    },
+    "nj_non_refundable_credits": {},
+    "nj_unemployment_insurance_base_period_wages": {
+        "people": {"nj_ui_base_period_wages"}
+    },
+    "nj_unemployment_insurance_base_period_weeks": {
+        "people": {"nj_ui_base_weeks"}
+    },
+    "nj_unemployment_insurance_qualifying_dependents": {
+        "people": {"nj_ui_dependent_count"}
+    },
+    "nj_unemployment_insurance_spouse_employed_when_claim_established": {
+        "people": {"nj_ui_dependent_count"}
+    },
+    "nj_unemployment_insurance_weekly_gross_wages": {
+        "people": {"nj_ui_gross_weekly_earnings"}
+    },
+    "nj_unemployment_insurance_weeks_claimed": {
+        "people": {"weeks_unemployed"}
+    },
+    "nj_unemployment_insurance_working_less_than_full_time": {
+        "people": {"weeks_unemployed"}
+    },
+    "ny_pass_through_entity_tax_credit_claimed": {
+        "people": {
+            "ny_pass_through_entity_tax_direct_share",
+            "nyc_pass_through_entity_tax_direct_share",
+        }
+    },
+    "ny_ui_weekly_hours_worked": {"people": {"ny_ui_gross_weekly_earnings"}},
+    "offered_aca_disqualifying_esi": {
+        "people": {
+            "offered_esi",
+            "esi_self_only_required_contribution",
+            "esi_provides_minimum_value",
+            "esi_family_coverage_offered",
+            "esi_family_required_contribution",
+            "esi_family_coverage_eligible",
+        }
+    },
+    "ok_adjustments": {
+        "tax_units": {"ok_other_adjustments"},
+        "people": {
+            "military_service_income",
+            "csrs_retirement_pay",
+            "investment_in_529_plan_indv",
+        },
+    },
+    "ok_ui_base_period_total_wages": {"people": {"ok_ui_base_period_wages"}},
+    "ok_ui_high_quarter_total_wages": {"people": {"ok_ui_high_quarter_wages"}},
+    "pa_uc_base_year_wages": {"people": {"pa_ui_base_period_wages"}},
+    "pa_uc_credit_weeks": {"people": {"pa_ui_credit_weeks"}},
+    "pa_uc_gross_weekly_earnings": {"people": {"pa_ui_gross_weekly_earnings"}},
+    "pa_uc_highest_quarter_wages": {"people": {"pa_ui_high_quarter_wages"}},
+    "pell_grant_dependent_available_income": {},
+    "pell_grant_dependent_other_allowances": {
+        "people": {"pell_grant_dependent_income_tax_paid"}
+    },
+    "pell_grant_head_allowances": {},
+    "pell_grant_primary_income": {},
+    "sc_tuition_credit": {
+        "people": {
+            "qualified_tuition_expenses",
+            "is_full_time_college_student",
+            "has_completed_first_four_years_of_postsecondary_education",
+            "has_felony_drug_conviction",
+        }
+    },
+    "sc_tuition_credit_eligible": {
+        "people": {
+            "is_full_time_college_student",
+            "has_completed_first_four_years_of_postsecondary_education",
+            "has_felony_drug_conviction",
+        }
+    },
+    "tax_unit_income_ami_ratio": {"households": {"county_fips"}},
+    "tuition_and_fees": {"people": {"qualified_tuition_expenses"}},
+    "ut_ui_weekly_hours_worked": {"people": {"weeks_unemployed"}},
+    "ut_ui_weeks_unemployed": {"people": {"weeks_unemployed"}},
+}
+REPORT_BENEFITS = {"people": {"unemployment_compensation", "weeks_unemployed"}}
+YEARS = range(MIN_YEAR, max_year() + 1)
+# How callers sent the old inputs the model no longer has, where that was not
+# as a number on a person (from policyengine-us 2.156.4).
+OLD_SHAPES = {
+    "nj_unemployment_insurance_spouse_employed_when_claim_established": (
+        "person",
+        True,
+    ),
+    "nj_unemployment_insurance_working_less_than_full_time": ("person", True),
+    "tuition_and_fees": ("tax_unit", 3_000),
+}
+
+
+def test_the_expected_messages_cover_every_successor():
+    assert SEND_INSTEAD.keys() == SUCCESSOR_INPUTS.keys()
+
+
+def said_to_send(message):
+    """The inputs a message says to send, by the collection it names. Fails
+    on a message that says anything else."""
+    advice = re.fullmatch(
+        r"\w+\.[\w-]+: \w+ (?:is not a policyengine-us variable|is computed by "
+        r"policyengine-us|does not count in \d{4}); (.*)",
+        message,
+    )[1]
+    if advice == "leave it out, since no input replaces it":
+        return {}
+    sent = re.fullmatch(
+        r"send instead: (.*)\. The amounts may differ, so check each "
+        r"definition in policyengine-us",
+        advice,
+    )[1]
+    by_place = {}
+    for part in sent.split("; "):
+        names, place = re.fullmatch(
+            r"(\w+(?:, \w+)*) \(in (\w+)\)", part
+        ).groups()
+        assert place not in by_place, message
+        names = names.split(", ")
+        by_place[place] = set(names)
+        assert len(names) == len(by_place[place]), message
+    return by_place
+
+
+def test_said_to_send_fails_on_contradictory_advice():
+    where = "people.adult-1: old is not a policyengine-us variable"
+    end = ". The amounts may differ, so check each definition in "
+    end += "policyengine-us"
+    good = f"{where}; send instead: age (in people){end}"
+    assert said_to_send(good) == {"people": {"age"}}
+    for bad in (
+        f"{where}; send other instead; send instead: age (in people){end}",
+        f"{where}; leave it out, since no input replaces it; send instead: "
+        f"age (in people){end}",
+        f"{where}; send instead: age, age (in people){end}",
+        f"{where}; send instead: age (in people); sex (in people){end}",
+        f"{where}; send instead: {end}",
+    ):
+        with pytest.raises((AssertionError, AttributeError, TypeError)):
+            said_to_send(bad)
+
+
+def single_in(year):
+    return json.loads(
+        json.dumps(SINGLE["household"]).replace('"2026"', f'"{year}"')
+    )
+
+
+@pytest.mark.parametrize("year", YEARS)
+@pytest.mark.parametrize("old", sorted(SEND_INSTEAD))
+def test_refuses_an_old_input_and_takes_what_the_message_names(old, year):
+    variable = system.variables.get(old)
+    entity = "person" if variable is None else variable.entity.key
+    entity, value = OLD_SHAPES.get(old, (entity, None))
+    household = single_in(year)
+    with_value(household, old, entity, str(year), value)
+    errors = household_errors(household, year)
+    assert len(errors) == 1, errors
+    assert f": {old} is " in errors[0]
+    benefit = UNEMPLOYMENT_INPUT.match(old)
+    sent = said_to_send(errors[0])
+    assert sent == (
+        REPORT_BENEFITS if benefit and year < 2026 else SEND_INSTEAD[old]
+    )
+    household = single_in(year)
+    for place, names in sent.items():
+        for name in names:
+            with_value(
+                household, name, GROUP_ENTITIES.get(place, "person"), str(year)
+            )
+    assert household_errors(household, year) == []
+
+
+def state_unemployment_inputs():
+    """Every input defined in a state's unemployment insurance folder."""
+    return sorted(
+        name
+        for name, variable in system.variables.items()
+        if variable.is_input_variable()
+        and re.search(
+            r"/gov/states/[a-z]{2}/\w+/unemployment_insurance/",
+            inspect.getfile(type(variable)),
+        )
+    )
+
+
+def test_every_unemployment_program_input_follows_the_year_rule():
+    """The names the rule matches are the inputs in the states' folders and
+    the shared benefit-year start, which the programs alone read."""
+    names = state_unemployment_inputs()
+    assert len({name[:2] for name in names}) == 51
+    assert names == sorted(
+        name
+        for name, variable in system.variables.items()
+        if variable.is_input_variable() and UNEMPLOYMENT_INPUT.match(name)
+    )
+    readers, folder = set(), "/unemployment_insurance/"
+    root = Path(inspect.getfile(system.__class__)).parent
+    for path in (root / "variables").rglob("*.py"):
+        if BENEFIT_YEAR_START in path.read_text():
+            readers.add(path.as_posix())
+    readers = {
+        p for p in readers if not p.endswith(f"/{BENEFIT_YEAR_START}.py")
+    }
+    assert readers and all(folder in p for p in readers)
+
+
+@pytest.mark.parametrize("year", YEARS)
+def test_takes_unemployment_program_inputs_only_from_2026(year):
+    """policyengine-us counts no state's program before 2026, so the API
+    names the inputs it does count."""
+    for name in [*state_unemployment_inputs(), BENEFIT_YEAR_START]:
+        household = single_in(year)
+        with_value(household, name, "person", str(year))
+        errors = household_errors(household, year)
+        assert len(errors) == (year < 2026), errors
+        for error in errors:
+            assert f": {name} does not count in {year}; " in error
+            assert said_to_send(error) == REPORT_BENEFITS
+
+
+def test_takes_an_uncounted_unemployment_input_at_its_default():
+    """A default says the same as leaving the input out, so a client that
+    always sends one is not refused; its type is still checked."""
+    for name in [*state_unemployment_inputs(), BENEFIT_YEAR_START]:
+        variable = system.variables[name]
+        for year in YEARS:
+            household = single_in(year)
+            record = household["people"]["adult-1"]
+            record[name] = {str(year): variable.default_value}
+            assert household_errors(household, year) == []
+            record[name] = {str(year): None}
+            assert household_errors(household, year)
+            record[name] = {str(year + 1): variable.default_value}
+            assert household_errors(household, year)
+    for name, wrong in {
+        "ny_ui_base_period_wages": False,
+        "ct_ui_in_loco_parentis_claimant_id": 0,
+    }.items():
+        household = single_in(2025)
+        household["people"]["adult-1"][name] = {"2025": wrong}
+        assert household_errors(household, 2025), name
+
+
+def test_bunching_takes_the_inputs_that_count_next_year():
+    """A bunching request also models the next year, so it takes the inputs
+    if either year counts them, and names their successors for old ones."""
+    for name in [*state_unemployment_inputs(), BENEFIT_YEAR_START]:
+        for year in YEARS:
+            household = single_in(year)
+            with_value(household, name, "person", str(year))
+            errors = household_errors(household, year, also_next_year=True)
+            assert len(errors) == (year < 2025), errors
+    old = "pa_uc_credit_weeks"
+    household = single_in(2025)
+    with_value(household, old, "person", "2025")
+    (error,) = household_errors(household, 2025, also_next_year=True)
+    assert said_to_send(error) == SEND_INSTEAD[old]
+
+
+def test_a_2025_bunching_request_counts_a_state_benefit_in_2026():
+    claim = {
+        "weeks_unemployed": 11,
+        "ok_ui_base_period_wages": 36_000,
+        "ok_ui_high_quarter_wages": 10_000,
+        "ok_ui_base_period_taxable_wages": 28_200,
+        "ok_ui_high_quarter_taxable_wages": 9_000,
+    }
+
+    def savings(bunching=True, **inputs):
+        household = single_in(2025)
+        household["households"]["household"]["state_name"] = {"2025": "OK"}
+        household["people"]["adult-1"].update(
+            {name: {"2025": value} for name, value in inputs.items()}
+        )
+        body = {"household": household, "donation_amount": 1_000, "year": 2025}
+        return client.post("/api/savings", json=dict(body, bunching=bunching))
+
+    without = savings(weeks_unemployed=11).json()
+    response = savings(**claim)
+    assert response.status_code == 200, response.text
+    with_claim = response.json()
+    assert with_claim["baseline_net_tax"] == pytest.approx(
+        without["baseline_net_tax"], abs=TOLERANCE
+    )
+    change = (
+        with_claim["bunching"]["next_year_baseline_net_tax"]
+        - without["bunching"]["next_year_baseline_net_tax"]
+    )
+    # The $3,910 benefit, less the tax on it.
+    assert -3_910 < change < -2_500
+
+    refused = savings(bunching=False, **claim)
+    assert refused.status_code == 422
+    message = refused.json()["detail"][0]["msg"]
+    assert message.count("does not count in 2025") == 4
 
 
 @pytest.mark.parametrize(
