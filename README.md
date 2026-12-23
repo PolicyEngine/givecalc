@@ -12,7 +12,7 @@ GiveCalc helps donors understand the true cost of their charitable contributions
 - Support for all 50 states + DC (including NYC local taxes)
 - Interactive charts showing tax impact across donation levels
 
-GiveCalc leaves out state tax credits that depend on which charity you give to, such as Arizona's and Mississippi's. The site's FAQ lists everything it leaves out.
+GiveCalc leaves out state tax credits and deductions that depend on which charity or fund you give to, such as Arizona's and Mississippi's credits. (An API caller can report gifts that earn those two credits as inputs in the `household` payload. The credit then lowers net tax with and without the donation, so it is not part of the savings.) The exception is Washington's capital gains tax deduction, which it includes, assuming the gifts qualify. The site's FAQ lists the main things it leaves out, and some states' descriptions name others.
 
 ## Architecture
 
@@ -191,9 +191,8 @@ without an age keeps the model's default).
 The older fields (`income`, `state_code`, `is_married`, `num_children`,
 `in_nyc`, `deductions`) still work in place of `household`.
 
-A value for an input that policyengine-us has replaced gets a 422 that names
-what to send instead. policyengine-us replaced 22 inputs the API accepted at
-2.49.2: the additions totals of 16 states, which now add each state's other
+A value for one of these 22 inputs, which policyengine-us replaced after
+2.49.2, gets a 422 that names what to send instead: the additions totals of 16 states, which now add each state's other
 additions input (send `ny_other_additions`, not `ny_additions`); five state
 inputs it removed for new ones (such as `il_schedule_m_additions`, now
 `il_other_additions`); and Ohio's uniformed services retirement income
@@ -203,6 +202,26 @@ federal gross income, so send the pay there and not also as pension income.
 Enter what each replacement's documentation in policyengine-us describes;
 some leave out lines the model computes itself. `REPLACEMENT_HINTS` in
 `givecalc/core/household.py` lists them.
+
+35 more inputs, accepted at policyengine-us 2.156.4, have since been renamed,
+removed or turned into computed values, such as `pa_uc_credit_weeks` (now
+`pa_ui_credit_weeks`) and `ok_adjustments`. Each gets a 422 that names the
+inputs to send and the part of the request each goes in, or says to leave the
+input out. Don't assume an old amount still fits: check what each new input
+counts in policyengine-us. For example, `weeks_unemployed` now includes the
+unpaid waiting week in New York, Oklahoma and Pennsylvania.
+`SUCCESSOR_INPUTS` in `givecalc/core/household.py` lists them.
+
+policyengine-us counts benefits it works out from a state's unemployment
+insurance inputs, such as `ny_ui_base_period_wages`, only from 2026. For 2024
+and 2025 those inputs get a 422, unless the value is the input's default (zero
+for almost all of them), which says the same as leaving it out. Send the
+benefits received in the year as `unemployment_compensation` instead, with
+`weeks_unemployed`. A 2025 request to `/api/savings` with `bunching` also
+models 2026, so it takes them, and they count in 2026 only. Where a person also
+has a nonzero `unemployment_compensation`, policyengine-us uses that amount
+instead of working out a state benefit. `bunching` moves that amount to 2026
+too, so it is used in both years.
 
 ## License
 

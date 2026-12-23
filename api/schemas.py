@@ -156,7 +156,10 @@ class USHouseholdInputs(RequestModel):
                 "household replaces the legacy fields; do not send "
                 + ", ".join(legacy)
             )
-        errors = household_errors(self.household, self.year)
+        bunching = getattr(self, "bunching", False)
+        errors = household_errors(
+            self.household, self.year, also_next_year=bunching
+        )
         if errors:
             raise ValueError("; ".join(errors))
         return self
