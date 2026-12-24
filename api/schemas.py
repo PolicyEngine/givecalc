@@ -38,7 +38,10 @@ TaxYear = Annotated[int, Field(ge=MIN_YEAR), AfterValidator(_check_year)]
 
 
 class RequestModel(BaseModel):
-    """A request body, or part of one, whose numbers must be finite."""
+    """A request body, or part of one, whose numbers must be finite.
+
+    Each amount is also at most ``MAX_ABS_VALUE``, or a lower limit of its own.
+    """
 
     model_config = ConfigDict(allow_inf_nan=False)
 
@@ -49,24 +52,30 @@ class IncomeInput(RequestModel):
     wages_and_salaries: float = Field(
         default=0, ge=0, le=10_000_000, description="Wages and salaries"
     )
-    tips: float = Field(default=0, ge=0, description="Tips")
+    tips: float = Field(default=0, ge=0, le=MAX_ABS_VALUE, description="Tips")
     dividends: float = Field(
-        default=0, ge=0, description="Dividends (ordinary)"
+        default=0, ge=0, le=MAX_ABS_VALUE, description="Dividends (ordinary)"
     )
     qualified_dividends: float = Field(
-        default=0, ge=0, description="Qualified dividends"
+        default=0, ge=0, le=MAX_ABS_VALUE, description="Qualified dividends"
     )
     short_term_capital_gains: float = Field(
-        default=0, ge=0, description="Short-term capital gains"
+        default=0,
+        ge=0,
+        le=MAX_ABS_VALUE,
+        description="Short-term capital gains",
     )
     long_term_capital_gains: float = Field(
-        default=0, ge=0, description="Long-term capital gains"
+        default=0,
+        ge=0,
+        le=MAX_ABS_VALUE,
+        description="Long-term capital gains",
     )
     interest_income: float = Field(
-        default=0, ge=0, description="Interest income"
+        default=0, ge=0, le=MAX_ABS_VALUE, description="Interest income"
     )
     self_employment_income: float = Field(
-        default=0, ge=0, description="Self-employment income"
+        default=0, ge=0, le=MAX_ABS_VALUE, description="Self-employment income"
     )
 
 
@@ -74,13 +83,22 @@ class DeductionsInput(RequestModel):
     """Itemized deductions input."""
 
     mortgage_interest: float = Field(
-        default=0, ge=0, description="Annual mortgage interest paid"
+        default=0,
+        ge=0,
+        le=MAX_ABS_VALUE,
+        description="Annual mortgage interest paid",
     )
     real_estate_taxes: float = Field(
-        default=0, ge=0, description="Annual real estate taxes paid"
+        default=0,
+        ge=0,
+        le=MAX_ABS_VALUE,
+        description="Annual real estate taxes paid",
     )
     casualty_loss: float = Field(
-        default=0, ge=0, description="Casualty and theft losses"
+        default=0,
+        ge=0,
+        le=MAX_ABS_VALUE,
+        description="Casualty and theft losses",
     )
 
 
@@ -321,7 +339,7 @@ class UKIncomeInput(RequestModel):
         default=0, ge=0, le=10_000_000, description="Employment income"
     )
     self_employment_income: float = Field(
-        default=0, ge=0, description="Self-employment income"
+        default=0, ge=0, le=MAX_ABS_VALUE, description="Self-employment income"
     )
 
 
@@ -345,7 +363,10 @@ class UKCalculateRequest(RequestModel):
     income: UKIncomeInput = Field(..., description="Income sources")
     region: str = Field(default="LONDON", description="UK region code")
     gift_aid: float = Field(
-        ..., ge=0, description="Gift Aid donation amount (GBP)"
+        ...,
+        ge=0,
+        le=MAX_ABS_VALUE,
+        description="Gift Aid donation amount (GBP)",
     )
     is_married: bool = Field(default=False, description="Has partner")
     num_children: int = Field(

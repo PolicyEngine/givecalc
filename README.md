@@ -165,7 +165,8 @@ unit and SPM unit holding everyone, a `marital_units` collection (`{}` gives
 everyone their own unit; groups may not reuse a person's id), and a
 `state_name` on the household; and at most two people who are not
 dependents (the donor one of them), two only as a married couple. The gift
-and a target are finite and at most 1e9. The curve runs from no gift to the household's market
+and a target are finite and at most 1e9, as is every other amount in a request (the legacy
+`wages_and_salaries` and the UK `employment_income` stop at 1e7). The curve runs from no gift to the household's market
 income plus benefits, or to the gift if that is larger. `baseline_net_tax`
 is taxes minus benefits, so benefits the household enters (such as Social
 Security) count against it.
