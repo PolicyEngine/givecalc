@@ -206,10 +206,14 @@ describe("App", () => {
   });
 
   it("sends no form to an address with the household", async () => {
-    window.history.replaceState(null, "", "/#amount=5000&income=150000&state=MD");
+    // Complete, so that it opens on the review, with every step behind it.
+    window.history.replaceState(
+      null,
+      "",
+      "/#amount=5000&income=150000&state=TX&mortgage=1000&property_tax=1000&childcare=0",
+    );
     const App = (await import("../../App")).default;
     render(<App />);
-    expect(document.forms.length).toBeGreaterThan(0);
     // The newsletter form goes to Mailchimp's fixed address, with no answers.
     const newsletter = [...document.forms].filter((f) => f.action === SUBSCRIBE_URL);
     expect(newsletter).toHaveLength(1);
@@ -217,7 +221,11 @@ describe("App", () => {
       "COUNTRY", "EMAIL", "b_e5ad35332666289a0f48013c5_71ed1f89d8", "tags",
     ]);
     // Walk back from the review: each step mounts its own fields.
-    for (const step of ["review", "home", "income", "household", "gift"]) {
+    const back = () => screen.getByRole("button", { name: "Back" });
+    const steps: string[] = [];
+    for (;;) {
+      const step = screen.getByTestId("pe-wizard-progress-step").textContent ?? "";
+      steps.push(step);
       const others = [...document.forms].filter((f) => f !== newsletter[0]);
       expect(others.length, step).toBeGreaterThan(0);
       for (const form of others) {
@@ -225,9 +233,12 @@ describe("App", () => {
         // Fields have no name, so a submit without the script sends no answers.
         expect([...form.elements].map((e) => e.getAttribute("name")).filter(Boolean), step).toEqual([]);
       }
-      if (step !== "gift") fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      if (step.startsWith("Step 1 ")) break;
+      await waitFor(() => expect(back()).toBeEnabled());
+      fireEvent.click(back());
+      expect(screen.getByTestId("pe-wizard-progress-step").textContent).not.toBe(step);
     }
-    expect(screen.getByLabelText("How much do you plan to give?")).toBeInTheDocument();
+    expect(steps).toEqual([5, 4, 3, 2, 1].map((n) => `Step ${n} of 5`));
   });
 
   it("keeps the user's place when they switch country and back", async () => {

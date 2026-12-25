@@ -5,6 +5,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import App from "../../App";
 
 globalThis.ResizeObserver ??= class {
@@ -86,6 +87,13 @@ describe("newsletter sign-up on the page", () => {
     expect(button()).toBeInTheDocument();
     expect(email()).toHaveValue("donor@");
     expect(window.location.href).not.toContain("donor");
+
+    // The UK calculator has no answer yet, so nothing to sign up under.
+    fireEvent.click(screen.getByRole("button", { name: "United Kingdom" }));
+    expect(button()).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "United States" }));
+    expect(button()).toBeInTheDocument();
+    expect(email()).toHaveValue("donor@");
   });
 
   it("stays away when the calculation fails", async () => {
@@ -115,11 +123,18 @@ describe("newsletter sign-up on the page", () => {
     expect(button()).toBeInTheDocument();
     expect(country()).toBe("United Kingdom");
 
-    // fireEvent returns false when the page cancels the key.
-    expect(fireEvent.keyDown(email(), { key: "Enter" })).toBe(true);
-    expect(fireEvent.keyDown(button()!, { key: "Enter" })).toBe(true);
+    // Enter signs up, from the field and from the button.
+    const submitted = vi.fn((e: Event) => e.preventDefault());
+    email().form!.addEventListener("submit", submitted);
+    const user = userEvent.setup();
+    await user.type(email(), "donor@example.org{Enter}");
+    expect(submitted).toHaveBeenCalledTimes(1);
+    button()!.focus();
+    await user.keyboard("{Enter}");
+    expect(submitted).toHaveBeenCalledTimes(2);
     expect(uk).toHaveLength(1);
-    // Elsewhere on the page, the calculator still takes Enter.
+    // Elsewhere on the page, the calculator still takes Enter. fireEvent
+    // returns false when the page cancels the key.
     expect(fireEvent.keyDown(document.body, { key: "Enter" })).toBe(false);
   });
 });
