@@ -35,8 +35,8 @@ export default function NewsletterSignup({ country }: { country: "us" | "uk" }) 
         Get PolicyEngine&apos;s newsletter
       </h3>
       <p className="text-gray-600 mt-1">
-        We email our latest research and tools. You can unsubscribe at any
-        time.
+        We email our latest research and tools. You can unsubscribe with the
+        link in any email.
       </p>
       <form
         action={SUBSCRIBE_URL}
@@ -59,10 +59,11 @@ export default function NewsletterSignup({ country }: { country: "us" | "uk" }) 
             autoComplete="email"
             required
             aria-describedby="newsletter-note"
-            className="flex-1 min-w-0 rounded-md border border-gray-300 px-3 py-2 text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            className="flex-1 min-w-0 rounded-md border border-gray-500 px-3 py-2 text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           />
           <button
             type="submit"
+            aria-describedby="newsletter-note"
             className="rounded-md bg-primary-600 px-5 py-2 font-medium text-white hover:bg-primary-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
           >
             Subscribe
@@ -83,9 +84,9 @@ export default function NewsletterSignup({ country }: { country: "us" | "uk" }) 
         </div>
       </form>
       <p id="newsletter-note" className="text-xs text-gray-500 mt-3">
-        Subscribing opens a new tab. Mailchimp, which sends our newsletter,
-        gets your email address and whether you used the US or UK calculator.
-        It doesn&apos;t get your answers or results.
+        When you subscribe, your browser opens Mailchimp, which sends our
+        newsletter, in a new tab. Mailchimp gets your email address and whether
+        you used the US or UK calculator, and none of your answers or results.
       </p>
     </section>
   );

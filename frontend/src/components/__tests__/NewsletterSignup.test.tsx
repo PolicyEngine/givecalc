@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import NewsletterSignup, { SUBSCRIBE_URL } from "../NewsletterSignup";
+import NewsletterSignup from "../NewsletterSignup";
 
 afterEach(cleanup);
 
@@ -26,6 +26,8 @@ describe("NewsletterSignup", () => {
       screen.getByRole("textbox", { name: "Email address" }),
       "donor@example.org",
     );
+    // The button has no name, so clicking it adds nothing.
+    expect(screen.getByRole("button", { name: "Subscribe" })).not.toHaveAttribute("name");
     expect(Object.fromEntries(new FormData(form()))).toEqual({
       EMAIL: "donor@example.org",
       COUNTRY: name,
@@ -36,8 +38,10 @@ describe("NewsletterSignup", () => {
 
   it("posts to PolicyEngine's list in a new tab that can't reach this page", () => {
     render(<NewsletterSignup country="us" />);
-    expect(form().action).toBe(SUBSCRIBE_URL);
-    expect(SUBSCRIBE_URL).not.toContain("f_id");
+    // PolicyEngine's list, and no f_id: with one, Mailchimp drops the country.
+    expect(form().action).toBe(
+      "https://policyengine.us5.list-manage.com/subscribe/post?u=e5ad35332666289a0f48013c5&id=71ed1f89d8",
+    );
     expect(form().method).toBe("post");
     expect(form().target).toBe("_blank");
     expect(form().getAttribute("rel")).toContain("noopener");

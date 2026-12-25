@@ -216,12 +216,18 @@ describe("App", () => {
     expect([...new FormData(newsletter[0]).keys()].sort()).toEqual([
       "COUNTRY", "EMAIL", "b_e5ad35332666289a0f48013c5_71ed1f89d8", "tags",
     ]);
-    for (const form of document.forms) {
-      if (form === newsletter[0]) continue;
-      expect(form.action).toBe(`${window.location.origin}/`);
-      // Fields have no name, so a submit without the script sends no answers.
-      expect([...new FormData(form).keys()]).toEqual([]);
+    // Walk back from the review: each step mounts its own fields.
+    for (const step of ["review", "home", "income", "household", "gift"]) {
+      const others = [...document.forms].filter((f) => f !== newsletter[0]);
+      expect(others.length, step).toBeGreaterThan(0);
+      for (const form of others) {
+        expect(form.action, step).toBe(`${window.location.origin}/`);
+        // Fields have no name, so a submit without the script sends no answers.
+        expect([...form.elements].map((e) => e.getAttribute("name")).filter(Boolean), step).toEqual([]);
+      }
+      if (step !== "gift") fireEvent.click(screen.getByRole("button", { name: "Back" }));
     }
+    expect(screen.getByLabelText("How much do you plan to give?")).toBeInTheDocument();
   });
 
   it("keeps the user's place when they switch country and back", async () => {

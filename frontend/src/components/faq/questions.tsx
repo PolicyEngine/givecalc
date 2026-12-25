@@ -392,8 +392,8 @@ export const FAQ_ITEMS: FaqItem[] = [
         <p>
           If you subscribe to our newsletter under your results, your browser
           sends your email address and whether you used the US or UK calculator
-          to Mailchimp, which keeps our mailing list. It sends none of your
-          other answers.
+          to Mailchimp, which keeps our mailing list. Mailchimp gets none of
+          your answers or results.
         </p>
       </>
     ),

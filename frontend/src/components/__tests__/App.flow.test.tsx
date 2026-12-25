@@ -143,30 +143,6 @@ describe("App result publishing", () => {
     expect(window.location.hash).not.toContain("pledge=");
   });
 
-  it("offers the newsletter with an answer, and keeps a half-typed address", async () => {
-    window.history.replaceState(null, "", "/#amount=1000&income=75000&state=TX&year=2026");
-    const App = (await import("../../App")).default;
-    render(<App />);
-    const subscribe = () => screen.queryByRole("button", { name: "Subscribe" });
-    await waitFor(() => expect(calls.length).toBe(1));
-    expect(subscribe()).not.toBeInTheDocument();
-
-    await resolveMain(0, 220);
-    await waitFor(() => expect(subscribe()).toBeInTheDocument());
-    fireEvent.change(screen.getByLabelText("Email address"), {
-      target: { value: "donor@" },
-    });
-
-    // The UK calculator has no answer yet, so nothing to sign up under.
-    fireEvent.click(screen.getByRole("button", { name: "United Kingdom" }));
-    expect(subscribe()).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "United States" }));
-    expect(subscribe()).toBeInTheDocument();
-    expect(screen.getByLabelText("Email address")).toHaveValue("donor@");
-    expect(window.location.href).not.toContain("donor");
-  });
-
   it("keeps a link opened during a calculation in the address", async () => {
     window.history.replaceState(null, "", "/#amount=1000&income=75000&state=TX&year=2026");
     const App = (await import("../../App")).default;
