@@ -2,6 +2,7 @@
  * App: instant load, shared links, and the bunching check's extra runs.
  */
 
+import { SUBSCRIBE_URL } from "../NewsletterSignup";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, waitFor, fireEvent } from "@testing-library/react";
 import * as api from "../../lib/api";
@@ -209,7 +210,14 @@ describe("App", () => {
     const App = (await import("../../App")).default;
     render(<App />);
     expect(document.forms.length).toBeGreaterThan(0);
+    // The newsletter form goes to Mailchimp's fixed address, with no answers.
+    const newsletter = [...document.forms].filter((f) => f.action === SUBSCRIBE_URL);
+    expect(newsletter).toHaveLength(1);
+    expect([...new FormData(newsletter[0]).keys()].sort()).toEqual([
+      "COUNTRY", "EMAIL", "b_e5ad35332666289a0f48013c5_71ed1f89d8", "tags",
+    ]);
     for (const form of document.forms) {
+      if (form === newsletter[0]) continue;
       expect(form.action).toBe(`${window.location.origin}/`);
       // Fields have no name, so a submit without the script sends no answers.
       expect([...new FormData(form).keys()]).toEqual([]);

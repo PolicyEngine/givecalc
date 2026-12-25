@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Header from "./components/Header";
 import InputForm from "./components/InputForm";
 import UKInputForm from "./components/UKInputForm";
+import NewsletterSignup from "./components/NewsletterSignup";
 import Results from "./components/Results";
 import TaxInfo from "./components/TaxInfo";
 import Faq from "./components/faq/Faq";
@@ -662,6 +663,17 @@ function Calculator() {
                   : null
               }
             />
+            {/* Shown with an answer. Hidden, not removed, while there is none,
+                so that a half-typed address survives a recalculation. */}
+            <div
+              hidden={
+                !(country === "uk" ? ukPublished : published)?.headline ||
+                isCalculating ||
+                (country === "us" && editPending)
+              }
+            >
+              <NewsletterSignup country={country} />
+            </div>
             <div className="lg:hidden">{taxInfo}</div>
             <Faq />
           </div>
