@@ -37,6 +37,7 @@ describe("NewsletterSignup", () => {
   it("posts to PolicyEngine's list in a new tab that can't reach this page", () => {
     render(<NewsletterSignup country="us" />);
     expect(form().action).toBe(SUBSCRIBE_URL);
+    expect(SUBSCRIBE_URL).not.toContain("f_id");
     expect(form().method).toBe("post");
     expect(form().target).toBe("_blank");
     expect(form().getAttribute("rel")).toContain("noopener");

@@ -6,9 +6,12 @@
  * household in the address.
  */
 
-/** PolicyEngine's list, as in the form in policyengine.org's footer. */
+/**
+ * PolicyEngine's list. The footer's address also has an f_id; with it,
+ * Mailchimp signs people up but drops the country.
+ */
 export const SUBSCRIBE_URL =
-  "https://policyengine.us5.list-manage.com/subscribe/post?u=e5ad35332666289a0f48013c5&id=71ed1f89d8&f_id=00f173e6f0";
+  "https://policyengine.us5.list-manage.com/subscribe/post?u=e5ad35332666289a0f48013c5&id=71ed1f89d8";
 
 /** Mailchimp's tag "GiveCalc sign-up". */
 const TAG = "4512356";
