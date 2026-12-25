@@ -172,10 +172,12 @@ export default function UKInputForm({
     !editingDonation &&
     !editingDetails;
 
-  // Global Enter key handler to trigger calculate when ready
+  // Global Enter key handler to trigger calculate when ready, except in a
+  // form of its own, such as the newsletter's, where Enter submits that form
   useEffect(() => {
     if (!active) return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof Element && e.target.closest("form")) return;
       if (e.key === "Enter" && canCalculate && !isCalculating) {
         e.preventDefault();
         onCalculate();

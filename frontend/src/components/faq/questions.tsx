@@ -368,10 +368,10 @@ export const FAQ_ITEMS: FaqItem[] = [
     answer: (
       <>
         <p>
-          GiveCalc asks for no name, email address or account. To calculate,
-          your browser sends the household you enter to GiveCalc&apos;s
-          server, which runs the model and sends back the result. GiveCalc&apos;s
-          code saves none of it to a database or file. The server&apos;s log
+          You can use GiveCalc without giving a name, email address or
+          account. To calculate, your browser sends the household you enter to
+          GiveCalc&apos;s server, which runs the model and sends back the
+          result. GiveCalc&apos;s code saves none of it to a database or file. The server&apos;s log
           records each request&apos;s type, such as a savings calculation,
           whether it worked and how long it took, without the household.
         </p>
@@ -388,6 +388,12 @@ export const FAQ_ITEMS: FaqItem[] = [
           link calculates again, which sends the household to
           GiveCalc&apos;s server. Older links, with the inputs after a ?, also
           send them to the host.
+        </p>
+        <p>
+          If you subscribe to our newsletter under your results, your browser
+          sends your email address and whether you used the US or UK calculator
+          to Mailchimp, which keeps our mailing list. Mailchimp gets none of
+          your answers or results.
         </p>
       </>
     ),

@@ -7,8 +7,9 @@
  */
 
 /**
- * Give this to every form as its action. Analytics also records where a form
- * goes, and a form with no action goes to the full address, # part included.
+ * Give this to every calculator form as its action. Analytics also records
+ * where a form goes, and a form with no action goes to the full address, # part
+ * included. The newsletter form has its own address, at Mailchimp.
  */
 export const FORM_ACTION = process.env.NEXT_PUBLIC_BASE_PATH || "/";
 
