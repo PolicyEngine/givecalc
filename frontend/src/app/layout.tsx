@@ -7,6 +7,10 @@ import './globals.css';
 const TITLE = 'GiveCalc - Charitable Donation Tax Calculator';
 const DESCRIPTION =
   'Calculate how charitable giving affects your taxes. Powered by PolicyEngine.';
+const PAGE_URL = 'https://www.policyengine.org/us/givecalc';
+// "GiveCalc by PolicyEngine" on teal, 1200 by 630, served by policyengine.org.
+const IMAGE =
+  'https://www.policyengine.org/assets/posts/us-giving-tuesday-2025/cover.webp';
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -14,6 +18,23 @@ export const metadata: Metadata = {
   // Pages reached from here must not get the household in the address.
   referrer: 'strict-origin',
   authors: [{ name: 'PolicyEngine' }],
+  // The card that social sites and chat apps show for a link.
+  openGraph: {
+    type: 'website',
+    url: PAGE_URL,
+    siteName: 'PolicyEngine',
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [
+      { url: IMAGE, width: 1200, height: 630, alt: 'GiveCalc by PolicyEngine' },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [IMAGE],
+  },
   icons: {
     icon: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/favicon.svg`,
   },
